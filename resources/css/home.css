@@ -328,6 +328,16 @@ main > .hero.ens-hero {
     justify-items: start;
 }
 
+/* "Tentang kami" is the section's h2 for the outline, but reads as the small label above the paragraph. */
+.ens-story__label {
+    font-family: var(--font-text);
+    font-size: var(--t-label);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    color: inherit;
+}
+
 .ens-story__photo {
     grid-column: 9 / -1;
     width: 100%;

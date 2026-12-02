@@ -1,10 +1,12 @@
 use laravel::prelude::*;
 
+use crate::http::site_origin;
+
 /// The public, indexable pages. Private pages answer with `noindex` and stay out of it.
 const PAGES: [&str; 2] = ["/", "/privasi"];
 
-pub async fn show(request: Request) -> Response {
-    let origin = request.origin();
+pub async fn show() -> Response {
+    let origin = site_origin();
     let urls: String = PAGES
         .iter()
         .map(|path| format!("  <url><loc>{origin}{path}</loc></url>\n"))

@@ -35,6 +35,37 @@ pub async fn redirect_trailing_slash(request: Request, next: Next) -> Response {
     Redirect::to(target).permanent().into_response()
 }
 
+/// In production every page lives on the host in `APP_URL`: `TrustHosts` still lets its subdomains through,
+/// so a visit to `www.` or another subdomain gets a 301 to the same path there, and search engines see one
+/// site. Only the host is compared, never the scheme, so a proxy that hides https can't cause a loop.
+#[middleware]
+pub async fn redirect_to_canonical_host(request: Request, next: Next) -> Response {
+    let config = laravel::config();
+    let target = (config.app.env.is_production() && matches!(request.method(), &Method::GET | &Method::HEAD))
+        .then(|| {
+            let path = request.uri().path_and_query().map_or("/", |path| path.as_str());
+            canonical_host_redirect(&config.app.url, &request.host(), path)
+        })
+        .flatten();
+
+    match target {
+        Some(target) => Redirect::to(target).permanent().into_response(),
+        None => next.run(request).await,
+    }
+}
+
+/// The URL on `APP_URL`'s host for a request that arrived on `host`, or `None` when it is already there.
+pub fn canonical_host_redirect(app_url: &str, host: &str, path_and_query: &str) -> Option<String> {
+    let app = url::Url::parse(app_url).ok()?;
+    let canonical = app.host_str()?;
+    let host = host.split(':').next().unwrap_or(host);
+    if host.eq_ignore_ascii_case(canonical) {
+        return None;
+    }
+
+    Some(format!("{}{path_and_query}", app_url.trim_end_matches('/')))
+}
+
 /// Lets the request through only when the signed-in user's role grants the permission. Otherwise
 /// it answers 403 with a page that explains it and offers logout: `/login` sends signed-in users
 /// back to the dashboard, so a bare error page would trap them.

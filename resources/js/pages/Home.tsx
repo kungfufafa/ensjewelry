@@ -30,6 +30,8 @@ interface Service {
 }
 
 interface Showroom {
+    /** Matches the store's slug in src/http/handlers/home.rs, whose structured data links to #showroom-{slug}. */
+    slug: string;
     name: string;
     city: string;
     street: string;
@@ -87,6 +89,7 @@ const goldPromises = ['Tanpa ongkos pembuatan', 'Tidak ada potongan di awal', 'J
 
 const showrooms: Showroom[] = [
     {
+        slug: 'karanggetas',
         name: 'Karanggetas',
         city: 'Cirebon',
         street: 'Jl. Karanggetas No. 216',
@@ -98,6 +101,7 @@ const showrooms: Showroom[] = [
         tag: 'Showroom pusat',
     },
     {
+        slug: 'csb-mall',
         name: 'CSB Mall',
         city: 'Cirebon',
         street: 'Cirebon Super Block, lantai LG',
@@ -108,6 +112,7 @@ const showrooms: Showroom[] = [
         phone: '+628112436363',
     },
     {
+        slug: 'paris-van-java',
         name: 'Paris Van Java',
         city: 'Bandung',
         street: 'Paris Van Java, RLB II',
@@ -405,12 +410,14 @@ function Story() {
             className="section ens-section ens-story"
             id="cerita"
             data-moment="word-highlight"
-            aria-label="Tentang kami"
+            aria-labelledby="cerita-h"
         >
             <div className="wrap">
                 <div className="ens-story__grid">
                     <div className="ens-story__text" data-rv="up">
-                        <p className="t-label">Tentang kami</p>
+                        <h2 className="t-label ens-story__label" id="cerita-h">
+                            Tentang kami
+                        </h2>
                         <p className="mo-wh__text">
                             Lebih dari 25 tahun En's Collections membuat perhiasan emas dan berlian untuk lamaran,
                             pernikahan, dan tabungan keluarga di Cirebon dan Bandung. Setiap cincin nikah berlian kami{' '}
@@ -492,7 +499,7 @@ function Showrooms() {
         <section className="section ens-section" id="showroom" aria-labelledby="showroom-h">
             <div className="wrap">
                 <div className="ens-head" data-rv="up">
-                    <h2 id="showroom-h">Kunjungi showroom kami</h2>
+                    <h2 id="showroom-h">Kunjungi showroom kami di Cirebon dan Bandung</h2>
                     <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga showroom.</p>
                 </div>
                 <div className="ens-visit">
@@ -508,7 +515,13 @@ function Showrooms() {
                     />
                     <ul className="ens-visit__list">
                         {showrooms.map((showroom, index) => (
-                            <li className="ens-visit__item" key={showroom.name} data-rv="up" style={stagger(index + 1)}>
+                            <li
+                                className="ens-visit__item"
+                                id={`showroom-${showroom.slug}`}
+                                key={showroom.slug}
+                                data-rv="up"
+                                style={stagger(index + 1)}
+                            >
                                 <p className="t-label">
                                     {showroom.tag ? `${showroom.city} · ${showroom.tag}` : showroom.city}
                                 </p>
@@ -543,9 +556,8 @@ function Showrooms() {
                                         href={`tel:${showroom.phone}`}
                                         data-track="phone_click"
                                         data-track-label={`Telepon showroom ${showroom.name}`}
-                                        aria-label={`Telepon showroom ${showroom.name}`}
                                     >
-                                        Telepon
+                                        {`Telepon ${localNumber(showroom.phone)}`}
                                     </a>
                                 </div>
                             </li>
@@ -591,8 +603,12 @@ function Feed() {
 
 function Services() {
     return (
-        <section className="section ens-section ens-services" aria-label="Layanan En's Collections">
+        <section className="section ens-section ens-services" aria-labelledby="layanan-h">
             <div className="wrap">
+                {/* The cards speak for themselves visually; the heading keeps them out of the Instagram section's outline. */}
+                <h2 className="sr-only" id="layanan-h">
+                    Layanan En's Collections
+                </h2>
                 <ul className="ens-services__list">
                     {services.map((service, index) => (
                         <li key={service.title} data-rv="draw" style={stagger(index)}>
@@ -747,6 +763,13 @@ function Hours({ rows }: { rows: Row[] }) {
             ))}
         </dl>
     );
+}
+
+/** +6285724534336 → 0857-2453-4336, the way the number is written on cards and in the shops. */
+function localNumber(phone: string) {
+    const digits = `0${phone.replace(/^\+62/, '')}`;
+
+    return [digits.slice(0, 4), digits.slice(4, 8), digits.slice(8)].join('-');
 }
 
 function photo(id: string, width: number, height: number) {

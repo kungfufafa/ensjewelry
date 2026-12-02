@@ -65,3 +65,37 @@ async fn private_pages_stay_out_of_search(app: Application) {
         .assert_head()
         .meta("robots", "noindex, nofollow");
 }
+
+#[laravel::test]
+async fn urls_for_search_engines_come_from_app_url_not_the_host_header(app: Application) {
+    let origin = laravel::config().app.url.trim_end_matches('/').to_owned();
+
+    app.get("/sitemap.xml")
+        .header("host", "evil.example")
+        .await
+        .assert_see_html(&format!("<loc>{origin}/</loc>"))
+        .assert_dont_see("evil.example");
+    app.get("/robots.txt")
+        .header("host", "evil.example")
+        .await
+        .assert_see(&format!("Sitemap: {origin}/sitemap.xml"))
+        .assert_dont_see("evil.example");
+    app.get("/")
+        .header("host", "evil.example")
+        .await
+        .assert_see(&format!("{origin}/#organization"))
+        .assert_dont_see("evil.example/#");
+}
+
+#[test]
+fn other_hosts_redirect_to_the_app_url_host() {
+    use app::http::middleware::canonical_host_redirect;
+
+    let app_url = "https://enscollections.com";
+    assert_eq!(
+        canonical_host_redirect(app_url, "www.enscollections.com", "/privasi?utm_source=ig").as_deref(),
+        Some("https://enscollections.com/privasi?utm_source=ig"),
+    );
+    assert_eq!(canonical_host_redirect(app_url, "enscollections.com", "/"), None);
+    assert_eq!(canonical_host_redirect(app_url, "EnsCollections.com:443", "/"), None);
+}

@@ -16,7 +16,10 @@ pub fn routes(route: &mut Router) {
                 "Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga showroom: \
                  Karanggetas dan CSB Mall di Cirebon, Paris Van Java di Bandung.",
             )
-            .og_description("Cincin lamaran, cincin nikah, dan perhiasan berlian di tiga showroom En's Collections."),
+            .og_description(
+                "Cincin lamaran, cincin nikah, dan perhiasan berlian di Cirebon (Karanggetas, CSB Mall) dan Bandung \
+                 (Paris Van Java). Chat lewat WhatsApp.",
+            ),
     );
 
     route

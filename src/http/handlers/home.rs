@@ -1,8 +1,9 @@
 use laravel::head::schema::{Organization, Thing, WebSite};
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page};
-use laravel::prelude::*;
 use serde_json::json;
+
+use crate::http::site_origin;
 
 const INSTAGRAM: &str = "https://www.instagram.com/enscollections/";
 const THREADS: &str = "https://www.threads.com/@enscollections";
@@ -41,13 +42,13 @@ const SHOWROOMS: [Showroom; 3] = [
     },
 ];
 
-pub async fn show(request: Request) -> Page {
-    head::merge(structured_data(&request.origin()));
+pub async fn show() -> Page {
+    head::merge(structured_data(&site_origin()));
 
     inertia::render("Home", ())
 }
 
-/// Absolute URLs from the request's origin, so `@id`s match the canonical links on the page.
+/// Absolute URLs from `APP_URL`, so `@id`s match the canonical links on the production host.
 fn structured_data(origin: &str) -> Head {
     let name = laravel::config().app.name.clone();
     let url = |path: &str| format!("{origin}{path}");
@@ -86,12 +87,15 @@ fn structured_data(origin: &str) -> Head {
                 ),
         );
 
+    // Each store points at its own card on the page (id="showroom-<slug>" in Home.tsx). The brand's
+    // Instagram and Threads stay on the Organization; a store gets its own sameAs once it has a Google profile.
     for showroom in &SHOWROOMS {
+        let anchor = url(&format!("/#showroom-{}", showroom.slug));
         head = head.schema(
             Thing::new("JewelryStore")
-                .set("@id", url(&format!("/#showroom-{}", showroom.slug)))
+                .set("@id", &anchor)
                 .set("name", format!("{name} {}", showroom.name))
-                .set("url", url("/#showroom"))
+                .set("url", &anchor)
                 .set("telephone", showroom.telephone)
                 .set(
                     "address",
@@ -103,8 +107,7 @@ fn structured_data(origin: &str) -> Head {
                         "addressCountry": "ID",
                     }),
                 )
-                .set("parentOrganization", json!({ "@id": organization_id }))
-                .set("sameAs", [INSTAGRAM, THREADS]),
+                .set("parentOrganization", json!({ "@id": organization_id })),
         );
     }
 

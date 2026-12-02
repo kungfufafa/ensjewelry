@@ -4,7 +4,9 @@ use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
 use crate::config::analytics::Analytics;
-use crate::http::middleware::{HandleInertiaRequests, redirect_trailing_slash, security_headers};
+use crate::http::middleware::{
+    HandleInertiaRequests, redirect_to_canonical_host, redirect_trailing_slash, security_headers,
+};
 use crate::models::User;
 use crate::routes;
 
@@ -77,7 +79,8 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.append(security_headers);
             middleware.web(|web| {
-                web.append(redirect_trailing_slash)
+                web.append(redirect_to_canonical_host)
+                    .append(redirect_trailing_slash)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
         })
