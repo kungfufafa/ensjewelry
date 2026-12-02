@@ -518,7 +518,8 @@ main > .hero.ens-hero {
 .ens-feed a {
     display: block;
     overflow: clip;
-    aspect-ratio: 1;
+    /* Instagram posts are 4:5; a square tile would cut the text off their posters */
+    aspect-ratio: 4 / 5;
     border-radius: var(--r-md);
 }
 

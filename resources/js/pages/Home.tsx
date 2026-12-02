@@ -41,8 +41,9 @@ interface Showroom {
     tag?: string;
 }
 
-interface FeedPhoto {
-    photo: string;
+/** A post on @enscollections; its first image, in the post's own 4:5 shape, is saved as public/ens/feed/{post}.jpg. */
+interface FeedPost {
+    post: string;
     alt: string;
 }
 
@@ -166,11 +167,17 @@ const services: Service[] = [
     },
 ];
 
-const feed: FeedPhoto[] = [
-    { photo: '1515934751635-c81c6bc9a2d8', alt: 'Sepasang cincin nikah di atas buket mawar' },
-    { photo: '1617038220319-276d3cfab638', alt: 'Anting emas di atas batu putih' },
-    { photo: '1633934542430-0905ccb5f050', alt: 'Tangan dengan cincin dan kalung emas' },
-    { photo: '1545232979-8bf68ee9b1af', alt: 'Cincin lamaran berlian di tangan pengantin' },
+const feed: FeedPost[] = [
+    { post: 'DgZdmEnTwiL', alt: 'Welcome December: model memakai kalung dan anting berlian di samping pohon Natal' },
+    {
+        post: 'DfV7ESZE2C9',
+        alt: 'Tangan pasangan pengantin dengan cincin nikah: 2026 segera berakhir, masih target nikah tahun ini?',
+    },
+    {
+        post: 'DeYl4K5E3-H',
+        alt: "Promo spesial anniversary En's Collections: cincin berlian dalam kotak beludru dan gelang berlian",
+    },
+    { post: 'DeDh838T51Q', alt: "Something Special is Coming: logo 25 tahun En's Collections tertutup kain satin" },
 ];
 
 export default function Home() {
@@ -560,13 +567,13 @@ function Feed() {
                 </div>
                 <ul className="ens-feed">
                     {feed.map((item, index) => (
-                        <li key={item.photo} data-rv="tile" style={stagger(index)}>
-                            <a href={instagram}>
+                        <li key={item.post} data-rv="tile" style={stagger(index)}>
+                            <a href={`https://www.instagram.com/p/${item.post}/`}>
                                 <img
-                                    src={photo(item.photo, 600, 600)}
+                                    src={`/ens/feed/${item.post}.jpg`}
                                     alt={item.alt}
                                     width={600}
-                                    height={600}
+                                    height={750}
                                     loading="lazy"
                                 />
                             </a>
