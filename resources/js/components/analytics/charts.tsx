@@ -16,7 +16,7 @@ import {
 import { formatAxis, formatBucket, formatBucketLong, formatNumber } from '@/lib/analytics-format';
 import type { Granularity, MinutePoint, Trend, TrendPoint } from '@/types/analytics';
 
-import { ACCENT, AXIS, COMPARISON, GRID, SERIES, TEXT_SECONDARY } from './palette';
+import { ACCENT, AXIS, COMPARISON, GRID, TEXT_SECONDARY } from './palette';
 import { ChartDataTable, EmptyState } from './ui';
 
 export interface Series {
@@ -34,10 +34,15 @@ type Row = Record<string, string | number | null>;
 
 const axisTick = { fill: TEXT_SECONDARY, fontSize: 11 };
 
-export function Legend({ series }: { series: Series[] }) {
+/**
+ * Pass `stacked` for a stacked chart: the legend then lists the top segment first, the same order as the
+ * tooltip and the stack as it is drawn.
+ */
+export function Legend({ series, stacked = false }: { series: Series[]; stacked?: boolean }) {
+    const ordered = stacked ? [...series].reverse() : series;
     return (
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
-            {series.map((s) => (
+            {ordered.map((s) => (
                 <li key={s.key} className="flex items-center gap-1.5">
                     {s.area ? (
                         <span aria-hidden="true" className="size-2.5 rounded-[3px]" style={{ background: s.color }} />
@@ -67,27 +72,44 @@ function TooltipBox({
     rows,
 }: {
     title: string;
-    rows: { key: string; color: string; dashed?: boolean; value: string; name: string; note?: string }[];
+    rows: {
+        key: string;
+        color: string;
+        dashed?: boolean;
+        /** Filled series (area or bar): a square swatch, matching the legend. */
+        area?: boolean;
+        value: string;
+        name: string;
+        note?: string;
+    }[];
 }) {
     return (
-        <div className="min-w-44 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs shadow-lg">
+        <div className="min-w-44 rounded-lg border border-ink/8 bg-white px-3 py-2 text-xs shadow-lg shadow-ink/5">
             <p className="mb-1.5 text-neutral-500">{title}</p>
             <ul className="flex flex-col gap-1">
                 {rows.map((row) => (
                     <li key={row.key} className="flex items-center gap-2">
-                        <svg aria-hidden="true" width="12" height="4" className="shrink-0">
-                            <line
-                                x1="1"
-                                y1="2"
-                                x2="11"
-                                y2="2"
-                                stroke={row.color}
-                                strokeWidth={2}
-                                strokeLinecap="round"
-                                strokeDasharray={row.dashed ? '2 2' : undefined}
+                        {row.area ? (
+                            <span
+                                aria-hidden="true"
+                                className="size-2.5 shrink-0 rounded-[3px]"
+                                style={{ background: row.color }}
                             />
-                        </svg>
-                        <span className="font-semibold text-ink tabular-nums">{row.value}</span>
+                        ) : (
+                            <svg aria-hidden="true" width="12" height="4" className="shrink-0">
+                                <line
+                                    x1="1"
+                                    y1="2"
+                                    x2="11"
+                                    y2="2"
+                                    stroke={row.color}
+                                    strokeWidth={2}
+                                    strokeLinecap="round"
+                                    strokeDasharray={row.dashed ? '2 2' : undefined}
+                                />
+                            </svg>
+                        )}
+                        <span className="font-medium text-ink tabular-nums">{row.value}</span>
                         <span className="text-neutral-500">
                             {row.name}
                             {row.note && <span className="text-neutral-400"> · {row.note}</span>}
@@ -99,7 +121,15 @@ function TooltipBox({
     );
 }
 
-/** Line/area chart over time buckets, one y-axis, crosshair tooltip listing every series. */
+/** Up to this many buckets, lines show a dot per point and a stacked chart draws bars. */
+const SPARSE_POINTS = 62;
+
+/**
+ * Line/area chart over time buckets, one y-axis, crosshair tooltip listing every series.
+ * Lines are straight segments (a smoothed curve invents peaks and dips between daily counts), with a dot
+ * on every point while there are few. A stacked chart draws stacked bars while buckets are few enough to
+ * read one by one, and stacked areas beyond that.
+ */
 export function TimeSeriesChart({
     data,
     series,
@@ -115,10 +145,13 @@ export function TimeSeriesChart({
     height?: number;
     format?: (value: number) => string;
 }) {
+    const sparse = data.length <= SPARSE_POINTS;
+    const bars = stacked && sparse;
     const renderTooltip = ({ active, payload }: TooltipContentProps) => {
         if (!active || !payload?.length) return null;
         const row = payload[0].payload as Row;
         const ordered = stacked ? [...series].reverse() : series;
+        const filled = (s: Series) => s.area || (stacked && bars);
         return (
             <TooltipBox
                 title={formatBucketLong(String(row.date), granularity)}
@@ -128,6 +161,7 @@ export function TimeSeriesChart({
                         key: s.key,
                         color: s.color,
                         dashed: s.dashed,
+                        area: filled(s),
                         value: format(Number(row[s.key])),
                         name: s.name,
                         note:
@@ -142,7 +176,11 @@ export function TimeSeriesChart({
     return (
         <div style={{ height }} className="w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+                <ComposedChart
+                    data={data}
+                    margin={{ top: 8, right: 20, bottom: 0, left: 0 }}
+                    barCategoryGap={data.length > 20 ? 2 : '20%'}
+                >
                     <CartesianGrid vertical={false} stroke={GRID} />
                     <XAxis
                         dataKey="date"
@@ -163,35 +201,47 @@ export function TimeSeriesChart({
                     />
                     <Tooltip
                         content={renderTooltip}
-                        cursor={{ stroke: AXIS, strokeWidth: 1 }}
+                        cursor={bars ? { fill: 'rgba(35,26,20,0.04)' } : { stroke: AXIS, strokeWidth: 1 }}
                         isAnimationActive={false}
                     />
                     {series.map((s) =>
-                        s.area ? (
+                        bars ? (
+                            <Bar
+                                key={s.key}
+                                dataKey={s.key}
+                                name={s.name}
+                                stackId="stack"
+                                fill={s.color}
+                                stroke="#ffffff"
+                                strokeWidth={1}
+                                maxBarSize={28}
+                                isAnimationActive={false}
+                            />
+                        ) : s.area ? (
                             <Area
                                 key={s.key}
-                                type="monotone"
+                                type="linear"
                                 dataKey={s.key}
                                 name={s.name}
                                 stackId={stacked ? 'stack' : undefined}
                                 stroke={stacked ? '#ffffff' : s.color}
                                 strokeWidth={stacked ? 1.5 : 2}
                                 fill={s.color}
-                                fillOpacity={stacked ? 0.8 : 0.1}
-                                dot={false}
+                                fillOpacity={stacked ? 1 : 0.1}
+                                dot={!stacked && sparse ? { r: 2.5, strokeWidth: 0, fill: s.color } : false}
                                 activeDot={{ r: 4, stroke: '#ffffff', strokeWidth: 2, fill: s.color }}
                                 isAnimationActive={false}
                             />
                         ) : (
                             <Line
                                 key={s.key}
-                                type="monotone"
+                                type="linear"
                                 dataKey={s.key}
                                 name={s.name}
                                 stroke={s.color}
                                 strokeWidth={2}
                                 strokeDasharray={s.dashed ? '5 4' : undefined}
-                                dot={false}
+                                dot={sparse && !s.dashed ? { r: 2.5, strokeWidth: 0, fill: s.color } : false}
                                 activeDot={{ r: 4, stroke: '#ffffff', strokeWidth: 2, fill: s.color }}
                                 isAnimationActive={false}
                                 connectNulls
@@ -238,19 +288,17 @@ export function TrendChart({ trend }: { trend: Trend }) {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div
-                    role="group"
-                    aria-label="Metrik tren"
-                    className="inline-flex flex-wrap rounded-lg bg-neutral-100 p-0.5"
-                >
+                <div role="group" aria-label="Metrik tren" className="flex flex-wrap gap-x-4 gap-y-1">
                     {TREND_METRICS.map((m) => (
                         <button
                             key={m.key}
                             type="button"
                             aria-pressed={metric === m.key}
                             onClick={() => setMetric(m.key)}
-                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-ink ${
-                                metric === m.key ? 'bg-white text-ink shadow-xs' : 'text-neutral-600 hover:text-ink'
+                            className={`-mb-px border-b-2 py-1 text-xs font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                                metric === m.key
+                                    ? 'border-ink text-ink'
+                                    : 'border-transparent text-neutral-500 hover:text-ink'
                             }`}
                         >
                             {m.label}
@@ -296,7 +344,7 @@ export function MinuteBars({ minutes }: { minutes: MinutePoint[] }) {
         return (
             <TooltipBox
                 title={`Pukul ${row.label.replace(':', '.')}`}
-                rows={[{ key: 'pv', color: SERIES[0], value: formatNumber(row.pageviews), name: 'tampilan halaman' }]}
+                rows={[{ key: 'pv', color: ACCENT, value: formatNumber(row.pageviews), name: 'tampilan halaman' }]}
             />
         );
     };
@@ -319,8 +367,8 @@ export function MinuteBars({ minutes }: { minutes: MinutePoint[] }) {
                     <Tooltip content={renderTooltip} cursor={{ fill: 'rgba(0,0,0,0.04)' }} isAnimationActive={false} />
                     <Bar
                         dataKey="pageviews"
-                        fill={SERIES[0]}
-                        radius={[4, 4, 0, 0]}
+                        fill={ACCENT}
+                        radius={[3, 3, 0, 0]}
                         maxBarSize={24}
                         isAnimationActive={false}
                     />

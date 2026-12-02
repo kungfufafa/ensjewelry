@@ -1,5 +1,10 @@
-/* Dashboard and sign-in shell (resources/views/analytics.html): full Tailwind with preflight, no public design system. */
-@import 'tailwindcss';
+/* Dashboard and sign-in shell (resources/views/analytics.html, entry resources/js/dashboard.tsx): full Tailwind with
+   preflight, no public design system. Utilities stay unlayered on purpose: in dev, Inertia's SSR server also links the
+   public app.css, and its layered `.hidden` / `.flex` would otherwise beat responsive ones like `lg:flex` here. */
+@layer theme, base;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
 
 @source '../js';
 

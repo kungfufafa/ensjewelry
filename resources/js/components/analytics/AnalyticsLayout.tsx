@@ -31,13 +31,13 @@ interface NavItem {
 
 const NAV: NavItem[] = [
     { href: '/analytics', label: 'Ringkasan', icon: IconOverview, exact: true, report: true },
-    { href: '/analytics/realtime', label: 'Real-time', icon: IconRealtime },
+    { href: '/analytics/realtime', label: 'Saat ini', icon: IconRealtime },
     { href: '/analytics/acquisition', label: 'Akuisisi', icon: IconAcquisition, report: true },
     { href: '/analytics/behavior', label: 'Perilaku', icon: IconBehavior, report: true },
     { href: '/analytics/audience', label: 'Audiens', icon: IconAudience, report: true },
     { href: '/analytics/conversions', label: 'Konversi', icon: IconConversions, report: true },
     { href: '/analytics/visitors', label: 'Pengunjung', icon: IconVisitors, report: true },
-    { href: '/analytics/users', label: 'Pengguna', icon: IconUsers, permission: 'users.manage' },
+    { href: '/users', label: 'Pengguna', icon: IconUsers, permission: 'users.manage' },
     { href: '/analytics/settings', label: 'Pengaturan', icon: IconSettings },
 ];
 
@@ -53,7 +53,7 @@ function Brand() {
         >
             <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9 w-auto" />
             <span className="flex flex-col leading-tight">
-                <span className="text-sm font-semibold text-ink">En&apos;s Collections</span>
+                <span className="text-sm font-medium text-ink">En&apos;s Collections</span>
                 <span className="text-xs text-neutral-500">Analitik</span>
             </span>
         </Link>
@@ -72,18 +72,20 @@ function Navigation({ path, permissions }: { path: string; permissions: Permissi
                         key={item.href}
                         href={item.report ? item.href + reportQuery : item.href}
                         aria-current={active ? 'page' : undefined}
-                        className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
-                            active ? 'bg-neutral-100 text-ink' : 'text-neutral-600 hover:bg-neutral-50 hover:text-ink'
+                        className={`group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+                            active
+                                ? 'bg-ink/[0.05] font-medium text-ink'
+                                : 'text-neutral-600 hover:bg-ink/[0.03] hover:text-ink'
                         }`}
                     >
                         {active && (
                             <span
                                 aria-hidden="true"
-                                className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand"
+                                className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-brand"
                             />
                         )}
                         <Icon
-                            className={`size-[18px] shrink-0 ${active ? 'text-ink' : 'text-neutral-400 group-hover:text-neutral-600'}`}
+                            className={`size-[18px] shrink-0 transition-colors duration-150 ${active ? 'text-ink' : 'text-neutral-400 group-hover:text-neutral-600'}`}
                         />
                         {item.label}
                     </Link>
@@ -104,16 +106,20 @@ function UserMenu() {
         .toUpperCase();
 
     return (
-        <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-2.5">
+        <div className="flex items-center gap-3 border-t border-ink/8 px-2 pt-4">
             <span
                 aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-medium text-ink ring-1 ring-ink/8"
             >
                 {initials}
             </span>
             <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate text-sm font-medium text-ink">{auth.user.name}</span>
-                <span className="block truncate text-xs text-neutral-500">{auth.user.email}</span>
+                <span className="block truncate text-sm font-medium text-ink" title={auth.user.name}>
+                    {auth.user.name}
+                </span>
+                <span className="block truncate text-xs text-neutral-500" title={auth.user.email}>
+                    {auth.user.email}
+                </span>
             </span>
             <Form action="/logout" method="post">
                 {({ processing }) => (
@@ -121,7 +127,7 @@ function UserMenu() {
                         type="submit"
                         disabled={processing}
                         title="Keluar"
-                        className="flex size-9 items-center justify-center rounded-lg text-neutral-500 transition hover:bg-neutral-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50"
+                        className="flex size-9 items-center justify-center rounded-lg text-neutral-500 transition duration-150 hover:bg-neutral-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50"
                     >
                         <IconLogout className="size-[18px]" />
                         <span className="sr-only">Keluar</span>
@@ -145,15 +151,15 @@ function FlashStatus({ status }: { status: string | null }) {
     return (
         <div
             role="status"
-            className="fixed right-4 bottom-4 left-4 z-50 flex items-start gap-3 rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg sm:left-auto sm:max-w-sm"
+            className="fixed right-4 bottom-4 left-4 z-50 flex items-start gap-2 rounded-lg bg-ink py-2 pr-2 pl-4 text-sm text-white shadow-[0_8px_24px_rgba(0,0,0,0.12)] sm:left-auto sm:max-w-sm"
         >
-            <span className="flex-1">{visible}</span>
+            <span className="flex-1 py-1.5">{visible}</span>
             <button
                 type="button"
                 onClick={() => setVisible(null)}
-                className="rounded text-white/70 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md text-white/70 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
             >
-                <IconClose />
+                <IconClose className="size-4" />
                 <span className="sr-only">Tutup</span>
             </button>
         </div>
@@ -181,20 +187,59 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
     const path = page.url.split('?')[0];
     const permissions = auth?.permissions ?? [];
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const drawerOpenRef = useRef(false);
+    /** Where focus goes once the drawer has closed (and the background is no longer inert). */
+    const restoreFocus = useRef<'trigger' | 'main' | null>(null);
     const closeButton = useRef<HTMLButtonElement>(null);
     const openButton = useRef<HTMLButtonElement>(null);
     const drawerPanel = useRef<HTMLDivElement>(null);
+    const mainRef = useRef<HTMLElement>(null);
     const navigating = useNavigating();
+    const [flashKey, setFlashKey] = useState(0);
 
-    useEffect(() => router.on('navigate', () => setDrawerOpen(false)), []);
+    const closeDrawer = (target: 'trigger' | 'main' | null = 'trigger') => {
+        if (!drawerOpenRef.current) return;
+        restoreFocus.current = target;
+        setDrawerOpen(false);
+    };
+
+    useEffect(() => {
+        drawerOpenRef.current = drawerOpen;
+        if (drawerOpen) return;
+        const target = restoreFocus.current;
+        restoreFocus.current = null;
+        if (target === 'trigger') openButton.current?.focus();
+        if (target === 'main') mainRef.current?.focus({ preventScroll: true });
+    }, [drawerOpen]);
+
+    // Following a nav link inside the drawer: close it and land keyboard focus on the new page content.
+    useEffect(() => router.on('navigate', () => closeDrawer('main')), []);
+
+    // Re-show the flash toast for every visit that carries one, even when the message is identical.
+    useEffect(
+        () =>
+            router.on('success', (event) => {
+                if (event.detail.page.props.status) setFlashKey((key) => key + 1);
+            }),
+        [],
+    );
+
+    // The drawer only exists below lg; crossing the breakpoint (rotation, resize) closes it.
+    useEffect(() => {
+        const query = window.matchMedia('(min-width: 1024px)');
+        const onChange = () => {
+            if (query.matches) closeDrawer(null);
+        };
+        query.addEventListener('change', onChange);
+        return () => query.removeEventListener('change', onChange);
+    }, []);
 
     useEffect(() => {
         if (!drawerOpen) return;
         closeButton.current?.focus();
         const onKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                setDrawerOpen(false);
-                openButton.current?.focus();
+                closeDrawer('trigger');
                 return;
             }
             if (event.key !== 'Tab' || !drawerPanel.current) return;
@@ -221,18 +266,20 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
         };
     }, [drawerOpen]);
 
-    const current = NAV.find((item) => isActive(item, path));
-
     return (
         <div className="min-h-dvh bg-neutral-50 font-sans text-ink">
             <a
                 href="#konten"
-                className="sr-only z-50 rounded-lg bg-white px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+                inert={drawerOpen}
+                className="sr-only z-50 rounded-lg bg-white text-sm font-medium text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:border focus:border-ink/8 focus:px-3 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ink"
             >
                 Lewati ke konten
             </a>
 
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-6 border-r border-neutral-200 bg-white px-3 py-5 lg:flex">
+            <aside
+                inert={drawerOpen}
+                className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-6 border-r border-ink/8 bg-white px-3 py-5 lg:flex"
+            >
                 <div className="px-2">
                     <Brand />
                 </div>
@@ -242,15 +289,17 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                 <UserMenu />
             </aside>
 
-            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur lg:hidden">
+            <header
+                inert={drawerOpen}
+                className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink/8 bg-white/95 px-4 backdrop-blur lg:hidden"
+            >
                 <Brand />
-                <span className="sr-only">{current?.label}</span>
                 <button
                     ref={openButton}
                     type="button"
                     onClick={() => setDrawerOpen(true)}
                     aria-expanded={drawerOpen}
-                    aria-controls="menu-dasbor"
+                    aria-controls={drawerOpen ? 'menu-dasbor' : undefined}
                     aria-label="Buka menu"
                     className="flex size-10 items-center justify-center rounded-lg text-ink hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-ink"
                 >
@@ -270,19 +319,19 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                         type="button"
                         tabIndex={-1}
                         aria-hidden="true"
-                        onClick={() => setDrawerOpen(false)}
+                        onClick={() => closeDrawer('trigger')}
                         className="absolute inset-0 bg-neutral-900/40"
                     />
                     <div
                         ref={drawerPanel}
-                        className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 bg-white px-3 py-4 shadow-xl"
+                        className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 border-r border-ink/8 bg-white px-3 py-4"
                     >
                         <div className="flex items-center justify-between px-2">
                             <Brand />
                             <button
                                 ref={closeButton}
                                 type="button"
-                                onClick={() => setDrawerOpen(false)}
+                                onClick={() => closeDrawer('trigger')}
                                 className="flex size-10 items-center justify-center rounded-lg hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-ink"
                             >
                                 <IconClose className="size-5" />
@@ -297,11 +346,13 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                 </div>
             )}
 
-            <div className="lg:pl-60">
+            <div className="lg:pl-60" inert={drawerOpen}>
                 <main
+                    ref={mainRef}
                     id="konten"
+                    tabIndex={-1}
                     aria-busy={navigating}
-                    className={`mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 py-5 transition-opacity sm:px-6 lg:px-8 lg:py-7 ${
+                    className={`mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 py-5 transition-opacity duration-150 sm:px-6 focus:outline-none lg:px-8 lg:py-8 ${
                         navigating ? 'opacity-60' : ''
                     }`}
                 >
@@ -309,7 +360,7 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                 </main>
             </div>
 
-            <FlashStatus status={status} />
+            <FlashStatus key={flashKey} status={status} />
         </div>
     );
 }

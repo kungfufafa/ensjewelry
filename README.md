@@ -76,10 +76,13 @@ GitHub Actions menjalankan semua pengecekan di atas di setiap push ke `main` dan
 
 ## Sebelum online
 
-- Isi `APP_URL` di `.env` dengan domain asli supaya gambar share di WhatsApp dan media sosial muncul dengan benar.
+- Isi `APP_URL` di `.env` dengan domain asli (https). Gambar share, canonical, sitemap, robots.txt, dan structured data memakai domain ini.
+- Kalau aplikasi berjalan di belakang reverse proxy, isi `TRUSTED_PROXIES` supaya semua URL di atas memakai https.
+- Pilih satu bentuk domain (dengan atau tanpa `www`) dan redirect 301 bentuk lainnya di reverse proxy. URL di atas mengikuti host yang diminta pengunjung, jadi tanpa redirect ini Google melihat dua versi situs.
 - Pastikan `APP_ENV=production` dan `APP_DEBUG=false`.
 - Cek ulang jam tutup tiap showroom di `Home.tsx` (Karanggetas 17.00, CSB Mall dan Paris Van Java 22.00).
-- Jalankan `npm run build` sebelum deploy.
+- Jalankan `npm run build:ssr` sebelum deploy, lalu jalankan `node bootstrap/ssr/app.js` di samping binary Rust (lewat process manager). Dengan `INERTIA_SSR=true`, Google langsung menerima isi halaman tanpa harus menjalankan JavaScript. Kalau server SSR mati, halaman otomatis kembali dirender di browser.
+- Setelah online, daftarkan `https://DOMAIN/sitemap.xml` di Google Search Console dan Bing Webmaster Tools.
 
 ## Showroom
 

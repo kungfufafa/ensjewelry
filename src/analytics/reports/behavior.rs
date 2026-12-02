@@ -137,12 +137,13 @@ pub struct FlowRow {
     pub transitions: i64,
 }
 
-/// The most common page → next page transitions within sessions.
+/// The most common page → next page transitions within sessions. Consecutive views of the same path
+/// (reloads, SPA re-tracks) are not a move to another page, so they are left out.
 pub async fn flows(filters: &ReportFilters) -> laravel::Result<Vec<FlowRow>> {
     let mut sql = Sql::new(
         "SELECT e.path AS from_path, n.path AS to_path, COUNT(*) AS transitions
          FROM analytics_events e
-         JOIN analytics_events n ON n.session_id = e.session_id AND n.kind = 'pageview' AND n.sequence = e.sequence + 1
+         JOIN analytics_events n ON n.session_id = e.session_id AND n.kind = 'pageview' AND n.sequence = e.sequence + 1 AND n.path <> e.path
          JOIN analytics_sessions s ON s.id = e.session_id",
     );
     push_event_scope(&mut sql, filters);

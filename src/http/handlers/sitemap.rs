@@ -1,0 +1,20 @@
+use laravel::prelude::*;
+
+/// The public, indexable pages. Private pages answer with `noindex` and stay out of it.
+const PAGES: [&str; 2] = ["/", "/privasi"];
+
+pub async fn show(request: Request) -> Response {
+    let origin = request.origin();
+    let urls: String = PAGES
+        .iter()
+        .map(|path| format!("  <url><loc>{origin}{path}</loc></url>\n"))
+        .collect();
+    let body = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n\
+         {urls}\
+         </urlset>\n"
+    );
+
+    body.with_header("content-type", "application/xml; charset=utf-8")
+}

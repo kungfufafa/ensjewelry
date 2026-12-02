@@ -8,11 +8,16 @@ use crate::models::User;
 #[laravel::input]
 #[validate(authenticated)]
 pub struct PasswordReset {
-    #[validate(required, min_length(12), max_length(72), label = "kata sandi")]
+    #[validate(
+        required.message("Masukkan kata sandi."),
+        min_length(12).message("Kata sandi minimal :min karakter."),
+        max_length(72).message("Kata sandi maksimal :max karakter."),
+        label = "kata sandi"
+    )]
     password: String,
 }
 
-/// `PUT /analytics/users/{user}/password`: an admin sets a new password for a user.
+/// `PUT /users/{user}/password`: an admin sets a new password for a user.
 pub async fn update(auth: Auth<User>, mut user: User, Valid(input): Valid<PasswordReset>) -> laravel::Result<Redirect> {
     manager(&auth).await?;
 

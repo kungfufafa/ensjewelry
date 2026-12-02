@@ -11,8 +11,7 @@
         </style>
 
         {{ vite_react_refresh() }}
-        {{ vite("resources/css/analytics.css") }}
-        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ vite("resources/js/dashboard.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
     </head>
     <body class="bg-white text-neutral-900 antialiased">

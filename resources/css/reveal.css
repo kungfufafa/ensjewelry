@@ -1,0 +1,169 @@
+/*
+  Scroll entrances for the home page (resources/js/lib/reveal.ts). Each block enters once:
+    data-rv="up"     words and small blocks rise 28px and fade in
+    data-rv="media"  a photograph opens upward from its bottom edge and settles from 1.04
+    data-rv="tile"   a card rises, its photo settles inside the mask
+    data-rv="draw"   an icon's strokes draw themselves, then its words rise
+  Items in a group carry --rv-i (their index) and wait 90ms per step.
+
+  Only `translate`, `scale`, `opacity` and `clip-path` move here, never `transform`, so the design system's
+  hover lift and image zoom (motion.css) still compose on top. Nothing is hidden unless html.rv-on is set,
+  so without script, before hydration fallbacks, and under reduced motion every block is simply there.
+*/
+
+:root {
+    --rv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --rv-time: 900ms;
+    --rv-step: 90ms;
+}
+
+[data-rv] {
+    --rv-delay: calc(var(--rv-i, 0) * var(--rv-step));
+}
+
+/* ------------------------------------------------------------- up */
+html.rv-on [data-rv='up'] {
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+        opacity var(--rv-time) var(--rv-ease) var(--rv-delay),
+        translate var(--rv-time) var(--rv-ease) var(--rv-delay);
+}
+
+html.rv-on [data-rv='up'].is-in {
+    opacity: 1;
+    translate: 0 0;
+}
+
+/* A button keeps its hover colour and press transitions (motion.css) next to the entrance. */
+html.rv-on .btn[data-rv='up'] {
+    transition:
+        opacity var(--rv-time) var(--rv-ease) var(--rv-delay),
+        translate var(--rv-time) var(--rv-ease) var(--rv-delay),
+        background-color var(--m-out) var(--m-ease),
+        color var(--m-out) var(--m-ease),
+        border-color var(--m-out) var(--m-ease),
+        box-shadow var(--m-out) var(--m-ease),
+        transform var(--m-press) var(--m-ease);
+}
+
+/* ------------------------------------------------------------- media */
+html.rv-on [data-rv='media'] {
+    clip-path: inset(100% 0 0 0);
+    scale: 1.04;
+    transition:
+        clip-path 1200ms var(--rv-ease) var(--rv-delay),
+        scale 1600ms var(--rv-ease) var(--rv-delay);
+}
+
+html.rv-on [data-rv='media'].is-in {
+    clip-path: inset(0 0 0 0);
+    scale: 1;
+}
+
+/* ------------------------------------------------------------- tile */
+html.rv-on [data-rv='tile'] {
+    opacity: 0;
+    translate: 0 40px;
+    transition:
+        opacity 800ms var(--rv-ease) var(--rv-delay),
+        translate 1000ms var(--rv-ease) var(--rv-delay);
+}
+
+html.rv-on [data-rv='tile'] :is(.tile__media, .ens-product__media) > img,
+html.rv-on [data-rv='tile'] > a > img {
+    scale: 1.14;
+    /* keeps the hover zoom's own transform transition (system.css, motion.css, home.css) */
+    transition:
+        scale 1600ms var(--rv-ease) var(--rv-delay),
+        transform 600ms var(--ease);
+}
+
+html.rv-on [data-rv='tile'].is-in {
+    opacity: 1;
+    translate: 0 0;
+}
+
+html.rv-on [data-rv='tile'].is-in :is(.tile__media, .ens-product__media) > img,
+html.rv-on [data-rv='tile'].is-in > a > img {
+    scale: 1;
+}
+
+/* ------------------------------------------------------------- draw */
+/* round caps would leave a dot where each undrawn stroke starts, so the icon fades in as it draws */
+html.rv-on [data-rv='draw'] svg {
+    opacity: 0;
+    transition: opacity 300ms var(--rv-ease) var(--rv-delay);
+}
+
+html.rv-on [data-rv='draw'].is-in svg {
+    opacity: 1;
+}
+
+html.rv-on [data-rv='draw'] svg :is(path, circle, rect) {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1100ms var(--rv-ease) var(--rv-delay);
+}
+
+html.rv-on [data-rv='draw'] > :not(svg) {
+    opacity: 0;
+    translate: 0 16px;
+    transition:
+        opacity 700ms var(--rv-ease) calc(var(--rv-delay) + 250ms),
+        translate 800ms var(--rv-ease) calc(var(--rv-delay) + 250ms);
+}
+
+html.rv-on [data-rv='draw'].is-in svg :is(path, circle, rect) {
+    stroke-dashoffset: 0;
+}
+
+html.rv-on [data-rv='draw'].is-in > :not(svg) {
+    opacity: 1;
+    translate: 0 0;
+}
+
+/* The header slides in with the hero's own entrance (motion.css runs that under html.m-enter). */
+html.rv-on .nav {
+    /* backwards only: a finished animation that stays in effect would make .nav the containing block of the
+       phone menu's fixed sheet (system.css) and squeeze it into the header */
+    animation: rv-nav 700ms var(--rv-ease) backwards;
+}
+
+@keyframes rv-nav {
+    from {
+        opacity: 0;
+        translate: 0 -12px;
+    }
+}
+
+/* A phone gets the same entrances, shorter and closer, so scrolling never waits on them. */
+@media (max-width: 640px) {
+    :root {
+        --rv-time: 700ms;
+        --rv-step: 70ms;
+    }
+
+    html.rv-on [data-rv='up'] {
+        translate: 0 18px;
+    }
+
+    html.rv-on [data-rv='tile'] {
+        translate: 0 24px;
+    }
+}
+
+/* Print and reduced motion show every block in its final place, also those not scrolled to yet. */
+@media print, (prefers-reduced-motion: reduce) {
+    html.rv-on [data-rv],
+    html.rv-on [data-rv] *,
+    html.rv-on .nav {
+        opacity: 1 !important;
+        translate: none !important;
+        scale: none !important;
+        clip-path: none !important;
+        stroke-dashoffset: 0 !important;
+        animation: none !important;
+        transition: none !important;
+    }
+}

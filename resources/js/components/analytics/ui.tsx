@@ -15,7 +15,7 @@ export function PageHeader({
     return (
         <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
-                <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{title}</h1>
+                <h1 className="text-xl font-semibold tracking-tight text-balance text-ink sm:text-[22px]">{title}</h1>
                 {description && <p className="mt-1 text-sm text-neutral-500">{description}</p>}
             </div>
             {actions}
@@ -39,14 +39,14 @@ export function Panel({
     bodyClassName?: string;
 }) {
     return (
-        <section className={`min-w-0 rounded-xl border border-neutral-200 bg-white shadow-xs ${className}`}>
+        <section className={`min-w-0 rounded-xl border border-ink/8 bg-white ${className}`}>
             {(title || actions) && (
-                <header className="flex flex-wrap items-start justify-between gap-2 border-b border-neutral-100 px-4 py-3 sm:px-5">
-                    <div className="min-w-0">
-                        {title && <h2 className="text-sm font-semibold text-ink">{title}</h2>}
+                <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5">
+                    <div className="min-w-0 flex-1">
+                        {title && <h2 className="text-sm font-medium text-ink">{title}</h2>}
                         {description && <p className="mt-0.5 text-xs text-neutral-500">{description}</p>}
                     </div>
-                    {actions}
+                    {actions && <div className="shrink-0">{actions}</div>}
                 </header>
             )}
             <div className={bodyClassName}>{children}</div>
@@ -81,7 +81,7 @@ export function SkeletonChart({ height = 260 }: { height?: number }) {
 
 export function EmptyState({ children = EMPTY_TEXT }: { children?: ReactNode }) {
     return (
-        <div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-neutral-200 px-4 py-6 text-center text-sm text-neutral-500">
+        <div className="flex min-h-24 items-center justify-center rounded-lg bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-500">
             {children}
         </div>
     );
@@ -90,7 +90,7 @@ export function EmptyState({ children = EMPTY_TEXT }: { children?: ReactNode }) 
 export function Rescue() {
     return (
         <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-            Bagian ini gagal dimuat. Muat ulang halaman untuk mencoba lagi.
+            Bagian ini gagal dimuat. Muat ulang halaman untuk mencoba lagi
         </div>
     );
 }
@@ -112,21 +112,14 @@ export function DeferredBlock({
     );
 }
 
-export function Badge({
-    children,
-    tone = 'neutral',
-}: {
-    children: ReactNode;
-    tone?: 'neutral' | 'brand' | 'green' | 'blue';
-}) {
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'brand' | 'green' }) {
     const tones = {
         neutral: 'bg-neutral-100 text-neutral-700',
-        brand: 'bg-orange-50 text-orange-800 ring-1 ring-orange-200',
+        brand: 'bg-orange-50 text-orange-800',
         green: 'bg-emerald-50 text-emerald-800',
-        blue: 'bg-sky-50 text-sky-800',
     };
     return (
-        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>
+        <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${tones[tone]}`}>
             {children}
         </span>
     );
@@ -180,14 +173,25 @@ export function ChartDataTable({
     );
 }
 
-export const inputClass =
-    'block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-ink shadow-xs outline-none transition placeholder:text-neutral-400 focus:border-ink focus:ring-3 focus:ring-ink/10 aria-invalid:border-red-500';
+const fieldDisabled =
+    'disabled:cursor-not-allowed disabled:border-ink/8 disabled:bg-neutral-50 disabled:text-neutral-500 disabled:hover:border-ink/8';
 
-export const selectClass =
-    'block rounded-lg border border-neutral-300 bg-white py-1.5 pr-8 pl-3 text-sm text-ink shadow-xs outline-none transition focus:border-ink focus:ring-3 focus:ring-ink/10';
+export const inputClass = `block h-9 w-full min-w-0 rounded-lg border border-ink/12 bg-white px-3 text-sm text-ink outline-none transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] placeholder:text-neutral-400 hover:border-ink/20 focus:border-ink/40 focus:ring-3 focus:ring-ink/8 aria-invalid:border-red-500 motion-reduce:transition-none ${fieldDisabled}`;
+
+/** Native date/time inputs: keeps the browser's calendar control, tabular digits, never a drawn chevron. */
+export const dateInputClass = `${inputClass} tabular-nums [color-scheme:light] [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 [&::-webkit-calendar-picker-indicator]:hover:opacity-100 [&::-webkit-datetime-edit]:p-0`;
+
+// Same shape as IconChevronDown, neutral-400; drawn as a background so the native arrow (and its gutter) goes away.
+/** The drawn chevron every custom select uses (appearance-none removes the native one). */
+export const selectChevron = `bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23a3a3a3'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E")] bg-[length:14px] bg-[position:right_0.625rem_center] bg-no-repeat`;
+
+export const selectClass = `block h-9 max-w-full min-w-0 appearance-none truncate rounded-lg border border-ink/12 bg-white ${selectChevron} pr-8 pl-3 text-sm text-ink outline-none transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-ink/20 focus:border-ink/40 focus:ring-3 focus:ring-ink/8 motion-reduce:transition-none ${fieldDisabled}`;
+
+/** A small select for chart settings inside a panel header (interval, metric), quieter than a report filter. */
+export const compactSelectClass = `block h-8 max-w-full min-w-0 appearance-none truncate rounded-lg border border-ink/8 bg-white ${selectChevron} pr-7 pl-2.5 text-xs text-neutral-700 outline-none transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-ink/20 hover:text-ink focus:border-ink/40 focus:ring-3 focus:ring-ink/8 motion-reduce:transition-none ${fieldDisabled}`;
 
 export const buttonClass =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-ink shadow-xs transition hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-ink/12 bg-white px-3 text-sm font-medium text-ink transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-ink/20 hover:bg-neutral-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:cursor-not-allowed disabled:border-ink/8 disabled:bg-neutral-50 disabled:text-neutral-400 disabled:hover:border-ink/8 disabled:hover:bg-neutral-50 disabled:active:scale-100';
 
 export const primaryButtonClass =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-ink shadow-xs transition hover:bg-[#ff7a26] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60';
+    'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 text-sm font-medium text-white transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 disabled:hover:bg-neutral-100 disabled:active:scale-100';

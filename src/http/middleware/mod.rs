@@ -1,7 +1,7 @@
 mod handle_inertia_requests;
 
 use laravel::auth::Auth;
-use laravel::http::{Next, middleware};
+use laravel::http::{Method, Next, middleware};
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
@@ -12,6 +12,30 @@ pub use handle_inertia_requests::HandleInertiaRequests;
 #[middleware]
 pub async fn example_middleware(request: Request, next: Next) -> Response {
     next.run(request).await
+}
+
+/// Gives every page one URL: `/privasi/` answers with a 301 to `/privasi`, so search engines don't
+/// index both. Paths such as `//example.com/` or `/\\example.com/` are left alone, because trimming
+/// them would give a redirect that browsers read as a link to another site.
+#[middleware]
+pub async fn redirect_trailing_slash(request: Request, next: Next) -> Response {
+    let path = request.path();
+    let trimmed = path.trim_end_matches('/');
+    let redirectable = matches!(request.method(), &Method::GET | &Method::HEAD)
+        && trimmed.len() < path.len()
+        && trimmed.starts_with('/')
+        && !trimmed.starts_with("//")
+        && !trimmed.contains('\\');
+    if !redirectable {
+        return next.run(request).await;
+    }
+
+    let target = match request.uri().query() {
+        Some(query) => format!("{trimmed}?{query}"),
+        None => trimmed.to_owned(),
+    };
+
+    Redirect::to(target).permanent().into_response()
 }
 
 /// Lets the request through only when the signed-in user's role grants the permission. Otherwise

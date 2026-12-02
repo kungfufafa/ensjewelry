@@ -6,8 +6,6 @@ pub mod exports;
 pub mod overview;
 pub mod realtime;
 pub mod settings;
-pub mod user_passwords;
-pub mod users;
 pub mod visitors;
 
 use std::future::Future;

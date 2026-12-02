@@ -63,20 +63,39 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Page> {
         })
         .collect();
 
-    Ok(inertia::render("analytics/Users", props! { users, roles }))
+    Ok(inertia::render("users/Index", props! { users, roles }))
 }
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct NewUser {
-    #[validate(required, max_length(255), label = "nama")]
+    #[validate(
+        required.message("Masukkan nama."),
+        max_length(255).message("Nama maksimal :max karakter."),
+        label = "nama"
+    )]
     name: String,
     #[transform(lowercase)]
-    #[validate(required, email, max_length(255), unique(User::email), label = "email")]
+    #[validate(
+        required.message("Masukkan email."),
+        email.message("Masukkan alamat email yang benar, misalnya nama@enscollections.com."),
+        max_length(255).message("Email maksimal :max karakter."),
+        unique(User::email).message("Email ini sudah terdaftar."),
+        label = "email"
+    )]
     email: String,
-    #[validate(required, label = "peran")]
+    #[validate(
+        required.message("Pilih peran."),
+        label = "peran",
+        invalid = "Pilih salah satu peran yang tersedia."
+    )]
     role: Role,
-    #[validate(required, min_length(12), max_length(72), label = "kata sandi")]
+    #[validate(
+        required.message("Masukkan kata sandi."),
+        min_length(12).message("Kata sandi minimal :min karakter."),
+        max_length(72).message("Kata sandi maksimal :max karakter."),
+        label = "kata sandi"
+    )]
     password: String,
 }
 
@@ -98,7 +117,11 @@ pub async fn store(auth: Auth<User>, Valid(input): Valid<NewUser>) -> laravel::R
 #[laravel::input]
 #[validate(authenticated)]
 pub struct RoleChange {
-    #[validate(required, label = "peran")]
+    #[validate(
+        required.message("Pilih peran."),
+        label = "peran",
+        invalid = "Pilih salah satu peran yang tersedia."
+    )]
     role: Role,
 }
 

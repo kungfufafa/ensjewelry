@@ -60,6 +60,9 @@ async fn a_pageview_records_visitor_session_and_event(app: Application) -> larav
         ("2026-12-01", 10, 2)
     );
     assert_eq!(session.country, "ID");
+    // Without geo-IP the timezone only gives the country; a time zone is not a region.
+    assert_eq!((session.region.as_str(), session.city.as_str()), ("", ""));
+    assert_eq!((visitor.region.as_str(), visitor.city.as_str()), ("", ""));
     assert_eq!(session.consent, "granted");
     assert!(session.is_bounce);
     assert_eq!(event.kind, "pageview");

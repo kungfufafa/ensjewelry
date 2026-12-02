@@ -14,9 +14,9 @@ const LOGIN_LIMIT: Limit = Limit::per_minute(5);
 #[validate(anyone)]
 pub struct Credentials {
     #[transform(lowercase)]
-    #[validate(required, email, label = "email")]
+    #[validate(required.message("Masukkan email."), email.message("Masukkan alamat email yang benar, misalnya nama@enscollections.com."), label = "email")]
     email: String,
-    #[validate(required, label = "kata sandi")]
+    #[validate(required.message("Masukkan kata sandi."), label = "kata sandi")]
     password: Password,
     #[serde(default)]
     remember: bool,
@@ -30,7 +30,10 @@ pub async fn create() -> Page {
 pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> laravel::Result<Redirect> {
     let key = format!("login:{}|{}", credentials.email, credentials.request().ip());
 
-    rate_limit::check(&key, LOGIN_LIMIT).await??;
+    if let Err(throttled) = rate_limit::check(&key, LOGIN_LIMIT).await? {
+        let seconds = throttled.retry_after().as_secs().max(1);
+        invalid!(email => format!("Terlalu banyak percobaan masuk. Coba lagi dalam {seconds} detik."));
+    }
 
     let Some(user) = auth.validate(&credentials.email, &credentials.password).await? else {
         rate_limit::hit(&key, LOGIN_LIMIT).await?;

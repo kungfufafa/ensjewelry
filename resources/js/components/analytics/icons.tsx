@@ -151,6 +151,14 @@ export const IconSearch = (p: IconProps) => (
         <path d="m20 20-3.5-3.5" />
     </Icon>
 );
+export const IconCalendar = (p: IconProps) => (
+    <Icon {...p}>
+        <rect x="3.5" y="5" width="17" height="15" rx="2" />
+        <path d="M3.5 10h17" />
+        <path d="M8 3v4" />
+        <path d="M16 3v4" />
+    </Icon>
+);
 export const IconPlus = (p: IconProps) => (
     <Icon {...p}>
         <path d="M12 5v14" />

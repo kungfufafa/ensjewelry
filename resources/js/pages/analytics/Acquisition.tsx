@@ -2,11 +2,11 @@ import { layout } from '@/components/analytics/AnalyticsLayout';
 import { BarList, dimensionItems, metricColumns } from '@/components/analytics/Breakdown';
 import { Legend, type Series, TimeSeriesChart } from '@/components/analytics/charts';
 import DataTable from '@/components/analytics/DataTable';
-import FilterBar from '@/components/analytics/FilterBar';
+import FilterBar, { GranularitySelect } from '@/components/analytics/FilterBar';
 import { useReportFilters } from '@/components/analytics/filters';
 import { channelColor, channelRank } from '@/components/analytics/palette';
 import { ChartDataTable, DeferredBlock, EmptyState, PageHeader, Panel, SkeletonChart } from '@/components/analytics/ui';
-import { formatBucketLong, formatNumber } from '@/lib/analytics-format';
+import { formatBucketLong, formatNumber, sourceLabel } from '@/lib/analytics-format';
 import type { AcquisitionProps, CampaignRow, ChannelTrend, DimensionRow, SourceRow } from '@/types/analytics';
 
 function ChannelTrendChart({ trend }: { trend: ChannelTrend }) {
@@ -30,7 +30,7 @@ function ChannelTrendChart({ trend }: { trend: ChannelTrend }) {
 
     return (
         <div className="flex flex-col gap-3">
-            <Legend series={series} />
+            <Legend series={series} stacked />
             <p className="sr-only">Sesi per kanal dari waktu ke waktu, total {formatNumber(total)} sesi.</p>
             <TimeSeriesChart data={data} series={series} granularity={trend.granularity} stacked />
             <ChartDataTable
@@ -85,7 +85,7 @@ function SourceTable({ rows }: { rows: SourceRow[] }) {
             rowKey={(row) => `${row.source}/${row.medium}`}
             caption="Sumber dan medium"
             onRowClick={(row) => apply({ source: row.source || null, medium: row.medium || null })}
-            rowActionLabel={(row) => `Filter ${row.source || '(langsung)'} / ${row.medium || '(none)'}`}
+            rowActionLabel={(row) => `Filter ${sourceLabel(row.source)} / ${sourceLabel(row.medium)}`}
             defaultSort={{ key: 'sessions', dir: 'desc' }}
             columns={[
                 {
@@ -93,11 +93,13 @@ function SourceTable({ rows }: { rows: SourceRow[] }) {
                     label: 'Sumber / medium',
                     render: (row) => (
                         <span className="font-medium text-ink">
-                            {row.source || '(langsung)'}{' '}
-                            <span className="font-normal text-neutral-500">/ {row.medium || '(none)'}</span>
+                            {sourceLabel(row.source)}{' '}
+                            <span className="font-normal text-neutral-500">/ {sourceLabel(row.medium)}</span>
                         </span>
                     ),
-                    sortValue: (row) => `${row.source}/${row.medium}`,
+                    sortValue: (row) => `${sourceLabel(row.source)}/${sourceLabel(row.medium)}`,
+                    title: (row) => `${sourceLabel(row.source)} / ${sourceLabel(row.medium)}`,
+                    maxWidth: 'max-w-44 @lg:max-w-64 @xl:max-w-72',
                 },
                 ...metricColumns<SourceRow>(),
             ]}
@@ -108,6 +110,7 @@ function SourceTable({ rows }: { rows: SourceRow[] }) {
 function CampaignTable({ rows }: { rows: CampaignRow[] }) {
     const { apply } = useReportFilters();
     const dash = (value: string) => value || <span className="text-neutral-400">—</span>;
+    const source = (value: string) => (value ? sourceLabel(value) : dash(value));
     return (
         <DataTable<CampaignRow>
             rows={rows}
@@ -122,14 +125,28 @@ function CampaignTable({ rows }: { rows: CampaignRow[] }) {
                     key: 'campaign',
                     label: 'Kampanye',
                     render: (row) => <span className="font-medium text-ink">{row.campaign || '(tanpa nama)'}</span>,
+                    title: (row) => row.campaign || '(tanpa nama)',
                     sortValue: (row) => row.campaign,
                 },
-                { key: 'source', label: 'Sumber', render: (row) => dash(row.source), sortValue: (row) => row.source },
-                { key: 'medium', label: 'Medium', render: (row) => dash(row.medium), sortValue: (row) => row.medium },
-                { key: 'term', label: 'Term', render: (row) => dash(row.term), sortValue: (row) => row.term },
+                { key: 'source', label: 'Sumber', render: (row) => source(row.source), sortValue: (row) => row.source },
+                {
+                    key: 'medium',
+                    label: 'Medium',
+                    hideBelow: 'lg',
+                    render: (row) => source(row.medium),
+                    sortValue: (row) => row.medium,
+                },
+                {
+                    key: 'term',
+                    label: 'Kata kunci',
+                    hideBelow: 'xl',
+                    render: (row) => dash(row.term),
+                    sortValue: (row) => row.term,
+                },
                 {
                     key: 'content',
-                    label: 'Content',
+                    label: 'Konten',
+                    hideBelow: 'xl',
                     render: (row) => dash(row.content),
                     sortValue: (row) => row.content,
                 },
@@ -142,39 +159,44 @@ function CampaignTable({ rows }: { rows: CampaignRow[] }) {
 export default function Acquisition({ channels, channelTrend, sources, referrers, campaigns }: AcquisitionProps) {
     return (
         <>
-            <PageHeader
-                title="Akuisisi"
-                description="Dari mana pengunjung datang: kanal, sumber, kampanye, dan perujuk."
-            />
-            <FilterBar granularity />
+            <PageHeader title="Akuisisi" description="Dari mana pengunjung datang" />
+            <FilterBar />
 
-            <Panel title="Tren kanal" description="Sesi per kanal, bertumpuk.">
+            <Panel title="Tren kanal" description="Sesi per kanal" actions={<GranularitySelect />}>
                 <DeferredBlock data="channelTrend" fallback={<SkeletonChart />}>
                     {() => <ChannelTrendChart trend={channelTrend!} />}
                 </DeferredBlock>
             </Panel>
 
-            <Panel title="Kanal" description="Klik baris untuk memfilter semua laporan.">
+            <Panel title="Kanal" description="Pilih baris untuk memfilter laporan">
                 <DeferredBlock data="channels">{() => <ChannelTable rows={channels!} />}</DeferredBlock>
             </Panel>
 
             <div className="grid gap-5 2xl:grid-cols-3">
-                <Panel className="2xl:col-span-2" title="Sumber / medium">
+                <Panel
+                    className="2xl:col-span-2"
+                    title="Sumber / medium"
+                    description="Pilih baris untuk memfilter laporan"
+                >
                     <DeferredBlock data="sources">{() => <SourceTable rows={sources!} />}</DeferredBlock>
                 </Panel>
-                <Panel title="Situs perujuk" description="Sesi per host perujuk.">
+                <Panel title="Situs perujuk">
                     <DeferredBlock data="referrers">
-                        {() => (
-                            <BarList
-                                items={dimensionItems(referrers!).map((item) => ({ ...item, filter: undefined }))}
-                                limit={12}
-                            />
-                        )}
+                        {() =>
+                            referrers!.length === 0 ? (
+                                <EmptyState>Belum ada situs perujuk pada periode ini</EmptyState>
+                            ) : (
+                                <BarList
+                                    items={dimensionItems(referrers!).map((item) => ({ ...item, filter: undefined }))}
+                                    limit={12}
+                                />
+                            )
+                        }
                     </DeferredBlock>
                 </Panel>
             </div>
 
-            <Panel title="Kampanye UTM">
+            <Panel title="Kampanye UTM" description="Pilih baris untuk memfilter laporan">
                 <DeferredBlock data="campaigns">{() => <CampaignTable rows={campaigns!} />}</DeferredBlock>
             </Panel>
         </>

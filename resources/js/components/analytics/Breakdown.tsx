@@ -5,7 +5,7 @@ import type { DimensionRow, Metrics, NewVsReturning } from '@/types/analytics';
 
 import type { Column } from './DataTable';
 import { useDrillDown } from './filters';
-import { SERIES, loyaltyColor } from './palette';
+import { BAR, loyaltyColor } from './palette';
 import { EmptyState } from './ui';
 
 export interface BarItem {
@@ -17,7 +17,6 @@ export interface BarItem {
     share: number;
     /** Drill-down value; rows without one aren't clickable. */
     filter?: string;
-    color?: string;
     meta?: ReactNode;
 }
 
@@ -41,20 +40,13 @@ export function BarList({
     const max = Math.max(...shown.map((item) => item.share), 0.0001);
 
     return (
-        <ul className="flex flex-col gap-1">
+        <ul className="-mx-2 flex flex-col gap-1">
             {shown.map((item) => {
                 const clickable = !!param && !!item.filter;
                 const body = (
                     <>
                         <span className="flex items-baseline justify-between gap-3">
                             <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
-                                {item.color && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="size-2 shrink-0 rounded-full"
-                                        style={{ background: item.color }}
-                                    />
-                                )}
                                 <span className="truncate">{item.label}</span>
                                 {item.meta}
                             </span>
@@ -65,12 +57,12 @@ export function BarList({
                                 </span>
                             </span>
                         </span>
-                        <span aria-hidden="true" className="mt-1.5 block h-1.5 w-full rounded-full bg-neutral-100">
+                        <span aria-hidden="true" className="mt-2 block h-1 w-full rounded-full bg-neutral-100">
                             <span
-                                className="block h-1.5 rounded-full"
+                                className="block h-1 rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                                 style={{
                                     width: `${Math.max((item.share / max) * 100, 1.5)}%`,
-                                    background: item.color ?? SERIES[0],
+                                    background: BAR,
                                 }}
                             />
                         </span>
@@ -100,8 +92,7 @@ export function BarList({
 
 export function dimensionItems(
     rows: DimensionRow[],
-    label: (row: DimensionRow) => ReactNode = (row) => row.label || row.value || '(tidak diketahui)',
-    color?: (row: DimensionRow) => string,
+    label: (row: DimensionRow) => ReactNode = (row) => row.label || row.value || 'Tidak diketahui',
 ): BarItem[] {
     return rows.map((row) => {
         const rendered = label(row);
@@ -112,7 +103,6 @@ export function dimensionItems(
             value: row.sessions,
             share: row.share,
             filter: row.value || undefined,
-            color: color?.(row),
         };
     });
 }
@@ -133,13 +123,13 @@ export function SegmentedBar({
             <div
                 role="img"
                 aria-label={`${label}: ${visible.map((p) => `${p.label} ${formatPercent(p.share)}`).join(', ')}`}
-                className="flex h-7 w-full gap-0.5"
+                className="flex h-3 w-full gap-0.5"
             >
                 {visible.map((part) => (
                     <div
                         key={part.key}
                         title={`${part.label}: ${formatNumber(part.value)} (${formatPercent(part.share)})`}
-                        className="h-full min-w-1 rounded"
+                        className="h-full min-w-1 rounded-sm"
                         style={{ width: `${part.share * 100}%`, background: part.color }}
                     />
                 ))}
@@ -147,11 +137,7 @@ export function SegmentedBar({
             <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-neutral-600">
                 {parts.map((part) => (
                     <li key={part.key} className="flex items-center gap-1.5">
-                        <span
-                            aria-hidden="true"
-                            className="size-2.5 rounded-[3px]"
-                            style={{ background: part.color }}
-                        />
+                        <span aria-hidden="true" className="size-2 rounded-sm" style={{ background: part.color }} />
                         <span>{part.label}</span>
                         <span className="font-medium text-ink tabular-nums">{formatNumber(part.value)}</span>
                         <span className="tabular-nums">({formatPercent(part.share)})</span>
@@ -162,7 +148,11 @@ export function SegmentedBar({
     );
 }
 
-/** The standard metric columns for any row carrying `Metrics`. */
+/**
+ * The standard metric columns for any row carrying `Metrics`, in priority order: volume, then conversions, then
+ * engagement. Secondary columns drop out as the table narrows: Rasio interaksi and Durasi rata-rata below xl
+ * (Rasio interaksi mirrors Rasio pentalan), Tampilan and Rasio pentalan below lg, Pengunjung below sm.
+ */
 export function metricColumns<T extends Metrics>(options: { conversions?: boolean } = {}): Column<T>[] {
     const columns: Column<T>[] = [
         {
@@ -176,36 +166,9 @@ export function metricColumns<T extends Metrics>(options: { conversions?: boolea
             key: 'visitors',
             label: 'Pengunjung',
             align: 'right',
+            hideBelow: 'sm',
             render: (r) => formatNumber(r.visitors),
             sortValue: (r) => r.visitors,
-        },
-        {
-            key: 'pageviews',
-            label: 'Tampilan',
-            align: 'right',
-            render: (r) => formatNumber(r.pageviews),
-            sortValue: (r) => r.pageviews,
-        },
-        {
-            key: 'engagementRate',
-            label: 'Engagement',
-            align: 'right',
-            render: (r) => formatPercent(r.engagementRate),
-            sortValue: (r) => r.engagementRate,
-        },
-        {
-            key: 'bounceRate',
-            label: 'Bounce',
-            align: 'right',
-            render: (r) => formatPercent(r.bounceRate),
-            sortValue: (r) => r.bounceRate,
-        },
-        {
-            key: 'avgDurationMs',
-            label: 'Durasi rata-rata',
-            align: 'right',
-            render: (r) => formatDuration(r.avgDurationMs),
-            sortValue: (r) => r.avgDurationMs,
         },
     ];
     if (options.conversions !== false) {
@@ -221,18 +184,53 @@ export function metricColumns<T extends Metrics>(options: { conversions?: boolea
                 key: 'conversionRate',
                 label: 'Tingkat konversi',
                 align: 'right',
+                hideBelow: 'sm',
                 render: (r) => formatPercent(r.conversionRate),
                 sortValue: (r) => r.conversionRate,
             },
         );
     }
-    columns.push({
-        key: 'share',
-        label: 'Porsi',
-        align: 'right',
-        render: (r) => <ShareCell share={r.share} />,
-        sortValue: (r) => r.share,
-    });
+    columns.push(
+        {
+            key: 'pageviews',
+            label: 'Tampilan',
+            align: 'right',
+            hideBelow: 'lg',
+            render: (r) => formatNumber(r.pageviews),
+            sortValue: (r) => r.pageviews,
+        },
+        {
+            key: 'engagementRate',
+            label: 'Rasio interaksi',
+            align: 'right',
+            hideBelow: 'xl',
+            render: (r) => formatPercent(r.engagementRate),
+            sortValue: (r) => r.engagementRate,
+        },
+        {
+            key: 'bounceRate',
+            label: 'Rasio pentalan',
+            align: 'right',
+            hideBelow: 'lg',
+            render: (r) => formatPercent(r.bounceRate),
+            sortValue: (r) => r.bounceRate,
+        },
+        {
+            key: 'avgDurationMs',
+            label: 'Durasi rata-rata',
+            align: 'right',
+            hideBelow: 'xl',
+            render: (r) => formatDuration(r.avgDurationMs),
+            sortValue: (r) => r.avgDurationMs,
+        },
+        {
+            key: 'share',
+            label: 'Porsi',
+            align: 'right',
+            render: (r) => <ShareCell share={r.share} />,
+            sortValue: (r) => r.share,
+        },
+    );
     return columns;
 }
 
@@ -242,7 +240,7 @@ export function ShareCell({ share }: { share: number }) {
             <span aria-hidden="true" className="hidden h-1.5 w-14 rounded-full bg-neutral-100 sm:block">
                 <span
                     className="block h-1.5 rounded-full"
-                    style={{ width: `${Math.min(share, 1) * 100}%`, background: SERIES[0] }}
+                    style={{ width: `${Math.min(share, 1) * 100}%`, background: BAR }}
                 />
             </span>
             <span className="w-12 text-right">{formatPercent(share)}</span>

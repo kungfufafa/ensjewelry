@@ -2,12 +2,11 @@ import { layout } from '@/components/analytics/AnalyticsLayout';
 import { BarList, dimensionItems } from '@/components/analytics/Breakdown';
 import { Legend, type Series, TimeSeriesChart } from '@/components/analytics/charts';
 import DataTable from '@/components/analytics/DataTable';
-import FilterBar from '@/components/analytics/FilterBar';
+import FilterBar, { GranularitySelect } from '@/components/analytics/FilterBar';
 import Funnel from '@/components/analytics/Funnel';
 import { Delta } from '@/components/analytics/KpiCard';
-import { channelColor, goalColor } from '@/components/analytics/palette';
+import { goalColor } from '@/components/analytics/palette';
 import {
-    Badge,
     ChartDataTable,
     DeferredBlock,
     EmptyState,
@@ -29,38 +28,57 @@ import type {
 function GoalCards({ goals }: { goals: GoalCard[] }) {
     if (goals.length === 0) return <EmptyState />;
     return (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {goals.map((goal) => (
-                <div
-                    key={goal.key}
-                    className="flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-4 shadow-xs"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <h3 className="flex items-center gap-2 text-[13px] font-medium text-neutral-600">
-                            <span
-                                aria-hidden="true"
-                                className="size-2 rounded-full"
-                                style={{ background: goalColor(goal.key) }}
-                            />
-                            {goal.label}
-                        </h3>
-                        {goal.primary && <Badge tone="brand">Utama</Badge>}
-                    </div>
-                    <p className="text-2xl font-semibold tracking-tight text-ink">{formatNumber(goal.conversions)}</p>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {(goal.delta !== null || goal.previousConversions === null) && <Delta delta={goal.delta} />}
-                        {goal.previousConversions !== null && (
-                            <span className="text-xs text-neutral-500">
-                                sebelumnya {formatNumber(goal.previousConversions)}
+        <div className="grid gap-3 sm:grid-cols-3">
+            {goals.map((goal) => {
+                // Same rule as the KPI cards: no prior conversions and some now is "baru", not an infinite delta.
+                const fresh = goal.previousConversions === 0 && goal.conversions > 0;
+                return (
+                    <dl
+                        key={goal.key}
+                        className="flex flex-col gap-2 rounded-xl border border-ink/8 bg-white p-4 sm:p-5"
+                    >
+                        <dt className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-sm text-neutral-600">
+                            <span className="flex min-w-0 items-center gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2 shrink-0 rounded-full"
+                                    style={{ background: goalColor(goal.key) }}
+                                />
+                                {goal.label}
                             </span>
-                        )}
-                    </div>
-                    <p className="text-xs text-neutral-500">
-                        {formatNumber(goal.convertedSessions)} sesi berkonversi · tingkat konversi{' '}
-                        <span className="font-medium text-ink">{formatPercent(goal.conversionRate)}</span>
-                    </p>
-                </div>
-            ))}
+                            {goal.primary && <span className="text-xs text-neutral-500">Utama</span>}
+                        </dt>
+                        <dd className="text-[28px] leading-9 font-medium tracking-tight text-ink tabular-nums">
+                            {formatNumber(goal.conversions)}
+                        </dd>
+                        <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-neutral-500">
+                            {fresh ? (
+                                <span>baru</span>
+                            ) : (
+                                (goal.delta !== null || goal.previousConversions === null) && (
+                                    <Delta delta={goal.delta} />
+                                )
+                            )}
+                            {goal.previousConversions !== null && (
+                                <span className="tabular-nums">
+                                    {(fresh || goal.delta !== null) && <span aria-hidden="true">· </span>}
+                                    sebelumnya {formatNumber(goal.previousConversions)}
+                                </span>
+                            )}
+                        </dd>
+                        <dd className="text-xs text-neutral-500">
+                            <span className="tabular-nums">{formatNumber(goal.convertedSessions)}</span> sesi
+                            berkonversi ·{' '}
+                            <span className="whitespace-nowrap">
+                                tingkat konversi{' '}
+                                <span className="font-medium text-ink tabular-nums">
+                                    {formatPercent(goal.conversionRate)}
+                                </span>
+                            </span>
+                        </dd>
+                    </dl>
+                );
+            })}
         </div>
     );
 }
@@ -76,7 +94,12 @@ function ConversionTrend({
 }) {
     const total = points.reduce((sum, point) => sum + point.total, 0);
     if (total === 0) return <EmptyState>Belum ada konversi pada periode ini</EmptyState>;
-    const series: Series[] = goals.map((goal) => ({ key: goal.key, name: goal.label, color: goalColor(goal.key) }));
+    const series: Series[] = goals.map((goal) => ({
+        key: goal.key,
+        name: goal.label,
+        color: goalColor(goal.key),
+        area: true,
+    }));
     const data = points.map((point) => ({
         date: point.date,
         ...Object.fromEntries(goals.map((goal) => [goal.key, point.goals[goal.key] ?? 0])),
@@ -84,9 +107,10 @@ function ConversionTrend({
 
     return (
         <div className="flex flex-col gap-3">
+            {/* Legend in card order (primary goal first), not stack order. */}
             <Legend series={series} />
             <p className="sr-only">Total {formatNumber(total)} konversi pada periode ini.</p>
-            <TimeSeriesChart data={data} series={series} granularity={granularity} />
+            <TimeSeriesChart data={data} series={series} granularity={granularity} stacked />
             <ChartDataTable
                 caption="Konversi per sasaran"
                 headers={['Waktu', ...goals.map((goal) => goal.label), 'Total']}
@@ -113,16 +137,20 @@ function ConversionTable({ rows, caption, label }: { rows: ConversionRow[]; capt
                 {
                     key: 'value',
                     label,
+                    maxWidth: 'max-w-40 @sm:max-w-56 @xl:max-w-80',
+                    // The goal rides along as a second line; by-page rows carry none, so nothing shows there.
                     render: (row) => (
-                        <span className="block max-w-[16rem] truncate font-medium text-ink">{row.value || '—'}</span>
+                        <>
+                            <span className="line-clamp-2 block font-medium whitespace-normal text-ink">
+                                {row.value || '—'}
+                            </span>
+                            {row.goal && (
+                                <span className="block truncate text-xs text-neutral-500">{goalLabel(row.goal)}</span>
+                            )}
+                        </>
                     ),
+                    title: (row) => [row.value || '—', row.goal ? goalLabel(row.goal) : ''].filter(Boolean).join(' — '),
                     sortValue: (row) => row.value,
-                },
-                {
-                    key: 'goal',
-                    label: 'Sasaran',
-                    render: (row) => (row.goal ? goalLabel(row.goal) : 'Semua sasaran'),
-                    sortValue: (row) => row.goal,
                 },
                 {
                     key: 'conversions',
@@ -135,6 +163,7 @@ function ConversionTable({ rows, caption, label }: { rows: ConversionRow[]; capt
                     key: 'sessions',
                     label: 'Sesi',
                     align: 'right',
+                    hideBelow: 'sm',
                     render: (r) => formatNumber(r.sessions),
                     sortValue: (r) => r.sessions,
                 },
@@ -143,10 +172,10 @@ function ConversionTable({ rows, caption, label }: { rows: ConversionRow[]; capt
     );
 }
 
-function conversionItems(rows: DimensionRow[], color?: (row: DimensionRow) => string) {
+function conversionItems(rows: DimensionRow[]) {
     const converting = rows.filter((row) => row.conversions > 0).sort((a, b) => b.conversions - a.conversions);
     const total = converting.reduce((sum, row) => sum + row.conversions, 0);
-    return dimensionItems(converting, undefined, color).map((item, i) => ({
+    return dimensionItems(converting).map((item, i) => ({
         ...item,
         value: converting[i].conversions,
         share: total > 0 ? converting[i].conversions / total : 0,
@@ -156,8 +185,8 @@ function conversionItems(rows: DimensionRow[], color?: (row: DimensionRow) => st
 export default function Conversions({ filters, goals, conversionTrend, funnel, breakdowns }: ConversionsProps) {
     return (
         <>
-            <PageHeader title="Konversi" description="Sasaran, corong menuju chat WhatsApp, dan asal konversi." />
-            <FilterBar granularity />
+            <PageHeader title="Konversi" description="Sasaran, corong menuju chat WhatsApp, dan asal konversi" />
+            <FilterBar />
 
             <DeferredBlock
                 data="goals"
@@ -172,8 +201,8 @@ export default function Conversions({ filters, goals, conversionTrend, funnel, b
                 {() => <GoalCards goals={goals!} />}
             </DeferredBlock>
 
-            <div className="grid gap-5 xl:grid-cols-5">
-                <Panel className="xl:col-span-3" title="Tren konversi">
+            <div className="grid items-start gap-5 xl:grid-cols-5">
+                <Panel className="xl:col-span-3" title="Tren konversi" actions={<GranularitySelect />}>
                     <DeferredBlock data={['goals', 'conversionTrend']} fallback={<SkeletonChart />}>
                         {() => (
                             <ConversionTrend
@@ -187,25 +216,25 @@ export default function Conversions({ filters, goals, conversionTrend, funnel, b
                 <Panel
                     className="xl:col-span-2"
                     title="Corong"
-                    description="Sesi yang mencapai tiap langkah secara berurutan."
+                    description="Sesi yang mencapai tiap langkah secara berurutan"
                 >
                     <DeferredBlock data="funnel">{() => <Funnel steps={funnel!} />}</DeferredBlock>
                 </Panel>
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-3">
-                <Panel title="Per kanal" description="Konversi per kanal. Klik untuk memfilter.">
+            <div className="grid items-start gap-5 lg:grid-cols-3">
+                <Panel title="Per kanal" description="Pilih kanal untuk memfilter laporan">
                     <DeferredBlock data="breakdowns">
                         {() => (
                             <BarList
-                                items={conversionItems(breakdowns!.byChannel, (row) => channelColor(row.value))}
+                                items={conversionItems(breakdowns!.byChannel)}
                                 param="channel"
                                 valueLabel="konversi"
                             />
                         )}
                     </DeferredBlock>
                 </Panel>
-                <Panel title="Per kampanye">
+                <Panel title="Per kampanye" description="Pilih kampanye untuk memfilter laporan">
                     <DeferredBlock data="breakdowns">
                         {() => (
                             <BarList
@@ -216,7 +245,7 @@ export default function Conversions({ filters, goals, conversionTrend, funnel, b
                         )}
                     </DeferredBlock>
                 </Panel>
-                <Panel title="Per halaman masuk">
+                <Panel title="Per halaman masuk" description="Pilih halaman untuk memfilter laporan">
                     <DeferredBlock data="breakdowns">
                         {() => (
                             <BarList
@@ -229,7 +258,7 @@ export default function Conversions({ filters, goals, conversionTrend, funnel, b
                 </Panel>
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid items-start gap-5 lg:grid-cols-2">
                 <Panel title="Halaman tempat konversi">
                     <DeferredBlock data="breakdowns">
                         {() => (
@@ -237,7 +266,7 @@ export default function Conversions({ filters, goals, conversionTrend, funnel, b
                         )}
                     </DeferredBlock>
                 </Panel>
-                <Panel title="Label tombol" description="Tombol yang menghasilkan konversi.">
+                <Panel title="Label tombol">
                     <DeferredBlock data="breakdowns">
                         {() => (
                             <ConversionTable

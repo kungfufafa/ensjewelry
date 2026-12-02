@@ -3,7 +3,7 @@ use laravel::head::{Head, Icon, ImageType, OgImage, OgType, TwitterCard};
 use laravel::{Application, inertia, model};
 
 use crate::config::analytics::Analytics;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, example_middleware, redirect_trailing_slash};
 use crate::models::User;
 use crate::routes;
 
@@ -27,10 +27,17 @@ pub fn configure() -> ApplicationBuilder {
                     .og_type(OgType::Website)
                     .og_site_name(&config.app.name)
                     .og_locale("id_ID")
-                    .og_image(OgImage::new("/ens/share.jpg").alt("Halaman depan En's Collections"))
+                    .canonical()
+                    .og_image(
+                        OgImage::new("/ens/share-card.jpg")
+                            .alt("En's Collections, toko emas dan berlian di Cirebon dan Bandung")
+                            .size(1200, 630)
+                            .mime(ImageType::Jpeg),
+                    )
                     .twitter_card(TwitterCard::SummaryLargeImage)
                     .theme_color("#ffffff")
-                    .icon(Icon::new("/ens/favicon.png").mime(ImageType::Png)),
+                    .icon(Icon::new("/ens/favicon.png").mime(ImageType::Png))
+                    .apple_touch_icon(Icon::new("/ens/apple-touch-icon.png").sizes("180x180")),
             );
         })
         .with_middleware(|middleware, config| {
@@ -42,7 +49,8 @@ pub fn configure() -> ApplicationBuilder {
             }
 
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
+                web.append(redirect_trailing_slash)
+                    .append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });
         })

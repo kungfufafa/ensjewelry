@@ -1,7 +1,7 @@
 import { formatNumber, formatPercent } from '@/lib/analytics-format';
 import type { FunnelStep } from '@/types/analytics';
 
-import { SERIES } from './palette';
+import { BAR } from './palette';
 import { EmptyState } from './ui';
 
 /** Ordered funnel steps: bar length = share of the first step; step conversion and drop-off beside it. */
@@ -18,34 +18,35 @@ export default function Funnel({ steps }: { steps: FunnelStep[] }) {
                             {step.label}
                         </span>
                         <span className="text-sm tabular-nums">
-                            <span className="font-semibold text-ink">{formatNumber(step.sessions)}</span>
+                            <span className="font-medium text-ink">{formatNumber(step.sessions)}</span>
                             <span className="text-neutral-500">
                                 {' '}
                                 sesi · {formatPercent(step.rateFromStart)} dari awal
                             </span>
                         </span>
                     </div>
-                    <div
-                        className="h-6 w-full rounded-md bg-neutral-100"
-                        role="img"
-                        aria-label={`${step.label}: ${formatNumber(step.sessions)} sesi, ${formatPercent(step.rateFromStart)} dari langkah pertama`}
-                    >
+                    <div className="h-6 w-full rounded-md bg-neutral-100" aria-hidden="true">
                         <div
                             className="h-6 rounded-md"
                             style={{
                                 width: `${Math.max(step.rateFromStart * 100, step.sessions > 0 ? 1 : 0)}%`,
-                                background: SERIES[0],
+                                background: BAR,
                             }}
                         />
                     </div>
-                    {index > 0 && (
-                        <p className="text-xs text-neutral-500">
-                            Lanjut dari langkah sebelumnya:{' '}
-                            <span className="font-medium text-ink">{formatPercent(step.rateFromPrevious)}</span>
+                    {/* Step 2's rate from the previous step equals its rate from the start, so only its drop-off shows. */}
+                    {index > 0 && (index > 1 || step.dropOff > 0) && (
+                        <p className="text-xs text-neutral-500 tabular-nums">
+                            {index > 1 && (
+                                <>
+                                    Lanjut dari langkah sebelumnya:{' '}
+                                    <span className="font-medium text-ink">{formatPercent(step.rateFromPrevious)}</span>
+                                </>
+                            )}
+                            {index > 1 && step.dropOff > 0 && ' · '}
                             {step.dropOff > 0 && (
                                 <>
-                                    {' '}
-                                    · berhenti:{' '}
+                                    {index > 1 ? 'berhenti' : 'Berhenti'}:{' '}
                                     <span className="font-medium text-ink">{formatNumber(step.dropOff)}</span> sesi
                                 </>
                             )}

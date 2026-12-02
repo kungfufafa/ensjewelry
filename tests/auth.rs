@@ -100,8 +100,24 @@ async fn wrong_credentials_are_rejected(app: Application) -> laravel::Result<()>
         .form([("email", user.email.as_str()), ("password", "wrong-password")])
         .await
         .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Email atau kata sandi tidak cocok")])
         .assert_guest();
     Ok(())
+}
+
+#[laravel::test]
+async fn login_errors_are_in_indonesian(app: Application) {
+    app.post("/login")
+        .from("/login")
+        .form([("email", ""), ("password", "")])
+        .await
+        .assert_invalid_messages(&[("email", "Masukkan email."), ("password", "Masukkan kata sandi.")]);
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "bukan-email"), ("password", "rahasia")])
+        .await
+        .assert_invalid_messages(&[("email", "Masukkan alamat email yang benar")]);
 }
 
 #[laravel::test]
@@ -116,9 +132,12 @@ async fn login_is_throttled_after_five_failures(app: Application) -> laravel::Re
     }
 
     app.post("/login")
+        .from("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
         .await
-        .assert_too_many_requests();
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Terlalu banyak percobaan masuk")])
+        .assert_guest();
 
     app.travel(2.minutes());
     app.post("/login")

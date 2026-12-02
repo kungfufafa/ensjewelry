@@ -1,7 +1,6 @@
-// Chart colors (dataviz reference palette, validated with validate_palette.js in light mode on #ffffff).
+// Chart colors: warm graphite with the brand orange as the one accent, like ink and a gold mark in a ledger.
+// Orange means "this period" or "the primary goal" and nothing else: no category ever borrows it.
 // Categorical slots are assigned by entity in a fixed order, never by rank, so a filter never repaints survivors.
-
-export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 
 export const ACCENT = '#ff6600';
 export const COMPARISON = '#8f8f8f';
@@ -10,23 +9,49 @@ export const AXIS = '#c2c2c2';
 export const TEXT_SECONDARY = '#666666';
 export const OTHER = '#b5b5b5';
 
-/** Sequential blue ramp (100 → 700) for magnitude, e.g. the heatmap. */
-export const SEQUENTIAL = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+/** One bar colour for every ranked list: the label already names the row, so hue carries nothing. */
+export const BAR = '#8c8079';
+
+/**
+ * Muted categorical hues (OKLCH C ≈ 0.10–0.11), in channel stack order. Validated with the dataviz
+ * validator: every adjacent pair clears ΔE 20 under normal vision and ΔE 8 under protan/deutan
+ * simulation. Ochre and rose sit under 3:1 on white, so every chart using them ships a data table.
+ */
+export const SERIES = ['#8572bb', '#c6a853', '#0b8f86', '#7d3a62', '#dd889c', '#699c5e', '#305f98'];
+
+/** Graphite steps for two- and three-part splits, where hue would only add noise: dark, mid, light. */
+export const NEUTRAL_DARK = '#4a3f38';
+export const NEUTRAL_MID = '#8c8079';
+export const NEUTRAL_LIGHT = '#d6ccc2';
+
+/** Sequential orange ramp (light → deep) for magnitude, e.g. the heatmap. Starts clear of EMPTY_CELL. */
+export const SEQUENTIAL = ['#ffcfa8', '#ffaa70', '#ff8533', '#e65c00', '#a84300'];
 export const EMPTY_CELL = '#f2f2f2';
 
 const CHANNEL_ORDER = ['paid', 'organic_search', 'social', 'referral', 'email', 'campaign', 'direct'];
-const DEVICE_ORDER = ['desktop', 'mobile', 'tablet'];
-const GOAL_ORDER = ['whatsapp', 'directions', 'instagram'];
 
-function slot(order: string[], key: string): string {
-    const index = order.indexOf(key);
-    return index === -1 ? OTHER : SERIES[index % SERIES.length];
-}
+const CHANNEL_COLORS: Record<string, string> = Object.fromEntries(
+    CHANNEL_ORDER.map((key, index) => [key, SERIES[index]]),
+);
 
-export const channelColor = (key: string) => slot(CHANNEL_ORDER, key);
-export const deviceColor = (key: string) => slot(DEVICE_ORDER, key);
-export const goalColor = (key: string) => slot(GOAL_ORDER, key);
-export const loyaltyColor = (key: 'new' | 'returning') => (key === 'new' ? SERIES[0] : SERIES[1]);
+const DEVICE_COLORS: Record<string, string> = {
+    desktop: NEUTRAL_DARK,
+    mobile: NEUTRAL_MID,
+    tablet: NEUTRAL_LIGHT,
+};
+
+/** The primary goal carries the accent; the others take hues that stay apart from orange and from each other. */
+const GOAL_COLORS: Record<string, string> = {
+    whatsapp: ACCENT,
+    directions: '#305f98',
+    instagram: '#7d3a62',
+};
+
+export const channelColor = (key: string) => CHANNEL_COLORS[key] ?? OTHER;
+export const deviceColor = (key: string) => DEVICE_COLORS[key] ?? OTHER;
+export const goalColor = (key: string) => GOAL_COLORS[key] ?? OTHER;
+/** Returning visitors are the dark step; new visitors a lighter graphite that still reads as a line on white. */
+export const loyaltyColor = (key: 'new' | 'returning') => (key === 'new' ? '#a09286' : NEUTRAL_DARK);
 
 export function channelRank(key: string): number {
     const index = CHANNEL_ORDER.indexOf(key);

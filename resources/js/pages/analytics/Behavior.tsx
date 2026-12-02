@@ -3,9 +3,9 @@ import { BarList, ShareCell, dimensionItems } from '@/components/analytics/Break
 import DataTable from '@/components/analytics/DataTable';
 import FilterBar from '@/components/analytics/FilterBar';
 import { useReportFilters } from '@/components/analytics/filters';
-import { Badge, DeferredBlock, PageHeader, Panel } from '@/components/analytics/ui';
+import { DeferredBlock, PageHeader, Panel } from '@/components/analytics/ui';
 import { eventLabel, formatDuration, formatNumber, formatPercent, goalLabel } from '@/lib/analytics-format';
-import type { BehaviorProps, FlowRow, InteractionRow, PageRow, SectionRow } from '@/types/analytics';
+import type { BehaviorProps, DimensionRow, FlowRow, InteractionRow, PageRow, SectionRow } from '@/types/analytics';
 
 function PagesTable({ rows }: { rows: PageRow[] }) {
     const { apply } = useReportFilters();
@@ -15,19 +15,24 @@ function PagesTable({ rows }: { rows: PageRow[] }) {
             rowKey={(row) => row.path}
             caption="Halaman"
             onRowClick={(row) => apply({ landing: row.path })}
+            // Only pages that start sessions narrow the report; the rest would empty every panel.
+            isRowClickable={(row) => row.entries > 0}
             rowActionLabel={(row) => `Filter sesi yang masuk lewat ${row.path}`}
             defaultSort={{ key: 'views', dir: 'desc' }}
             columns={[
                 {
                     key: 'path',
                     label: 'Halaman',
+                    // A full-width panel: let titles and paths use the room instead of stopping at 20rem.
+                    maxWidth: 'max-w-48 @sm:max-w-64 @xl:max-w-80 @4xl:max-w-[28rem] @5xl:max-w-[36rem]',
                     render: (row) => (
-                        <span className="block max-w-[22rem]">
+                        <>
                             <span className="block truncate font-medium text-ink">{row.title || row.path}</span>
                             {row.title && <span className="block truncate text-xs text-neutral-500">{row.path}</span>}
-                        </span>
+                        </>
                     ),
-                    sortValue: (row) => row.path,
+                    title: (row) => (row.title ? `${row.title} — ${row.path}` : row.path),
+                    sortValue: (row) => row.title || row.path,
                 },
                 {
                     key: 'views',
@@ -38,8 +43,9 @@ function PagesTable({ rows }: { rows: PageRow[] }) {
                 },
                 {
                     key: 'uniqueVisitors',
-                    label: 'Pengunjung unik',
+                    label: 'Pengunjung',
                     align: 'right',
+                    hideBelow: 'md',
                     render: (r) => formatNumber(r.uniqueVisitors),
                     sortValue: (r) => r.uniqueVisitors,
                 },
@@ -47,27 +53,15 @@ function PagesTable({ rows }: { rows: PageRow[] }) {
                     key: 'avgEngagedMs',
                     label: 'Waktu aktif rata-rata',
                     align: 'right',
+                    hideBelow: 'sm',
                     render: (r) => formatDuration(r.avgEngagedMs),
                     sortValue: (r) => r.avgEngagedMs,
-                },
-                {
-                    key: 'entries',
-                    label: 'Masuk',
-                    align: 'right',
-                    render: (r) => formatNumber(r.entries),
-                    sortValue: (r) => r.entries,
-                },
-                {
-                    key: 'exits',
-                    label: 'Keluar',
-                    align: 'right',
-                    render: (r) => formatNumber(r.exits),
-                    sortValue: (r) => r.exits,
                 },
                 {
                     key: 'exitRate',
                     label: 'Tingkat keluar',
                     align: 'right',
+                    hideBelow: 'sm',
                     render: (r) => formatPercent(r.exitRate),
                     sortValue: (r) => r.exitRate,
                 },
@@ -75,6 +69,7 @@ function PagesTable({ rows }: { rows: PageRow[] }) {
                     key: 'avgScroll',
                     label: 'Gulir rata-rata',
                     align: 'right',
+                    hideBelow: 'lg',
                     render: (r) => `${Math.round(r.avgScroll)}%`,
                     sortValue: (r) => r.avgScroll,
                 },
@@ -99,19 +94,24 @@ function InteractionsTable({ rows }: { rows: InteractionRow[] }) {
                 {
                     key: 'name',
                     label: 'Interaksi',
+                    maxWidth: 'max-w-40 @sm:max-w-72 @xl:max-w-96',
                     render: (row) => (
-                        <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium text-ink">{eventLabel(row.name)}</span>
-                            {row.goal && <Badge tone="brand">Konversi</Badge>}
-                        </span>
+                        <>
+                            {/* Names wrap to two lines on phones instead of hiding the numbers; the conversion
+                                marker leads the second line so truncation never eats it. */}
+                            <span className="line-clamp-2 block font-medium whitespace-normal text-ink">
+                                {eventLabel(row.name)}
+                            </span>
+                            <span className="block truncate text-xs text-neutral-500">
+                                {row.goal ? `konversi · ${row.label || goalLabel(row.goal)}` : row.label || '—'}
+                            </span>
+                        </>
                     ),
-                    sortValue: (row) => row.name,
-                },
-                {
-                    key: 'label',
-                    label: 'Label',
-                    render: (row) => <span className="block max-w-[18rem] truncate">{row.label || '—'}</span>,
-                    sortValue: (row) => row.label,
+                    title: (row) =>
+                        [eventLabel(row.name), row.label, row.goal ? `konversi ${goalLabel(row.goal)}` : '']
+                            .filter(Boolean)
+                            .join(' — '),
+                    sortValue: (row) => eventLabel(row.name),
                 },
                 {
                     key: 'clicks',
@@ -144,12 +144,14 @@ function SectionsTable({ rows }: { rows: SectionRow[] }) {
                     key: 'section',
                     label: 'Bagian',
                     render: (row) => <span className="font-medium text-ink">#{row.section}</span>,
+                    title: (row) => `#${row.section}`,
                     sortValue: (r) => r.section,
                 },
                 {
                     key: 'views',
-                    label: 'Dilihat',
+                    label: 'Tampilan',
                     align: 'right',
+                    hideBelow: 'sm',
                     render: (r) => formatNumber(r.views),
                     sortValue: (r) => r.views,
                 },
@@ -162,7 +164,7 @@ function SectionsTable({ rows }: { rows: SectionRow[] }) {
                 },
                 {
                     key: 'share',
-                    label: 'Dari semua sesi',
+                    label: 'Porsi',
                     align: 'right',
                     render: (r) => <ShareCell share={r.share} />,
                     sortValue: (r) => r.share,
@@ -170,6 +172,26 @@ function SectionsTable({ rows }: { rows: SectionRow[] }) {
             ]}
         />
     );
+}
+
+/** Entry/exit lists name pages the same way as the Halaman table: title first, path beside it. */
+function pageItems(rows: DimensionRow[], pages: PageRow[], drill: boolean) {
+    const titles = new Map(pages.map((page) => [page.path, page.title]));
+    return dimensionItems(rows).map((item, i) => {
+        const path = rows[i].value;
+        const title = path ? titles.get(path) : undefined;
+        if (!path) return { ...item, label: 'Tidak diketahui', text: 'Tidak diketahui', filter: undefined };
+        return {
+            ...item,
+            // The path rides beside the title as its own non-shrinking part, so a long title truncates first.
+            label: title || path,
+            meta: title ? (
+                <span className="max-w-[40%] shrink-0 truncate text-xs text-neutral-500">{path}</span>
+            ) : undefined,
+            text: title ? `${title} (${path})` : path,
+            filter: drill ? path : undefined,
+        };
+    });
 }
 
 function FlowsTable({ rows }: { rows: FlowRow[] }) {
@@ -184,13 +206,17 @@ function FlowsTable({ rows }: { rows: FlowRow[] }) {
                 {
                     key: 'fromPath',
                     label: 'Dari',
-                    render: (row) => <span className="block max-w-[16rem] truncate">{row.fromPath}</span>,
+                    render: (row) => row.fromPath,
                     sortValue: (r) => r.fromPath,
                 },
                 {
                     key: 'toPath',
                     label: 'Ke',
-                    render: (row) => <span className="block max-w-[16rem] truncate">{row.toPath}</span>,
+                    render: (row) => (
+                        <span className="block max-w-40 truncate @sm:max-w-64" title={row.toPath}>
+                            {row.toPath}
+                        </span>
+                    ),
                     sortValue: (r) => r.toPath,
                 },
                 {
@@ -208,46 +234,28 @@ function FlowsTable({ rows }: { rows: FlowRow[] }) {
 export default function Behavior({ pages, entryPages, exitPages, interactions, sections, flows }: BehaviorProps) {
     return (
         <>
-            <PageHeader
-                title="Perilaku"
-                description="Halaman yang dibuka, bagian yang dilihat, dan tombol yang diklik."
-            />
+            <PageHeader title="Perilaku" description="Apa yang dibuka, dilihat, dan diklik pengunjung" />
             <FilterBar />
 
-            <Panel title="Halaman" description="Klik baris untuk memfilter sesi yang masuk lewat halaman itu.">
+            <Panel title="Halaman" description="Pilih baris untuk memfilter laporan">
                 <DeferredBlock data="pages">{() => <PagesTable rows={pages!} />}</DeferredBlock>
             </Panel>
 
-            <div className="grid gap-5 lg:grid-cols-2">
-                <Panel title="Halaman masuk" description="Sesi per halaman pertama.">
-                    <DeferredBlock data="entryPages">
-                        {() => (
-                            <BarList
-                                items={dimensionItems(entryPages!, (row) => row.value || '(tidak diketahui)')}
-                                param="landing"
-                            />
-                        )}
+            <div className="grid gap-5 md:grid-cols-2">
+                <Panel title="Halaman masuk" description="Pilih halaman untuk memfilter laporan">
+                    <DeferredBlock data={['entryPages', 'pages']}>
+                        {() => <BarList items={pageItems(entryPages!, pages!, true)} param="landing" />}
                     </DeferredBlock>
                 </Panel>
-                <Panel title="Halaman keluar" description="Sesi per halaman terakhir.">
-                    <DeferredBlock data="exitPages">
-                        {() => (
-                            <BarList
-                                items={dimensionItems(exitPages!, (row) => row.value || '(tidak diketahui)').map(
-                                    (item) => ({ ...item, filter: undefined }),
-                                )}
-                            />
-                        )}
+                <Panel title="Halaman keluar" description="Halaman terakhir tiap sesi">
+                    <DeferredBlock data={['exitPages', 'pages']}>
+                        {() => <BarList items={pageItems(exitPages!, pages!, false)} />}
                     </DeferredBlock>
                 </Panel>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-5">
-                <Panel
-                    className="xl:col-span-3"
-                    title="Interaksi"
-                    description="Klik per nama dan label. Baris konversi bisa diklik untuk memfilter."
-                >
+            <div className="grid items-start gap-5 xl:grid-cols-5">
+                <Panel className="xl:col-span-3" title="Interaksi" description="Pilih baris untuk memfilter laporan">
                     <DeferredBlock data="interactions">
                         {() => <InteractionsTable rows={interactions!} />}
                     </DeferredBlock>
@@ -259,7 +267,7 @@ export default function Behavior({ pages, entryPages, exitPages, interactions, s
 
             <Panel
                 title="Alur navigasi"
-                description="Perpindahan dari satu halaman ke halaman berikutnya dalam sesi (50 teratas)."
+                description="Perpindahan dari satu halaman ke halaman berikutnya dalam sesi (50 teratas)"
             >
                 <DeferredBlock data="flows">{() => <FlowsTable rows={flows!} />}</DeferredBlock>
             </Panel>

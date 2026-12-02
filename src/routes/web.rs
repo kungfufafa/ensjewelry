@@ -2,12 +2,12 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::head::{Head, Robots};
 use laravel::prelude::*;
 
-use crate::http::handlers::{analytics, sessions};
+use crate::http::handlers::{analytics, home, robots, sessions, sitemap, user_passwords, users};
 use crate::http::middleware::{ensure_permission, private_pages};
 use crate::models::Permission;
 
 pub fn routes(route: &mut Router) {
-    route.inertia("/", "Home").with_head(
+    route.get("/", home::show).with_head(
         Head::new()
             .exact_title("En's Collections: toko emas dan berlian di Cirebon dan Bandung")
             .description(
@@ -22,6 +22,9 @@ pub fn routes(route: &mut Router) {
         .with_head(Head::new().title("Kebijakan Privasi").description(
             "Cara En's Collections mengukur kunjungan situs secara anonim dan menghormati pilihan cookie Anda.",
         ));
+
+    route.get("/robots.txt", robots::show);
+    route.get("/sitemap.xml", sitemap::show);
 
     route
         .middleware(private_pages)
@@ -47,7 +50,7 @@ pub fn routes(route: &mut Router) {
                         .with_head(Head::new().title("Ringkasan"));
                     route
                         .get("/realtime", analytics::realtime::index)
-                        .with_head(Head::new().title("Real-time"));
+                        .with_head(Head::new().title("Saat ini"));
                     route
                         .get("/acquisition", analytics::acquisition::index)
                         .with_head(Head::new().title("Akuisisi"));
@@ -72,19 +75,24 @@ pub fn routes(route: &mut Router) {
                     route
                         .get("/export", analytics::exports::show)
                         .middleware(ensure_permission(Permission::AnalyticsExport));
-
-                    route
-                        .middleware(ensure_permission(Permission::UsersManage))
-                        .group(|route| {
-                            route
-                                .get("/users", analytics::users::index)
-                                .with_head(Head::new().title("Pengguna"));
-                            route.post("/users", analytics::users::store);
-                            route.patch("/users/{user}", analytics::users::update);
-                            route.delete("/users/{user}", analytics::users::destroy);
-                            route.put("/users/{user}/password", analytics::user_passwords::update);
-                        });
                 });
+
+            // Managing who can sign in is not part of the analytics reports, so it has its own top-level path.
+            route
+                .prefix("/users")
+                .middleware(Authenticate)
+                .middleware(ensure_permission(Permission::UsersManage))
+                .with_head(Head::new().title_template("%s · En's Collections"))
+                .group(|route| {
+                    route.get("/", users::index).with_head(Head::new().title("Pengguna"));
+                    route.post("/", users::store);
+                    route.patch("/{user}", users::update);
+                    route.delete("/{user}", users::destroy);
+                    route.put("/{user}/password", user_passwords::update);
+                });
+
+            // Old bookmarks of the user list keep working.
+            route.permanent_redirect("/analytics/users", "/users");
         });
 
     route.fallback(async || laravel::abort(404));

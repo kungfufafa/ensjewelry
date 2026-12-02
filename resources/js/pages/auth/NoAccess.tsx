@@ -5,41 +5,53 @@ interface Props {
     canViewAnalytics: boolean;
 }
 
+/** Same button primitives as the sign-in page. */
+const primaryButton =
+    'inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-[15px] font-medium text-white transition duration-150 hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70 motion-reduce:active:scale-100';
+const secondaryButton =
+    'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-ink/12 bg-white px-4 text-[15px] font-medium text-ink transition duration-150 hover:border-ink/20 hover:bg-ink/[0.03] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:active:scale-100';
+
 export default function NoAccess({ email, canViewAnalytics }: Props) {
     return (
-        <main className="relative flex min-h-dvh flex-col items-center justify-center bg-neutral-50 px-4 py-10 font-sans">
-            <div className="w-full max-w-[420px] text-center">
-                <img src="/ens/logo-ring.png" alt="" width={50} height={64} className="mx-auto h-16 w-auto" />
-                <p className="mt-4 text-sm font-medium text-neutral-500">En&apos;s Collections</p>
-                <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Tidak punya akses</h1>
-                <p className="mt-3 text-sm text-neutral-600">
-                    Akun <span className="font-medium break-all text-ink">{email}</span>{' '}
-                    {canViewAnalytics
-                        ? 'tidak punya izin untuk membuka halaman ini.'
-                        : 'belum punya izin untuk membuka dasbor analitik.'}{' '}
-                    Minta admin mengubah peran akun Anda bila perlu.
-                </p>
+        <main className="flex min-h-dvh flex-col bg-white font-sans text-ink">
+            <div className="flex flex-1 flex-col px-5 py-6 sm:px-10 sm:py-8">
+                <a
+                    href="/"
+                    aria-label="En's Collections, kembali ke situs"
+                    className="flex w-fit items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+                >
+                    <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9 w-auto" />
+                    <span className="text-sm font-medium">En&apos;s Collections</span>
+                </a>
 
-                <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                    {canViewAnalytics && (
-                        <Link
-                            href="/analytics"
-                            className="inline-flex h-10 items-center rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-ink shadow-xs hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-ink"
-                        >
-                            Kembali ke ringkasan
-                        </Link>
-                    )}
-                    <Form action="/logout" method="post">
-                        {({ processing }) => (
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="inline-flex h-10 items-center rounded-lg bg-ink px-4 text-sm font-medium text-white shadow-xs hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
-                            >
-                                Keluar dan masuk dengan akun lain
-                            </button>
+                <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center py-12">
+                    <h1 className="text-2xl font-semibold tracking-tight text-balance">Tidak punya akses</h1>
+                    <p className="mt-3 text-sm text-pretty text-neutral-600">
+                        Akun <span className="font-medium break-all text-ink">{email}</span>{' '}
+                        {canViewAnalytics
+                            ? 'tidak punya izin untuk membuka halaman ini.'
+                            : 'belum punya izin untuk membuka dasbor analitik.'}{' '}
+                        Minta admin mengubah peran akun Anda bila perlu.
+                    </p>
+
+                    <div className="mt-8 flex flex-col gap-3">
+                        {canViewAnalytics && (
+                            <Link href="/analytics" className={primaryButton}>
+                                Kembali ke ringkasan
+                            </Link>
                         )}
-                    </Form>
+                        <Form action="/logout" method="post" className="flex flex-col">
+                            {({ processing }) => (
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className={canViewAnalytics ? secondaryButton : primaryButton}
+                                >
+                                    {processing ? 'Memproses…' : 'Keluar dan masuk dengan akun lain'}
+                                </button>
+                            )}
+                        </Form>
+                    </div>
                 </div>
             </div>
         </main>

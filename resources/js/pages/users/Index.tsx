@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { layout } from '@/components/analytics/AnalyticsLayout';
 import {
@@ -39,7 +39,7 @@ function CreateUser({ roles }: { roles: RoleOption[] }) {
     const id = useId();
     return (
         <Form
-            action="/analytics/users"
+            action="/users"
             method="post"
             resetOnSuccess
             disableWhileProcessing
@@ -89,7 +89,9 @@ function CreateUser({ roles }: { roles: RoleOption[] }) {
                             defaultValue="viewer"
                             className={`${selectClass} w-full py-2`}
                             aria-invalid={!!errors.role}
-                            aria-describedby={`${id}-role-help`}
+                            aria-describedby={[`${id}-role-help`, errors.role && `${id}-role-error`]
+                                .filter(Boolean)
+                                .join(' ')}
                         >
                             {roles.map((role) => (
                                 <option key={role.value} value={role.value}>
@@ -113,10 +115,12 @@ function CreateUser({ roles }: { roles: RoleOption[] }) {
                             autoComplete="new-password"
                             className={inputClass}
                             aria-invalid={!!errors.password}
-                            aria-describedby={errors.password ? `${id}-password-error` : `${id}-password-help`}
+                            aria-describedby={[`${id}-password-help`, errors.password && `${id}-password-error`]
+                                .filter(Boolean)
+                                .join(' ')}
                         />
                         <p id={`${id}-password-help`} className="text-xs text-neutral-500">
-                            12–72 karakter.
+                            12–72 karakter
                         </p>
                         <FieldError id={`${id}-password-error`} message={errors.password} />
                     </div>
@@ -142,6 +146,13 @@ function CreateUser({ roles }: { roles: RoleOption[] }) {
 function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
     const id = useId();
     const [resetting, setResetting] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+
+    const closeReset = () => {
+        setResetting(false);
+        toggleRef.current?.focus();
+    };
 
     return (
         <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
@@ -149,7 +160,7 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
                 <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
                         {user.name}
-                        {user.isSelf && <Badge tone="blue">Anda</Badge>}
+                        {user.isSelf && <Badge>Anda</Badge>}
                     </p>
                     <p className="truncate text-sm text-neutral-600">{user.email}</p>
                     <p className="text-xs text-neutral-500">Dibuat {formatDate(user.createdAt.slice(0, 10))}</p>
@@ -157,7 +168,7 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
 
                 <div className="flex flex-wrap items-start gap-2">
                     <Form
-                        action={`/analytics/users/${user.id}`}
+                        action={`/users/${user.id}`}
                         method="patch"
                         options={{ preserveScroll: true }}
                         className="flex flex-col gap-1"
@@ -173,9 +184,13 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
                                         name="role"
                                         defaultValue={user.role}
                                         disabled={user.isSelf}
-                                        title={user.isSelf ? 'Anda tidak dapat mengubah peran sendiri' : undefined}
                                         className={selectClass}
                                         aria-invalid={!!errors.role}
+                                        aria-describedby={
+                                            [user.isSelf && `${id}-role-note`, errors.role && `${id}-role-error`]
+                                                .filter(Boolean)
+                                                .join(' ') || undefined
+                                        }
                                     >
                                         {roles.map((role) => (
                                             <option key={role.value} value={role.value}>
@@ -189,23 +204,33 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
                                         </button>
                                     )}
                                 </div>
+                                {user.isSelf && (
+                                    <p id={`${id}-role-note`} className="text-xs text-neutral-500">
+                                        Peran akun sendiri tidak bisa diubah
+                                    </p>
+                                )}
                                 <FieldError id={`${id}-role-error`} message={errors.role} />
                             </>
                         )}
                     </Form>
 
                     <button
+                        ref={toggleRef}
                         type="button"
                         className={buttonClass}
                         aria-expanded={resetting}
-                        onClick={() => setResetting((open) => !open)}
+                        aria-controls={resetting ? `${id}-reset` : undefined}
+                        onClick={() => {
+                            setSaved(false);
+                            setResetting((open) => !open);
+                        }}
                     >
                         Atur ulang kata sandi
                     </button>
 
                     {!user.isSelf && (
                         <Form
-                            action={`/analytics/users/${user.id}`}
+                            action={`/users/${user.id}`}
                             method="delete"
                             options={{ preserveScroll: true }}
                             onBefore={() =>
@@ -232,12 +257,22 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
 
             {resetting && (
                 <Form
-                    action={`/analytics/users/${user.id}/password`}
+                    action={`/users/${user.id}/password`}
                     method="put"
                     options={{ preserveScroll: true }}
                     resetOnSuccess
                     resetOnError
-                    onSuccess={() => setResetting(false)}
+                    onSuccess={() => {
+                        setSaved(true);
+                        closeReset();
+                    }}
+                    id={`${id}-reset`}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                            event.preventDefault();
+                            closeReset();
+                        }
+                    }}
                     className="flex flex-col gap-1.5 rounded-lg bg-neutral-50 p-3 sm:max-w-md"
                 >
                     {({ errors, processing }) => (
@@ -254,13 +289,23 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
                                     minLength={12}
                                     maxLength={72}
                                     autoComplete="new-password"
+                                    // The form opens on demand, so the field it exists for takes focus.
+                                    // oxlint-disable-next-line jsx-a11y/no-autofocus
+                                    autoFocus
                                     className={`${inputClass} min-w-0 flex-1`}
                                     aria-invalid={!!errors.password}
-                                    aria-describedby={errors.password ? `${id}-password-error` : `${id}-password-help`}
+                                    aria-describedby={[`${id}-password-help`, errors.password && `${id}-password-error`]
+                                        .filter(Boolean)
+                                        .join(' ')}
                                 />
-                                <button type="submit" className={primaryButtonClass} disabled={processing}>
-                                    Simpan
-                                </button>
+                                <div className="flex gap-2">
+                                    <button type="button" className={buttonClass} onClick={closeReset}>
+                                        Batal
+                                    </button>
+                                    <button type="submit" className={primaryButtonClass} disabled={processing}>
+                                        {processing ? 'Menyimpan…' : 'Simpan'}
+                                    </button>
+                                </div>
                             </div>
                             <p id={`${id}-password-help`} className="text-xs text-neutral-500">
                                 12–72 karakter. Sampaikan kata sandi ini secara langsung kepada pengguna.
@@ -270,6 +315,9 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
                     )}
                 </Form>
             )}
+            <p role="status" className="text-xs text-neutral-600 empty:hidden">
+                {saved ? `Kata sandi baru untuk ${user.email} tersimpan` : ''}
+            </p>
         </li>
     );
 }
@@ -277,10 +325,7 @@ function UserItem({ user, roles }: { user: UserRow; roles: RoleOption[] }) {
 export default function Users({ users, roles }: UsersProps) {
     return (
         <>
-            <PageHeader
-                title="Pengguna"
-                description="Siapa saja yang bisa membuka dasbor analitik, dan apa perannya."
-            />
+            <PageHeader title="Pengguna" description="Siapa saja yang bisa membuka dasbor analitik, dan apa perannya" />
 
             <Panel title="Tambah pengguna">
                 <CreateUser roles={roles} />

@@ -1,7 +1,11 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import { type MouseEvent, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { IconArrowDown, IconArrowUp } from './icons';
-import { EMPTY_TEXT } from './ui';
+import { EMPTY_TEXT, EmptyState } from './ui';
+
+/** Hide a column while the table's own width (not the viewport) is below this breakpoint: sm 640, md 768, lg 1024, xl 1280px. */
+export type HideBelow = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface Column<T> {
     key: string;
@@ -10,6 +14,14 @@ export interface Column<T> {
     align?: 'left' | 'right';
     /** Client-side sort value; columns without one (and without server sort) aren't sortable. */
     sortValue?: (row: T) => number | string;
+    /** First direction on click; defaults to asc for text columns and desc for numbers. */
+    defaultDir?: 'asc' | 'desc';
+    /** Secondary columns drop out when the table is narrower than this breakpoint (header and cells). */
+    hideBelow?: HideBelow;
+    /** Plain text for the first column's tooltip when its content is truncated; string renders are used as-is. */
+    title?: (row: T) => string;
+    /** First column only: overrides the default max width (`max-w-40 @sm:max-w-56 @xl:max-w-80`). */
+    maxWidth?: string;
     className?: string;
 }
 
@@ -20,12 +32,28 @@ export interface ServerSort {
     onSort: (key: string, dir: 'asc' | 'desc') => void;
 }
 
+// Literal class names so Tailwind picks them up; container queries measure the table wrapper.
+const HIDE_BELOW: Record<HideBelow, string> = {
+    sm: '@max-[40rem]:hidden',
+    md: '@max-[48rem]:hidden',
+    lg: '@max-[64rem]:hidden',
+    xl: '@max-[80rem]:hidden',
+};
+
+const FIRST_MAX_WIDTH = 'max-w-40 @sm:max-w-56 @xl:max-w-80';
+
+const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"]';
+
+const rowControlClass =
+    'block max-w-full rounded text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+
 export default function DataTable<T>({
     rows,
     columns,
     rowKey,
     caption,
     onRowClick,
+    rowHref,
     isRowClickable,
     rowActionLabel,
     serverSort,
@@ -37,9 +65,13 @@ export default function DataTable<T>({
     columns: Column<T>[];
     rowKey: (row: T, index: number) => string;
     caption: string;
+    /** Row action (e.g. a drill-down filter). The first cell becomes a real button; the rest of the row stays clickable by mouse. */
     onRowClick?: (row: T) => void;
-    /** Rows that do nothing on click get no focus stop or pointer affordance. Defaults to every row. */
+    /** Navigation rows: the first cell becomes a real link (new tab, middle click work). Takes precedence over onRowClick. */
+    rowHref?: (row: T) => string | null | undefined;
+    /** Rows that do nothing on click get no control or pointer affordance. Defaults to every row. */
     isRowClickable?: (row: T) => boolean;
+    /** Accessible name of the row's button or link, e.g. "Filter kanal Langsung". */
     rowActionLabel?: (row: T) => string;
     serverSort?: ServerSort;
     defaultSort?: { key: string; dir: 'asc' | 'desc' };
@@ -47,6 +79,9 @@ export default function DataTable<T>({
     maxHeight?: string;
 }) {
     const [clientSort, setClientSort] = useState(defaultSort ?? null);
+    const scrollerRef = useRef<HTMLDivElement>(null);
+    const tableRef = useRef<HTMLTableElement>(null);
+    const [edges, setEdges] = useState({ left: false, right: false });
 
     const sorted = useMemo(() => {
         if (serverSort || !clientSort) return rows;
@@ -58,16 +93,47 @@ export default function DataTable<T>({
             const x = value(a);
             const y = value(b);
             return (
-                (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'id')) *
-                factor
+                (typeof x === 'number' && typeof y === 'number'
+                    ? x - y
+                    : String(x).localeCompare(String(y), 'id', { sensitivity: 'base', numeric: true })) * factor
             );
         });
     }, [rows, columns, clientSort, serverSort]);
 
+    const hasRows = rows.length > 0;
+
+    // Edge cues follow the real overflow: on scroll, on resize of the wrapper, and when columns appear or drop out.
+    useLayoutEffect(() => {
+        const scroller = scrollerRef.current;
+        if (!scroller) return;
+        const update = () => {
+            const max = scroller.scrollWidth - scroller.clientWidth;
+            const left = scroller.scrollLeft > 1;
+            const right = max > 1 && scroller.scrollLeft < max - 1;
+            setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+        };
+        update();
+        scroller.addEventListener('scroll', update, { passive: true });
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+        observer?.observe(scroller);
+        if (tableRef.current) observer?.observe(tableRef.current);
+        return () => {
+            scroller.removeEventListener('scroll', update);
+            observer?.disconnect();
+        };
+    }, [hasRows]);
+
     const activeSort = serverSort ? { key: serverSort.key, dir: serverSort.dir } : clientSort;
 
+    const firstDir = (column: Column<T>): 'asc' | 'desc' => {
+        if (column.defaultDir) return column.defaultDir;
+        const sample = rows[0];
+        return sample !== undefined && typeof column.sortValue?.(sample) === 'string' ? 'asc' : 'desc';
+    };
+
     const toggle = (column: Column<T>) => {
-        const dir = activeSort?.key === column.key && activeSort.dir === 'desc' ? 'asc' : 'desc';
+        const active = activeSort?.key === column.key;
+        const dir = active ? (activeSort.dir === 'desc' ? 'asc' : 'desc') : firstDir(column);
         if (serverSort) serverSort.onSort(column.key, dir);
         else setClientSort({ key: column.key, dir });
     };
@@ -75,107 +141,192 @@ export default function DataTable<T>({
     const isSortable = (column: Column<T>) =>
         serverSort ? serverSort.sortable.includes(column.key) : !!column.sortValue;
 
-    if (rows.length === 0) {
-        return (
-            <div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-neutral-200 px-4 py-6 text-center text-sm text-neutral-500">
-                {empty}
-            </div>
-        );
-    }
+    if (!hasRows) return <EmptyState>{empty}</EmptyState>;
+
+    const overflowing = edges.left || edges.right;
 
     return (
-        <div className={`relative overflow-auto rounded-lg border border-neutral-100 ${maxHeight}`}>
-            <table className="w-full min-w-max border-separate border-spacing-0 text-left text-sm">
-                <caption className="sr-only">{caption}</caption>
-                <thead>
-                    <tr>
-                        {columns.map((column) => {
-                            const sortable = isSortable(column);
-                            const active = activeSort?.key === column.key;
-                            const right = column.align === 'right';
+        <div className="@container relative">
+            <div
+                ref={scrollerRef}
+                role="region"
+                aria-label={caption}
+                tabIndex={overflowing ? 0 : undefined}
+                className={`overflow-auto overscroll-x-contain rounded-lg border border-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${maxHeight}`}
+            >
+                <table ref={tableRef} className="w-full min-w-max border-separate border-spacing-0 text-left text-sm">
+                    <caption className="sr-only">{caption}</caption>
+                    <thead>
+                        <tr>
+                            {columns.map((column, index) => {
+                                const sortable = isSortable(column);
+                                const active = activeSort?.key === column.key;
+                                const right = column.align === 'right';
+                                const first = index === 0;
+                                return (
+                                    <th
+                                        key={column.key}
+                                        scope="col"
+                                        aria-sort={
+                                            active
+                                                ? activeSort?.dir === 'asc'
+                                                    ? 'ascending'
+                                                    : 'descending'
+                                                : sortable
+                                                  ? 'none'
+                                                  : undefined
+                                        }
+                                        className={`sticky top-0 border-b border-ink/8 bg-neutral-50 px-3 py-2 text-xs font-medium whitespace-nowrap text-neutral-500 ${
+                                            first ? `left-0 z-20 ${stickyEdge(edges.left)}` : 'z-10'
+                                        } ${right ? 'text-right' : ''} ${
+                                            column.hideBelow && !first ? HIDE_BELOW[column.hideBelow] : ''
+                                        }`}
+                                    >
+                                        {sortable ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => toggle(column)}
+                                                className={`inline-flex items-center gap-1 rounded transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none ${
+                                                    right ? 'flex-row-reverse' : ''
+                                                } ${active ? 'text-ink' : ''}`}
+                                            >
+                                                {column.label}
+                                                {active ? (
+                                                    activeSort?.dir === 'asc' ? (
+                                                        <IconArrowUp className="size-3" />
+                                                    ) : (
+                                                        <IconArrowDown className="size-3" />
+                                                    )
+                                                ) : (
+                                                    <span className="size-3" aria-hidden="true" />
+                                                )}
+                                            </button>
+                                        ) : (
+                                            column.label
+                                        )}
+                                    </th>
+                                );
+                            })}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {sorted.map((row, index) => {
+                            const enabled = isRowClickable?.(row) ?? true;
+                            const href = enabled && rowHref ? rowHref(row) || undefined : undefined;
+                            const action = enabled && !href && onRowClick ? onRowClick : undefined;
+                            const clickable = !!href || !!action;
+                            const label = clickable && rowActionLabel ? rowActionLabel(row) : undefined;
+
+                            const onClick = clickable
+                                ? (event: MouseEvent<HTMLTableRowElement>) => {
+                                      // The row's own control (and any other control in a cell) handles its click.
+                                      const target = event.target as HTMLElement;
+                                      if (target.closest(INTERACTIVE)) return;
+                                      // Selecting text in a cell shouldn't navigate or filter.
+                                      if (window.getSelection()?.toString()) return;
+                                      if (href) {
+                                          if (event.metaKey || event.ctrlKey || event.shiftKey) {
+                                              window.open(href, '_blank', 'noopener');
+                                          } else {
+                                              router.visit(href);
+                                          }
+                                      } else {
+                                          action?.(row);
+                                      }
+                                  }
+                                : undefined;
+
                             return (
-                                <th
-                                    key={column.key}
-                                    scope="col"
-                                    aria-sort={
-                                        active
-                                            ? activeSort?.dir === 'asc'
-                                                ? 'ascending'
-                                                : 'descending'
-                                            : sortable
-                                              ? 'none'
-                                              : undefined
-                                    }
-                                    className={`sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-medium whitespace-nowrap text-neutral-500 ${
-                                        right ? 'text-right' : ''
+                                <tr
+                                    key={rowKey(row, index)}
+                                    onClick={onClick}
+                                    className={`group ${
+                                        clickable
+                                            ? 'cursor-pointer transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-neutral-50 focus-within:bg-neutral-50 motion-reduce:transition-none'
+                                            : ''
                                     }`}
                                 >
-                                    {sortable ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => toggle(column)}
-                                            className={`inline-flex items-center gap-1 rounded hover:text-ink focus-visible:outline-2 focus-visible:outline-ink ${
-                                                right ? 'flex-row-reverse' : ''
-                                            } ${active ? 'text-ink' : ''}`}
-                                        >
-                                            {column.label}
-                                            {active ? (
-                                                activeSort?.dir === 'asc' ? (
-                                                    <IconArrowUp className="size-3" />
+                                    {columns.map((column, cellIndex) => {
+                                        const first = cellIndex === 0;
+                                        const right = column.align === 'right';
+                                        const content = column.render(row);
+                                        if (!first) {
+                                            return (
+                                                <td
+                                                    key={column.key}
+                                                    className={`border-b border-neutral-100 px-3 py-2 whitespace-nowrap group-last:border-b-0 ${
+                                                        right ? 'text-right tabular-nums' : ''
+                                                    } ${column.hideBelow ? HIDE_BELOW[column.hideBelow] : ''} ${
+                                                        column.className ?? ''
+                                                    }`}
+                                                >
+                                                    {content}
+                                                </td>
+                                            );
+                                        }
+
+                                        const title =
+                                            column.title?.(row) ?? (typeof content === 'string' ? content : undefined);
+                                        const inner = (
+                                            <span
+                                                className={`block truncate ${column.maxWidth ?? FIRST_MAX_WIDTH}`}
+                                                title={title}
+                                            >
+                                                {content}
+                                            </span>
+                                        );
+
+                                        return (
+                                            <th
+                                                key={column.key}
+                                                scope="row"
+                                                className={`sticky left-0 z-[1] border-b border-neutral-100 bg-white px-3 py-2 text-left font-normal whitespace-nowrap group-last:border-b-0 ${
+                                                    clickable
+                                                        ? 'transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:bg-neutral-50 group-hover:bg-neutral-50 motion-reduce:transition-none'
+                                                        : ''
+                                                } ${stickyEdge(edges.left)} ${right ? 'text-right tabular-nums' : ''} ${
+                                                    column.className ?? ''
+                                                }`}
+                                            >
+                                                {href ? (
+                                                    <Link href={href} aria-label={label} className={rowControlClass}>
+                                                        {inner}
+                                                    </Link>
+                                                ) : action ? (
+                                                    <button
+                                                        type="button"
+                                                        aria-label={label}
+                                                        onClick={() => action(row)}
+                                                        className={rowControlClass}
+                                                    >
+                                                        {inner}
+                                                    </button>
                                                 ) : (
-                                                    <IconArrowDown className="size-3" />
-                                                )
-                                            ) : (
-                                                <span className="size-3" aria-hidden="true" />
-                                            )}
-                                        </button>
-                                    ) : (
-                                        column.label
-                                    )}
-                                </th>
+                                                    inner
+                                                )}
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
                             );
                         })}
-                    </tr>
-                </thead>
-                <tbody>
-                    {sorted.map((row, index) => {
-                        const rowClick = onRowClick && (isRowClickable?.(row) ?? true) ? onRowClick : undefined;
-                        return (
-                            <tr
-                                key={rowKey(row, index)}
-                                onClick={rowClick ? () => rowClick(row) : undefined}
-                                onKeyDown={
-                                    rowClick
-                                        ? (event) => {
-                                              if (
-                                                  event.target === event.currentTarget &&
-                                                  (event.key === 'Enter' || event.key === ' ')
-                                              ) {
-                                                  event.preventDefault();
-                                                  rowClick(row);
-                                              }
-                                          }
-                                        : undefined
-                                }
-                                tabIndex={rowClick ? 0 : undefined}
-                                title={rowClick && rowActionLabel ? rowActionLabel(row) : undefined}
-                                className={`group ${rowClick ? 'cursor-pointer hover:bg-neutral-50 focus-visible:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink' : ''}`}
-                            >
-                                {columns.map((column) => (
-                                    <td
-                                        key={column.key}
-                                        className={`border-b border-neutral-100 px-3 py-2 whitespace-nowrap group-last:border-b-0 ${
-                                            column.align === 'right' ? 'text-right tabular-nums' : ''
-                                        } ${column.className ?? ''}`}
-                                    >
-                                        {column.render(row)}
-                                    </td>
-                                ))}
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
+            {/* Fades out the clipped edge while more columns sit offscreen on the right. */}
+            <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-px right-px w-10 rounded-r-lg bg-linear-to-l from-white to-white/0 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    edges.right ? 'opacity-100' : 'opacity-0'
+                }`}
+            />
         </div>
     );
+}
+
+/** Hairline plus a soft fall-off on the sticky column's right edge, shown only once the table is scrolled sideways. */
+function stickyEdge(scrolled: boolean): string {
+    return `before:pointer-events-none before:absolute before:inset-y-0 before:right-0 before:w-px before:bg-ink/8 after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-2 after:bg-linear-to-r after:from-ink/6 after:to-ink/0 before:transition-opacity after:transition-opacity before:duration-150 after:duration-150 motion-reduce:before:transition-none motion-reduce:after:transition-none ${
+        scrolled ? 'before:opacity-100 after:opacity-100' : 'before:opacity-0 after:opacity-0'
+    }`;
 }

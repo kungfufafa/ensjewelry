@@ -190,9 +190,20 @@ export function languageName(code: string): string {
     }
 }
 
-/** A short visitor id for tables: anonymous ids keep their `a_` prefix. */
+/**
+ * A short visitor id, always 8 characters so anonymous and known ids line up. The `a_` prefix of anonymous ids
+ * is dropped; callers mark anonymity separately (a muted "anonim", a description line) and keep the full id in titles.
+ */
 export function shortId(id: string): string {
-    return id.startsWith('a_') ? id.slice(0, 10) : id.slice(0, 8);
+    return (id.startsWith('a_') ? id.slice(2) : id).slice(0, 8);
+}
+
+/**
+ * A region that came from IP location, or `''`. Older sessions stored the browser's time zone as the region
+ * ("Indonesia Barat (WIB)"); that names a zone, not a place, so it reads as unknown everywhere.
+ */
+export function ipRegion(region: string | null | undefined): string {
+    return region && !/\((WIB|WITA|WIT)\)$/.test(region) ? region : '';
 }
 
 /** `''` from the backend means unknown/none. */
@@ -246,4 +257,17 @@ const DEVICE_LABELS: Record<string, string> = { desktop: 'Desktop', mobile: 'Sel
 
 export function deviceLabel(key: string): string {
     return DEVICE_LABELS[key] ?? (key || 'Tidak diketahui');
+}
+
+const SOURCE_SENTINELS: Record<string, string> = {
+    '(direct)': 'langsung',
+    '(none)': 'tanpa medium',
+    '(not set)': 'tidak diketahui',
+};
+
+/** Display label for a raw source/medium/campaign value: sentinels and empty values in Indonesian, stored values untouched. */
+export function sourceLabel(value: string): string {
+    const raw = value.trim();
+    if (!raw) return 'tidak diketahui';
+    return SOURCE_SENTINELS[raw.toLowerCase()] ?? raw;
 }

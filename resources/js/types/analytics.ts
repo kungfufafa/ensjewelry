@@ -620,7 +620,7 @@ export interface RoleOption {
     permissions: PermissionName[];
 }
 
-/** analytics/Users. */
+/** users/Index. */
 export interface UsersProps {
     users: UserRow[];
     roles: RoleOption[];

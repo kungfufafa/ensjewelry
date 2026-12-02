@@ -10,10 +10,10 @@ pub struct HandleInertiaRequests;
 impl inertia::Middleware for HandleInertiaRequests {
     fn root_view(&self, page: &RootPage<'_>) -> laravel::Result<Html> {
         let object = page.page();
-        let private = ["analytics/", "auth/"]
+        let private = ["analytics/", "auth/", "users/"]
             .iter()
             .any(|prefix| object.component.starts_with(prefix))
-            || ["/analytics", "/login"]
+            || ["/analytics", "/login", "/users"]
                 .iter()
                 .any(|prefix| object.url.starts_with(prefix));
 

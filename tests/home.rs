@@ -1,4 +1,5 @@
 use laravel::testing::prelude::*;
+use laravel::url;
 
 #[laravel::test]
 async fn the_home_page_renders(app: Application) {
@@ -7,6 +8,8 @@ async fn the_home_page_renders(app: Application) {
 
 #[laravel::test]
 async fn the_home_page_has_search_and_share_metadata(app: Application) {
+    let origin = url::to("/");
+
     app.get("/")
         .await
         .assert_head()
@@ -15,7 +18,38 @@ async fn the_home_page_has_search_and_share_metadata(app: Application) {
             "og:description",
             "Cincin lamaran, cincin nikah, dan perhiasan berlian di tiga showroom En's Collections.",
         )
+        .meta("og:image", &format!("{origin}/ens/share-card.jpg"))
+        .meta("og:image:width", "1200")
+        .meta("og:image:height", "630")
+        .link("canonical", &origin)
         .has("description")
-        .has("og:image")
-        .has("icon");
+        .has("icon")
+        .has("apple-touch-icon")
+        .missing("robots");
+}
+
+#[laravel::test]
+async fn the_home_page_describes_the_business_and_its_showrooms(app: Application) {
+    app.get("/")
+        .await
+        .assert_head()
+        .schema("WebSite")
+        .schema("Organization")
+        .schema("JewelryStore");
+}
+
+#[laravel::test]
+async fn structured_data_holds_only_confirmed_showroom_facts(app: Application) {
+    let origin = url::to("/");
+
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see("Jl. Karanggetas No. 216, Pekalipan")
+        .assert_see("Cirebon Super Block, lantai LG, Kesambi")
+        .assert_see("Paris Van Java, RLB II, Sukajadi")
+        .assert_see(&format!("{origin}/#organization"))
+        .assert_dont_see("openingHours")
+        .assert_dont_see("aggregateRating")
+        .assert_dont_see("priceRange");
 }

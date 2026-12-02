@@ -136,21 +136,18 @@ fn reader(path: &str) -> Option<&'static Reader<Vec<u8>>> {
         .as_ref()
 }
 
+/// The browser timezone only says which country a visitor is probably in. A timezone such as
+/// `Asia/Jakarta` covers half of Indonesia, so it never fills `region` or `city`: those stay
+/// empty (shown as unknown) rather than passing a time zone off as a geographic region.
 fn from_timezone(timezone: &str) -> Geo {
-    let indonesia = |region: &str| Geo {
-        country: "ID".to_owned(),
-        region: region.to_owned(),
-        city: String::new(),
+    let country = match timezone {
+        "Asia/Jakarta" | "Asia/Pontianak" | "Asia/Makassar" | "Asia/Jayapura" => "ID",
+        _ => timezone_country(timezone),
     };
 
-    match timezone {
-        "Asia/Jakarta" | "Asia/Pontianak" => indonesia("Indonesia Barat (WIB)"),
-        "Asia/Makassar" => indonesia("Indonesia Tengah (WITA)"),
-        "Asia/Jayapura" => indonesia("Indonesia Timur (WIT)"),
-        _ => Geo {
-            country: timezone_country(timezone).to_owned(),
-            ..Geo::default()
-        },
+    Geo {
+        country: country.to_owned(),
+        ..Geo::default()
     }
 }
 

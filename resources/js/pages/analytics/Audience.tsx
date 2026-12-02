@@ -1,14 +1,39 @@
 import { layout } from '@/components/analytics/AnalyticsLayout';
 import { BarList, LoyaltySplit, ShareCell, dimensionItems } from '@/components/analytics/Breakdown';
-import { Legend, type Series, TimeSeriesChart } from '@/components/analytics/charts';
+import { type Series, TimeSeriesChart } from '@/components/analytics/charts';
 import DataTable from '@/components/analytics/DataTable';
-import FilterBar from '@/components/analytics/FilterBar';
+import FilterBar, { GranularitySelect } from '@/components/analytics/FilterBar';
 import { useReportFilters } from '@/components/analytics/filters';
 import Heatmap from '@/components/analytics/Heatmap';
-import { deviceColor, loyaltyColor } from '@/components/analytics/palette';
-import { ChartDataTable, DeferredBlock, EmptyState, PageHeader, Panel, SkeletonChart } from '@/components/analytics/ui';
-import { countryName, formatBucketLong, formatNumber, languageName } from '@/lib/analytics-format';
+import { loyaltyColor } from '@/components/analytics/palette';
+import {
+    ChartDataTable,
+    DeferredBlock,
+    EmptyState,
+    PageHeader,
+    Panel,
+    SkeletonChart,
+    SkeletonRows,
+} from '@/components/analytics/ui';
+import { countryName, formatBucketLong, formatNumber, ipRegion, languageName } from '@/lib/analytics-format';
 import type { AudienceProps, CityRow, NewVsReturning, RegionRow } from '@/types/analytics';
+
+let shortRegions: Intl.DisplayNames | null = null;
+
+/** "en-US" → "Inggris (AS)", "id-ID" → "Indonesia": one set of parentheses, and none when the region repeats the language. */
+function languageLabel(code: string): string {
+    if (!code) return 'Tidak diketahui';
+    const [base, region] = code.split(/[-_]/);
+    const language = languageName(base);
+    if (!region || region.length !== 2) return language;
+    try {
+        shortRegions ??= new Intl.DisplayNames(['id'], { type: 'region', style: 'short' });
+        const place = shortRegions.of(region.toUpperCase()) ?? region.toUpperCase();
+        return place === language ? language : `${language} (${place})`;
+    } catch {
+        return language;
+    }
+}
 
 function LoyaltyTrend({
     data,
@@ -17,16 +42,19 @@ function LoyaltyTrend({
     data: NewVsReturning;
     granularity: AudienceProps['filters']['granularity'];
 }) {
-    const total = data.trend.reduce((sum, point) => sum + point.new + point.returning, 0);
-    if (total === 0) return null;
+    // One busy bucket among empty ones is a spike on a flat line, not a trend; the split above already says it.
+    const filled = data.trend.filter((point) => point.new + point.returning > 0).length;
+    if (filled < 2) {
+        return <p className="text-xs text-neutral-500">Tren tampil setelah ada sesi di lebih dari satu titik waktu</p>;
+    }
+    // Stacked bars: each bucket's sessions split into new and returning, coloured like the split above (its legend).
     const series: Series[] = [
-        { key: 'new', name: 'Baru', color: loyaltyColor('new') },
-        { key: 'returning', name: 'Kembali', color: loyaltyColor('returning') },
+        { key: 'new', name: 'Baru', color: loyaltyColor('new'), area: true },
+        { key: 'returning', name: 'Kembali', color: loyaltyColor('returning'), area: true },
     ];
     return (
         <div className="flex flex-col gap-2">
-            <Legend series={series} />
-            <TimeSeriesChart data={data.trend} series={series} granularity={granularity} height={200} />
+            <TimeSeriesChart data={data.trend} series={series} granularity={granularity} height={200} stacked />
             <ChartDataTable
                 caption="Sesi pengunjung baru dan kembali"
                 headers={['Waktu', 'Baru', 'Kembali']}
@@ -47,7 +75,8 @@ function GeoTable<T extends RegionRow | CityRow>({ rows, city }: { rows: T[]; ci
             rows={rows}
             rowKey={(row) => `${row.country}|${row.region}|${'city' in row ? row.city : ''}`}
             caption={city ? 'Kota' : 'Wilayah'}
-            onRowClick={(row) => (row.country ? apply({ country: row.country }) : undefined)}
+            onRowClick={(row) => apply({ country: row.country })}
+            isRowClickable={(row) => Boolean(row.country)}
             rowActionLabel={(row) => `Filter negara ${countryName(row.country)}`}
             defaultSort={{ key: 'sessions', dir: 'desc' }}
             maxHeight="max-h-[420px]"
@@ -55,8 +84,16 @@ function GeoTable<T extends RegionRow | CityRow>({ rows, city }: { rows: T[]; ci
                 {
                     key: 'name',
                     label: city ? 'Kota' : 'Wilayah',
+                    title: (row) =>
+                        [
+                            ('city' in row ? row.city : row.region) || 'Tidak diketahui',
+                            city ? row.region : '',
+                            countryName(row.country),
+                        ]
+                            .filter(Boolean)
+                            .join(', '),
                     render: (row) => (
-                        <span className="block max-w-[14rem]">
+                        <span className="block">
                             <span className="block truncate font-medium text-ink">
                                 {('city' in row ? row.city : row.region) || 'Tidak diketahui'}
                             </span>
@@ -79,6 +116,7 @@ function GeoTable<T extends RegionRow | CityRow>({ rows, city }: { rows: T[]; ci
                     key: 'visitors',
                     label: 'Pengunjung',
                     align: 'right',
+                    hideBelow: 'sm',
                     render: (r) => formatNumber(r.visitors),
                     sortValue: (r) => r.visitors,
                 },
@@ -94,16 +132,49 @@ function GeoTable<T extends RegionRow | CityRow>({ rows, city }: { rows: T[]; ci
     );
 }
 
+/**
+ * Region and city only come from IP location (GeoIP database or proxy headers); the browser timezone fills
+ * the country alone. Panels without a single named row are dropped instead of listing "Tidak diketahui".
+ */
+function PlaceSection({ regions, cities }: { regions: RegionRow[]; cities: CityRow[] }) {
+    const placed = regions.filter((row) => ipRegion(row.region));
+    const hasCities = cities.some((row) => row.city);
+
+    if (placed.length === 0 && !hasCities) {
+        return (
+            <Panel title="Wilayah dan kota" className="flex-1">
+                <EmptyState>Wilayah dan kota tampil setelah lokasi IP aktif</EmptyState>
+            </Panel>
+        );
+    }
+
+    return (
+        <>
+            {placed.length > 0 && (
+                <Panel title="Wilayah" description="Dari lokasi IP">
+                    <GeoTable rows={placed} />
+                </Panel>
+            )}
+            {hasCities && (
+                <Panel title="Kota" description={placed.length > 0 ? undefined : 'Dari lokasi IP'}>
+                    <GeoTable rows={cities} city />
+                </Panel>
+            )}
+        </>
+    );
+}
+
 export default function Audience(props: AudienceProps) {
     const { filters, countries, regions, cities, devices, browsers, os, languages, heatmap, newVsReturning } = props;
 
     return (
         <>
-            <PageHeader title="Audiens" description="Lokasi, perangkat, bahasa, dan waktu kunjungan." />
-            <FilterBar granularity />
+            <PageHeader title="Audiens" description="Siapa pengunjungnya dan kapan mereka datang" />
+            <FilterBar />
 
-            <div className="grid gap-5 xl:grid-cols-3">
-                <Panel title="Negara" description="Sesi per negara. Klik untuk memfilter.">
+            {/* Negara loads on its own, so a failed region or city query never hides the country list. */}
+            <div className="grid gap-5 lg:grid-cols-2">
+                <Panel title="Negara" description="Pilih negara untuk memfilter laporan">
                     <DeferredBlock data="countries">
                         {() => (
                             <BarList
@@ -114,23 +185,24 @@ export default function Audience(props: AudienceProps) {
                         )}
                     </DeferredBlock>
                 </Panel>
-                <Panel title="Wilayah">
-                    <DeferredBlock data="regions">{() => <GeoTable rows={regions!} />}</DeferredBlock>
-                </Panel>
-                <Panel title="Kota">
-                    <DeferredBlock data="cities">{() => <GeoTable rows={cities!} city />}</DeferredBlock>
-                </Panel>
+                <div className="flex min-w-0 flex-col gap-5">
+                    <DeferredBlock
+                        data={['regions', 'cities']}
+                        fallback={
+                            <Panel title="Wilayah" className="flex-1">
+                                <SkeletonRows />
+                            </Panel>
+                        }
+                    >
+                        {() => <PlaceSection regions={regions!} cities={cities!} />}
+                    </DeferredBlock>
+                </div>
             </div>
 
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
                 <Panel title="Perangkat">
                     <DeferredBlock data="devices">
-                        {() => (
-                            <BarList
-                                items={dimensionItems(devices!, undefined, (row) => deviceColor(row.value))}
-                                param="device"
-                            />
-                        )}
+                        {() => <BarList items={dimensionItems(devices!)} param="device" />}
                     </DeferredBlock>
                 </Panel>
                 <Panel title="Browser">
@@ -145,22 +217,29 @@ export default function Audience(props: AudienceProps) {
                     <DeferredBlock data="languages">
                         {() => (
                             <BarList
-                                items={dimensionItems(languages!, (row) =>
-                                    row.value ? `${languageName(row.value)} (${row.value})` : 'Tidak diketahui',
-                                ).map((item) => ({ ...item, filter: undefined }))}
+                                items={languages!.map((row) => ({
+                                    key: row.value,
+                                    label: languageLabel(row.value),
+                                    meta: row.value ? (
+                                        <span className="shrink-0 text-xs text-neutral-500">{row.value}</span>
+                                    ) : undefined,
+                                    text: languageLabel(row.value),
+                                    value: row.sessions,
+                                    share: row.share,
+                                }))}
                             />
                         )}
                     </DeferredBlock>
                 </Panel>
             </div>
 
-            <Panel title="Waktu kunjungan" description="Sesi per hari dan jam (waktu lokal laporan).">
+            <Panel title="Waktu kunjungan" description="Sesi per hari dan jam (waktu lokal laporan)">
                 <DeferredBlock data="heatmap" fallback={<SkeletonChart height={220} />}>
                     {() => <Heatmap heatmap={heatmap!} />}
                 </DeferredBlock>
             </Panel>
 
-            <Panel title="Pengunjung baru vs kembali" description="Porsi sesi dan trennya.">
+            <Panel title="Pengunjung baru vs kembali" actions={<GranularitySelect />}>
                 <DeferredBlock data="newVsReturning" fallback={<SkeletonChart height={200} />}>
                     {() =>
                         newVsReturning!.new.sessions + newVsReturning!.returning.sessions === 0 ? (

@@ -2,7 +2,7 @@ mod support;
 
 use app::analytics::reports::{FilterQuery, ReportFilters, behavior, conversions, stats, visitors};
 use app::analytics::rollup;
-use app::models::{AnalyticsSession, AnalyticsVisitor};
+use app::models::{AnalyticsEvent, AnalyticsSession, AnalyticsVisitor};
 use laravel::db::{self, col};
 use laravel::testing::prelude::*;
 use laravel::time::civil;
@@ -448,6 +448,30 @@ async fn the_visitor_list_searches_sorts_filters_and_pages(app: Application) -> 
     assert_eq!(page.total(), 28);
     assert_eq!(page.items().len(), 3);
     assert_eq!(ids(&page).last().map(String::as_str), Some(VISITOR_A));
+    Ok(())
+}
+
+#[laravel::test]
+async fn navigation_flows_skip_repeated_views_of_the_same_page(app: Application) -> laravel::Result<()> {
+    setup(&app).await?;
+    // A reload of /koleksi in S1 and of / in S3: a page followed by itself is not a transition.
+    for (session, visitor, path) in [("s1", VISITOR_A, "/koleksi"), ("s3", VISITOR_B, "/")] {
+        AnalyticsEvent::factory()
+            .occurred_at(dataset::at("2026-12-01T03:00:10Z"))
+            .create()
+            .session_id(session)
+            .visitor_id(visitor)
+            .path(path)
+            .sequence(if session == "s1" { 3 } else { 2 })
+            .await?;
+    }
+
+    let flows = behavior::flows(&filters()).await?;
+    let flows: Vec<(&str, &str, i64)> = flows
+        .iter()
+        .map(|flow| (flow.from_path.as_str(), flow.to_path.as_str(), flow.transitions))
+        .collect();
+    assert_eq!(flows, [("/", "/koleksi", 1)]);
     Ok(())
 }
 

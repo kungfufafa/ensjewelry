@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { layout } from '@/components/analytics/AnalyticsLayout';
 import { channelColor } from '@/components/analytics/palette';
 import { Badge, PageHeader, Panel } from '@/components/analytics/ui';
-import { formatNumber } from '@/lib/analytics-format';
+import { eventLabel, formatNumber, goalLabel } from '@/lib/analytics-format';
 import type { SettingsProps } from '@/types/analytics';
 
 const IGNORE_KEY = 'ens_analytics_ignore';
@@ -13,6 +13,31 @@ const GEO_SOURCES: Record<SettingsProps['tracking']['geoSource'], string> = {
     proxy: 'Header lokasi dari proxy tepercaya',
     timezone: 'Perkiraan dari zona waktu browser',
 };
+
+/**
+ * The server describes funnel rules with raw keys ("Klik cta_click, whatsapp_click", "Konversi goal whatsapp").
+ * Show them with the dashboard's labels; anything unrecognised stays as sent.
+ */
+function orList(items: string[]): string {
+    if (items.length <= 1) return items.join('');
+    return `${items.slice(0, -1).join(', ')} atau ${items[items.length - 1]}`;
+}
+
+function ruleText(rule: string): string {
+    const clicked = /^Klik (.+)$/.exec(rule);
+    if (clicked) {
+        const names = clicked[1].split(',').map((name) => eventLabel(name.trim()));
+        return orList(names.map((name, i) => (i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1))));
+    }
+    const goal = /^Konversi goal (.+)$/.exec(rule);
+    if (goal) return `Konversi ${goalLabel(goal[1].trim())}`;
+    const sections = /^Melihat bagian (.+)$/.exec(rule);
+    if (sections) {
+        const names = sections[1].split(',').map((name) => `#${name.trim().replace(/^#/, '')}`);
+        return `Melihat bagian ${orList(names)}`;
+    }
+    return rule;
+}
 
 function IgnoreToggle() {
     const [ignored, setIgnored] = useState<boolean | null>(null);
@@ -48,9 +73,7 @@ function IgnoreToggle() {
                 </p>
                 {ignored !== null && (
                     <p className="mt-2 text-xs font-medium text-neutral-600" aria-live="polite">
-                        {ignored
-                            ? 'Browser ini sedang tidak dilacak.'
-                            : 'Browser ini dilacak seperti pengunjung biasa.'}
+                        {ignored ? 'Browser ini sedang tidak dilacak' : 'Browser ini dilacak seperti pengunjung biasa'}
                     </p>
                 )}
             </div>
@@ -62,12 +85,12 @@ function IgnoreToggle() {
                 aria-describedby="ignore-help"
                 disabled={ignored === null}
                 onClick={toggle}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 ${
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 ${
                     ignored ? 'bg-ink' : 'bg-neutral-300'
                 }`}
             >
                 <span
-                    className={`inline-block size-5 rounded-full bg-white shadow transition ${ignored ? 'translate-x-5.5' : 'translate-x-0.5'}`}
+                    className={`inline-block size-5 rounded-full bg-white ring-1 ring-ink/8 transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${ignored ? 'translate-x-5.5' : 'translate-x-0.5'}`}
                 />
             </button>
         </div>
@@ -88,7 +111,7 @@ export default function Settings({ tracking, goals, funnel, channels }: Settings
         <>
             <PageHeader
                 title="Pengaturan"
-                description="Status pelacakan dan konfigurasi analitik (diatur lewat variabel lingkungan server)."
+                description="Status pelacakan dan konfigurasi analitik (diatur lewat variabel lingkungan server)"
             />
 
             <Panel title="Browser ini">
@@ -102,14 +125,14 @@ export default function Settings({ tracking, goals, funnel, channels }: Settings
                             <span className="flex flex-wrap items-center gap-2">
                                 <Badge tone="green">Aktif</Badge>
                                 <span className="font-normal text-neutral-600">
-                                    Pengunjung yang belum atau tidak menyetujui cookie dihitung secara anonim per hari.
+                                    Pengunjung yang belum atau tidak menyetujui cookie dihitung secara anonim per hari
                                 </span>
                             </span>
                         ) : (
                             <span className="flex flex-wrap items-center gap-2">
                                 <Badge>Nonaktif</Badge>
                                 <span className="font-normal text-neutral-600">
-                                    Hanya pengunjung yang menyetujui cookie yang dicatat.
+                                    Hanya pengunjung yang menyetujui cookie yang dicatat
                                 </span>
                             </span>
                         )}
@@ -141,14 +164,16 @@ export default function Settings({ tracking, goals, funnel, channels }: Settings
                 </dl>
             </Panel>
 
-            <div className="grid gap-5 lg:grid-cols-2">
-                <Panel title="Sasaran (goal)">
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+                <Panel title="Sasaran">
                     <ul className="flex flex-col divide-y divide-neutral-100">
                         {goals.map((goal) => (
                             <li key={goal.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                                 <span className="flex items-center gap-2 text-sm font-medium text-ink">
                                     {goal.label}
-                                    {goal.primary && <Badge tone="brand">Utama</Badge>}
+                                    {goal.primary && (
+                                        <span className="text-xs font-normal text-neutral-500">Utama</span>
+                                    )}
                                 </span>
                                 <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-700">
                                     {goal.event}
@@ -161,12 +186,12 @@ export default function Settings({ tracking, goals, funnel, channels }: Settings
                     <ol className="flex flex-col divide-y divide-neutral-100">
                         {funnel.map((step, index) => (
                             <li key={step.key} className="flex gap-3 py-2.5">
-                                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-700">
+                                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-medium text-neutral-700">
                                     {index + 1}
                                 </span>
                                 <span>
                                     <span className="block text-sm font-medium text-ink">{step.label}</span>
-                                    <span className="block text-xs text-neutral-500">{step.rule}</span>
+                                    <span className="block text-xs text-neutral-500">{ruleText(step.rule)}</span>
                                 </span>
                             </li>
                         ))}
@@ -174,12 +199,12 @@ export default function Settings({ tracking, goals, funnel, channels }: Settings
                 </Panel>
             </div>
 
-            <Panel title="Kanal" description="Urutan aturan pengelompokan sumber kunjungan.">
+            <Panel title="Kanal" description="Urutan aturan pengelompokan sumber kunjungan">
                 <ul className="flex flex-wrap gap-2">
                     {channels.map((channel) => (
                         <li
                             key={channel.key}
-                            className="flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1 text-sm text-ink"
+                            className="flex items-center gap-2 rounded-md border border-ink/8 px-2.5 py-1 text-sm text-ink"
                         >
                             <span
                                 aria-hidden="true"

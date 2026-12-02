@@ -1,13 +1,11 @@
-import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { layout } from '@/components/analytics/AnalyticsLayout';
 import DataTable from '@/components/analytics/DataTable';
 import FilterBar from '@/components/analytics/FilterBar';
-import { VISITOR_TYPES, useReportFilters } from '@/components/analytics/filters';
+import { SEGMENTS, useReportFilters } from '@/components/analytics/filters';
 import { IconChevronLeft, IconChevronRight, IconSearch } from '@/components/analytics/icons';
 import {
-    Badge,
     DeferredBlock,
     PageHeader,
     Panel,
@@ -23,13 +21,14 @@ import {
     formatDuration,
     formatNumber,
     formatTimestamp,
+    ipRegion,
     shortId,
+    sourceLabel,
 } from '@/lib/analytics-format';
 import type { Paginator, VisitorRow, VisitorsProps } from '@/types/analytics';
 
 const SORTABLE = [
     'id',
-    'firstSeenAt',
     'lastSeenAt',
     'sessions',
     'pageviews',
@@ -49,7 +48,10 @@ function SearchBox() {
     const applied = useRef(filters.q ?? '');
 
     useEffect(() => {
-        applied.current = filters.q ?? '';
+        const next = filters.q ?? '';
+        applied.current = next;
+        // Cleared or changed elsewhere (e.g. "Hapus filter"): follow it, but keep what's being typed.
+        setValue((current) => (current.trim() === next ? current : next));
     }, [filters.q]);
 
     useEffect(() => {
@@ -63,23 +65,34 @@ function SearchBox() {
     }, [value, apply]);
 
     return (
-        <div className="relative w-full sm:max-w-xs">
-            <label htmlFor="visitor-search" className="sr-only">
-                Cari pengunjung
+        <div className="flex w-full flex-col gap-1 sm:w-64">
+            <label htmlFor="visitor-search" className="text-xs text-neutral-500">
+                Cari
             </label>
-            <IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
-            <input
-                id="visitor-search"
-                type="search"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                placeholder="ID, kota, negara, sumber, kampanye…"
-                className={`${inputClass} pl-9`}
-                autoComplete="off"
-            />
+            <div className="relative">
+                <IconSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
+                <input
+                    id="visitor-search"
+                    type="search"
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                    placeholder="Cari pengunjung"
+                    title="Cari menurut ID, kota, negara, sumber atau kampanye"
+                    className={`${inputClass} pl-9`}
+                    autoComplete="off"
+                />
+            </div>
         </div>
     );
 }
+
+const VISITOR_TYPE_SHORT = [
+    { value: 'new', label: 'Baru' },
+    { value: 'returning', label: 'Kembali' },
+];
+
+/** Params this page filters on; clearing them empties both the search and the selects. */
+const LIST_PARAMS = ['q', 'converted', ...SEGMENTS.map((segment) => segment.param)];
 
 function ListFilters() {
     const { filters, options, apply } = useReportFilters();
@@ -89,47 +102,41 @@ function ListFilters() {
         value: string | null,
         param: string,
         choices: { value: string; label: string }[],
-        all: string,
+        span: string,
     ) => (
-        <div>
-            <label htmlFor={id} className="sr-only">
+        <div className={`flex min-w-0 flex-col gap-1 ${span}`}>
+            <label htmlFor={id} className="text-xs text-neutral-500">
                 {label}
             </label>
             <select
                 id={id}
-                className={selectClass}
+                className={`${selectClass} w-full sm:w-auto sm:min-w-28`}
                 value={value ?? ''}
                 onChange={(event) => apply({ [param]: event.target.value || null })}
             >
-                <option value="">{all}</option>
+                <option value="">Semua</option>
                 {choices.map((choice) => (
                     <option key={choice.value} value={choice.value}>
-                        {choice.label || '(kosong)'}
+                        {choice.label || 'Tidak diketahui'}
                     </option>
                 ))}
             </select>
         </div>
     );
 
+    // Phones: three filters on the first row, two on the second; from sm up one wrapping row.
     return (
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center [&_select]:w-full sm:[&_select]:w-auto">
-            {select(
-                'filter-type',
-                'Jenis pengunjung',
-                filters.visitorType,
-                'visitor_type',
-                VISITOR_TYPES,
-                'Semua jenis',
-            )}
-            {select('filter-channel', 'Kanal', filters.channel, 'channel', options?.channels ?? [], 'Semua kanal')}
-            {select('filter-device', 'Perangkat', filters.device, 'device', options?.devices ?? [], 'Semua perangkat')}
+        <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap sm:items-end">
+            {select('filter-type', 'Jenis', filters.visitorType, 'visitor_type', VISITOR_TYPE_SHORT, 'col-span-2')}
+            {select('filter-channel', 'Kanal', filters.channel, 'channel', options?.channels ?? [], 'col-span-2')}
+            {select('filter-device', 'Perangkat', filters.device, 'device', options?.devices ?? [], 'col-span-2')}
             {select(
                 'filter-country',
                 'Negara',
                 filters.country,
                 'country',
                 (options?.countries ?? []).map((choice) => ({ value: choice.value, label: countryName(choice.value) })),
-                'Semua negara',
+                'col-span-3',
             )}
             {select(
                 'filter-converted',
@@ -138,11 +145,27 @@ function ListFilters() {
                 'converted',
                 [
                     { value: 'yes', label: 'Berkonversi' },
-                    { value: 'no', label: 'Belum berkonversi' },
+                    { value: 'no', label: 'Belum' },
                 ],
-                'Semua status konversi',
+                'col-span-3',
             )}
         </div>
+    );
+}
+
+function EmptyResults() {
+    const { apply } = useReportFilters();
+    return (
+        <span className="flex flex-col items-center gap-3">
+            Tidak ada pengunjung yang cocok dengan filter ini
+            <button
+                type="button"
+                className={buttonClass}
+                onClick={() => apply(Object.fromEntries(LIST_PARAMS.map((param) => [param, null])))}
+            >
+                Hapus filter
+            </button>
+        </span>
     );
 }
 
@@ -153,10 +176,8 @@ function Pagination({ paginator }: { paginator: Paginator<VisitorRow> }) {
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-sm">
-            <p className="text-neutral-500">
-                {paginator.total === 0
-                    ? 'Tidak ada pengunjung'
-                    : `Menampilkan ${formatNumber(paginator.from ?? 0)}–${formatNumber(paginator.to ?? 0)} dari ${formatNumber(paginator.total)} pengunjung`}
+            <p className="text-neutral-500 tabular-nums">
+                {`${formatNumber(paginator.from ?? 0)}–${formatNumber(paginator.to ?? 0)} dari ${formatNumber(paginator.total)} pengunjung`}
             </p>
             <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor="per-page" className="text-xs text-neutral-500">
@@ -201,7 +222,7 @@ function Pagination({ paginator }: { paginator: Paginator<VisitorRow> }) {
                                 onClick={() => go(page)}
                                 className={`hidden min-w-8 rounded-lg px-2 py-1.5 text-sm tabular-nums sm:inline-block focus-visible:outline-2 focus-visible:outline-ink ${
                                     link.active
-                                        ? 'bg-ink font-semibold text-white'
+                                        ? 'bg-ink font-medium text-white'
                                         : 'text-neutral-600 hover:bg-neutral-100'
                                 }`}
                             >
@@ -230,7 +251,7 @@ function Pagination({ paginator }: { paginator: Paginator<VisitorRow> }) {
 function VisitorTable({ paginator }: { paginator: Paginator<VisitorRow> }) {
     const { filters, apply } = useReportFilters();
     const location = (row: VisitorRow) =>
-        [row.city, row.region].filter(Boolean).join(', ') || (row.country ? countryName(row.country) : '—');
+        [row.city, ipRegion(row.region)].filter(Boolean).join(', ') || (row.country ? countryName(row.country) : '');
 
     return (
         <>
@@ -238,9 +259,11 @@ function VisitorTable({ paginator }: { paginator: Paginator<VisitorRow> }) {
                 rows={paginator.data}
                 rowKey={(row) => row.id}
                 caption="Daftar pengunjung"
-                empty="Tidak ada pengunjung yang cocok dengan filter ini"
-                onRowClick={(row) => router.visit(`/analytics/visitors/${row.id}`)}
-                rowActionLabel={(row) => `Buka detail pengunjung ${shortId(row.id)}`}
+                empty={<EmptyResults />}
+                rowHref={(row) => `/analytics/visitors/${row.id}`}
+                rowActionLabel={(row) =>
+                    `Buka detail pengunjung ${shortId(row.id)}${row.isAnonymous ? ' (anonim)' : ''}`
+                }
                 serverSort={{
                     key: filters.sort,
                     dir: filters.dir,
@@ -252,36 +275,32 @@ function VisitorTable({ paginator }: { paginator: Paginator<VisitorRow> }) {
                     {
                         key: 'id',
                         label: 'Pengunjung',
+                        title: (row) => (row.isAnonymous ? `${row.id} (anonim, dihitung per hari)` : row.id),
                         render: (row) => (
-                            <span className="flex items-center gap-2">
-                                <Link
-                                    href={`/analytics/visitors/${row.id}`}
-                                    className="font-mono text-xs font-medium text-ink hover:underline"
-                                    onClick={(event) => event.stopPropagation()}
-                                >
-                                    {shortId(row.id)}
-                                </Link>
-                                {row.isAnonymous && <Badge>Anonim</Badge>}
-                            </span>
+                            <>
+                                <span className="font-mono text-xs font-medium">{shortId(row.id)}</span>
+                                {row.isAnonymous && <span className="text-xs text-neutral-500"> anonim</span>}
+                            </>
                         ),
                     },
                     {
-                        key: 'firstSeenAt',
-                        label: 'Pertama terlihat',
-                        render: (row) => formatTimestamp(row.firstSeenAt),
+                        key: 'lastSeenAt',
+                        label: 'Terakhir terlihat',
+                        render: (row) => <span className="tabular-nums">{formatTimestamp(row.lastSeenAt)}</span>,
                     },
-                    { key: 'lastSeenAt', label: 'Terakhir terlihat', render: (row) => formatTimestamp(row.lastSeenAt) },
                     { key: 'sessions', label: 'Sesi', align: 'right', render: (row) => formatNumber(row.sessions) },
                     {
                         key: 'pageviews',
                         label: 'Tampilan',
                         align: 'right',
+                        hideBelow: 'md',
                         render: (row) => formatNumber(row.pageviews),
                     },
                     {
                         key: 'engagedMs',
                         label: 'Waktu aktif',
                         align: 'right',
+                        hideBelow: 'lg',
                         render: (row) => formatDuration(row.engagedMs),
                     },
                     {
@@ -290,40 +309,53 @@ function VisitorTable({ paginator }: { paginator: Paginator<VisitorRow> }) {
                         align: 'right',
                         render: (row) =>
                             row.conversions > 0 ? (
-                                <span className="font-semibold text-ink">{formatNumber(row.conversions)}</span>
+                                <span className="font-medium text-ink">{formatNumber(row.conversions)}</span>
                             ) : (
                                 '0'
                             ),
                     },
-                    { key: 'firstChannel', label: 'Kanal pertama', render: (row) => channelLabel(row.firstChannel) },
                     {
-                        key: 'firstSource',
-                        label: 'Sumber pertama',
-                        render: (row) => (
-                            <span className="block max-w-[12rem] truncate">
-                                {row.firstSource || '(langsung)'}
-                                {row.firstCampaign && <span className="text-neutral-500"> · {row.firstCampaign}</span>}
-                            </span>
-                        ),
+                        key: 'firstChannel',
+                        label: 'Kanal pertama',
+                        hideBelow: 'sm',
+                        render: (row) => {
+                            const source =
+                                row.firstChannel === 'direct' || !row.firstSource ? '' : sourceLabel(row.firstSource);
+                            const detail = [source, row.firstCampaign].filter(Boolean).join(' · ');
+                            return (
+                                <span className="block max-w-48">
+                                    <span className="block truncate">{channelLabel(row.firstChannel)}</span>
+                                    {detail && (
+                                        <span className="block truncate text-xs text-neutral-500" title={detail}>
+                                            {detail}
+                                        </span>
+                                    )}
+                                </span>
+                            );
+                        },
                     },
                     {
                         key: 'device',
-                        label: 'Perangkat',
-                        render: (row) => (
-                            <span>
-                                {deviceLabel(row.device)}
-                                <span className="text-neutral-500"> · {row.browser || '—'}</span>
-                            </span>
-                        ),
-                    },
-                    {
-                        key: 'city',
-                        label: 'Lokasi',
-                        render: (row) => <span className="block max-w-[12rem] truncate">{location(row)}</span>,
+                        label: 'Perangkat & lokasi',
+                        hideBelow: 'lg',
+                        render: (row) => {
+                            const place = location(row) || 'Lokasi tidak diketahui';
+                            return (
+                                <span className="block max-w-48">
+                                    <span className="block truncate">
+                                        {deviceLabel(row.device)}
+                                        {row.browser && <span className="text-neutral-500"> · {row.browser}</span>}
+                                    </span>
+                                    <span className="block truncate text-xs text-neutral-500" title={place}>
+                                        {place}
+                                    </span>
+                                </span>
+                            );
+                        },
                     },
                 ]}
             />
-            <Pagination paginator={paginator} />
+            {paginator.total > 0 && <Pagination paginator={paginator} />}
         </>
     );
 }
@@ -331,18 +363,12 @@ function VisitorTable({ paginator }: { paginator: Paginator<VisitorRow> }) {
 export default function Visitors({ visitors }: VisitorsProps) {
     return (
         <>
-            <PageHeader
-                title="Pengunjung"
-                description="Setiap pengunjung beserta sesi, sumber pertama, dan konversinya."
-            />
-            <FilterBar />
+            <PageHeader title="Pengunjung" description="Pengunjung yang punya sesi pada periode ini" />
+            {/* The list has its own filters below, so the global segment adder would duplicate them. */}
+            <FilterBar segments={false} />
 
-            <Panel
-                title="Daftar pengunjung"
-                description="Pengunjung yang punya sesi pada periode ini. Klik baris untuk melihat perjalanannya."
-                bodyClassName="flex flex-col gap-3 p-4 sm:p-5"
-            >
-                <div className="flex flex-col gap-2 2xl:flex-row 2xl:items-center 2xl:justify-between">
+            <Panel bodyClassName="flex flex-col gap-3 p-4 sm:p-5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                     <SearchBox />
                     <ListFilters />
                 </div>

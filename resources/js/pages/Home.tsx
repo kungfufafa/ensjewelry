@@ -1,4 +1,5 @@
 import '../../css/home.css';
+import '../../css/reveal.css';
 
 import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -6,6 +7,7 @@ import { createPortal } from 'react-dom';
 
 import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
+import { stagger, useReveal } from '../lib/reveal';
 import { instagram, threads, whatsapp } from '../lib/site';
 
 type Row = [string, string];
@@ -120,8 +122,8 @@ const services: Service[] = [
         text: 'Gratis untuk setiap cincin nikah.',
         icon: (
             <>
-                <circle cx="12" cy="14.5" r="6" />
-                <path d="M9.5 6.5 12 4l2.5 2.5L12 8.5Z" />
+                <circle pathLength={1} cx="12" cy="14.5" r="6" />
+                <path pathLength={1} d="M9.5 6.5 12 4l2.5 2.5L12 8.5Z" />
             </>
         ),
     },
@@ -130,23 +132,31 @@ const services: Service[] = [
         text: 'Setiap cincin nikah datang dalam box eksklusif, gratis.',
         icon: (
             <>
-                <rect x="4" y="10" width="16" height="10" rx="1" />
-                <path d="M3 10h18M12 10v10M12 10C10 6 6.5 6 6.5 8s3.5 2 5.5 2c2 0 5.5 0 5.5-2s-3.5-2-5.5 2" />
+                <rect pathLength={1} x="4" y="10" width="16" height="10" rx="1" />
+                <path
+                    pathLength={1}
+                    d="M3 10h18M12 10v10M12 10C10 6 6.5 6 6.5 8s3.5 2 5.5 2c2 0 5.5 0 5.5-2s-3.5-2-5.5 2"
+                />
             </>
         ),
     },
     {
         title: 'Cuci berlian selamanya',
         text: 'Bawa cincin nikah berlian ke showroom kapan saja untuk dicuci, gratis.',
-        icon: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />,
+        icon: (
+            <path
+                pathLength={1}
+                d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"
+            />
+        ),
     },
     {
         title: 'Tiga showroom',
         text: 'Karanggetas dan CSB Mall di Cirebon, Paris Van Java di Bandung.',
         icon: (
             <>
-                <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11Z" />
-                <circle cx="12" cy="10" r="2.2" />
+                <path pathLength={1} d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11Z" />
+                <circle pathLength={1} cx="12" cy="10" r="2.2" />
             </>
         ),
     },
@@ -162,6 +172,7 @@ const feed: FeedPhoto[] = [
 export default function Home() {
     const mounted = useMounted();
     useAnalytics();
+    useReveal();
 
     useEffect(() => {
         if (mounted) void loadDesignSystem();
@@ -264,13 +275,15 @@ function Categories() {
     return (
         <section className="section ens-section" id="koleksi" aria-labelledby="koleksi-h">
             <div className="wrap">
-                <div className="ens-head">
+                <div className="ens-head" data-rv="up">
                     <h2 id="koleksi-h">Jelajahi koleksi</h2>
                 </div>
                 <div className="ens-categories">
-                    {categories.map((category) => (
+                    {categories.map((category, index) => (
                         <a
                             className="tile tile--portrait"
+                            data-rv="tile"
+                            style={stagger(index)}
                             href={whatsapp(
                                 `Halo En's Collections, saya ingin melihat koleksi ${category.name.toLowerCase()}.`,
                             )}
@@ -306,13 +319,14 @@ function WeddingRings() {
     return (
         <section className="section ens-section" id="cincin-nikah" aria-labelledby="cincin-nikah-h">
             <div className="wrap">
-                <div className="ens-head ens-head--centre">
+                <div className="ens-head ens-head--centre" data-rv="up">
                     <h2 id="cincin-nikah-h">Cincin nikah</h2>
                     <p>Silver, palladium, atau emas, dengan berlian di setiap pasangan cincin.</p>
                 </div>
                 <div className="ens-feature">
                     <img
                         className="ens-feature__photo"
+                        data-rv="media"
                         src={photo(photos.weddingCouple, 1000, 1250)}
                         alt="Pasangan pengantin memperlihatkan cincin nikah mereka"
                         width={1000}
@@ -321,8 +335,8 @@ function WeddingRings() {
                     />
                     <div className="ens-feature__side">
                         <ul className="ens-products">
-                            {rings.map((ring) => (
-                                <li key={ring.name}>
+                            {rings.map((ring, index) => (
+                                <li key={ring.name} data-rv="tile" style={stagger(index + 1)}>
                                     <a
                                         className="ens-product"
                                         href={whatsapp(
@@ -350,12 +364,13 @@ function WeddingRings() {
                                 </li>
                             ))}
                         </ul>
-                        <p className="ens-feature__note">
+                        <p className="ens-feature__note" data-rv="up">
                             Resize, grafir nama, box eksklusif, dan cuci berlian selamanya, gratis untuk setiap cincin
                             nikah.
                         </p>
                         <a
                             className="btn btn--primary"
+                            data-rv="up"
                             href={whatsapp("Halo En's Collections, saya ingin konsultasi cincin nikah.")}
                             data-track="whatsapp_click"
                             data-track-label="Konsultasi cincin nikah"
@@ -380,7 +395,7 @@ function Story() {
         >
             <div className="wrap">
                 <div className="ens-story__grid">
-                    <div className="ens-story__text">
+                    <div className="ens-story__text" data-rv="up">
                         <p className="t-label">Tentang kami</p>
                         <p className="mo-wh__text">
                             Lebih dari 25 tahun En's Collections membuat perhiasan emas dan berlian untuk lamaran,
@@ -398,6 +413,7 @@ function Story() {
                     </div>
                     <img
                         className="ens-story__photo"
+                        data-rv="media"
                         src={photo(photos.solitaire, 900, 900)}
                         alt="Cincin emas dengan berlian solitaire"
                         width={900}
@@ -417,6 +433,7 @@ function EnsGold() {
                 <div className="ens-gold__grid">
                     <img
                         className="ens-gold__photo"
+                        data-rv="media"
                         src={photo(photos.goldChain, 1000, 1000)}
                         alt="Gelang rantai emas di atas majalah"
                         width={1000}
@@ -424,15 +441,23 @@ function EnsGold() {
                         loading="lazy"
                     />
                     <div className="ens-gold__text">
-                        <p className="t-label">En's Gold</p>
-                        <h2 id="ens-gold-h">Emas untuk tabungan keluarga</h2>
+                        <p className="t-label" data-rv="up">
+                            En's Gold
+                        </p>
+                        <h2 id="ens-gold-h" data-rv="up" style={stagger(1)}>
+                            Emas untuk tabungan keluarga
+                        </h2>
                         <ul className="ens-gold__promises">
-                            {goldPromises.map((promise) => (
-                                <li key={promise}>{promise}</li>
+                            {goldPromises.map((promise, index) => (
+                                <li key={promise} data-rv="up" style={stagger(index + 2)}>
+                                    {promise}
+                                </li>
                             ))}
                         </ul>
                         <a
                             className="btn btn--primary"
+                            data-rv="up"
+                            style={stagger(goldPromises.length + 2)}
                             href={whatsapp("Halo En's Collections, saya ingin tanya tentang En's Gold.")}
                             data-track="whatsapp_click"
                             data-track-label="Tanya En's Gold"
@@ -451,13 +476,14 @@ function Showrooms() {
     return (
         <section className="section ens-section" id="showroom" aria-labelledby="showroom-h">
             <div className="wrap">
-                <div className="ens-head">
+                <div className="ens-head" data-rv="up">
                     <h2 id="showroom-h">Kunjungi showroom kami</h2>
                     <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga showroom.</p>
                 </div>
                 <div className="ens-visit">
                     <img
                         className="ens-visit__photo"
+                        data-rv="media"
                         src={photo(photos.showroom, 1000, 1200)}
                         alt="Etalase perhiasan emas di showroom yang terang"
                         width={1000}
@@ -466,8 +492,8 @@ function Showrooms() {
                         decoding="async"
                     />
                     <ul className="ens-visit__list">
-                        {showrooms.map((showroom) => (
-                            <li className="ens-visit__item" key={showroom.name}>
+                        {showrooms.map((showroom, index) => (
+                            <li className="ens-visit__item" key={showroom.name} data-rv="up" style={stagger(index + 1)}>
                                 <p className="t-label">
                                     {showroom.tag ? `${showroom.city} · ${showroom.tag}` : showroom.city}
                                 </p>
@@ -511,7 +537,7 @@ function Feed() {
     return (
         <section className="section ens-section" aria-labelledby="feed-h">
             <div className="wrap">
-                <div className="ens-head ens-head--centre">
+                <div className="ens-head ens-head--centre" data-rv="up">
                     <h2 id="feed-h">Ikuti kami di Instagram</h2>
                     <p>
                         <a className="link" href={instagram}>
@@ -520,8 +546,8 @@ function Feed() {
                     </p>
                 </div>
                 <ul className="ens-feed">
-                    {feed.map((item) => (
-                        <li key={item.photo}>
+                    {feed.map((item, index) => (
+                        <li key={item.photo} data-rv="tile" style={stagger(index)}>
                             <a href={instagram}>
                                 <img
                                     src={photo(item.photo, 600, 600)}
@@ -544,8 +570,8 @@ function Services() {
         <section className="section ens-section ens-services" aria-label="Layanan En's Collections">
             <div className="wrap">
                 <ul className="ens-services__list">
-                    {services.map((service) => (
-                        <li key={service.title}>
+                    {services.map((service, index) => (
+                        <li key={service.title} data-rv="draw" style={stagger(index)}>
                             <svg
                                 viewBox="0 0 24 24"
                                 fill="none"
@@ -571,7 +597,7 @@ function Footer() {
     return (
         <footer className="ens-footer" id="contact" aria-labelledby="close-h">
             <div className="wrap">
-                <div className="ens-footer__cta">
+                <div className="ens-footer__cta" data-rv="up">
                     <div>
                         <h2 id="close-h">Konsultasi cincin dan perhiasan</h2>
                         <p>Sebutkan showroom terdekat dan ukuran jari saat menulis pesan.</p>

@@ -252,7 +252,13 @@ async fn analysts_export_csv_and_xlsx(app: Application) -> laravel::Result<()> {
         .assert_header("content-type", "text/csv; charset=utf-8")
         .assert_header_contains("cache-control", "no-store");
     let body = csv.text();
-    assert!(body.starts_with("\u{feff}Kanal,"), "{body}");
+    assert!(
+        body.starts_with(
+            "\u{feff}Kanal,Kunci kanal,Pengunjung,Sesi,Tampilan halaman,Rasio interaksi,Rasio pentalan,\
+             Durasi rata-rata (detik),Konversi,Sesi berkonversi,Tingkat konversi,Porsi\n"
+        ),
+        "{body}"
+    );
     assert!(body.contains("Iklan berbayar,paid,"), "{body}");
 
     let xlsx = app
@@ -285,8 +291,8 @@ async fn only_admins_manage_users(app: Application) -> laravel::Result<()> {
     let analyst = User::factory().analyst().create().await?;
     let admin = User::factory().admin().create().await?;
 
-    app.get("/analytics/users").acting_as(&analyst).await.assert_forbidden();
-    app.post("/analytics/users")
+    app.get("/users").acting_as(&analyst).await.assert_forbidden();
+    app.post("/users")
         .acting_as(&analyst)
         .form([
             ("name", "Rina"),
@@ -300,8 +306,15 @@ async fn only_admins_manage_users(app: Application) -> laravel::Result<()> {
     app.get("/analytics/users")
         .acting_as(&admin)
         .await
+        .assert_redirect_to("/users");
+    app.get("/users").await.assert_redirect_to("/login");
+
+    app.get("/users")
+        .acting_as(&admin)
+        .await
+        .assert_header("x-robots-tag", "noindex, nofollow")
         .assert_inertia()
-        .component("analytics/Users")
+        .component("users/Index")
         .has_count("users", 2)
         .has_count("roles", 4)
         .equals("roles.0.value", "admin");
@@ -312,7 +325,7 @@ async fn only_admins_manage_users(app: Application) -> laravel::Result<()> {
 async fn admins_add_change_reset_and_remove_users(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
 
-    app.post("/analytics/users")
+    app.post("/users")
         .acting_as(&admin)
         .form([
             ("name", "Rina"),
@@ -321,16 +334,16 @@ async fn admins_add_change_reset_and_remove_users(app: Application) -> laravel::
             ("password", "sangat-rahasia-1"),
         ])
         .await
-        .assert_redirect_to("/analytics/users")
+        .assert_redirect_to("/users")
         .assert_session_has("status", "Pengguna rina@enscollections.test ditambahkan.");
     let rina = User::first_where(User::email.eq("rina@enscollections.test"))
         .await?
         .expect("user was created");
     assert_eq!(rina.role, Role::Viewer);
 
-    app.post("/analytics/users")
+    app.post("/users")
         .acting_as(&admin)
-        .from("/analytics/users")
+        .from("/users")
         .form([
             ("name", "Rina"),
             ("email", "rina@enscollections.test"),
@@ -338,21 +351,26 @@ async fn admins_add_change_reset_and_remove_users(app: Application) -> laravel::
             ("password", "pendek"),
         ])
         .await
-        .assert_invalid(&["email", "role", "password"]);
+        .assert_invalid(&["email", "role", "password"])
+        .assert_invalid_messages(&[
+            ("email", "Email ini sudah terdaftar."),
+            ("role", "Pilih salah satu peran yang tersedia."),
+            ("password", "Kata sandi minimal 12 karakter."),
+        ]);
 
-    app.patch(format!("/analytics/users/{}", rina.id))
+    app.patch(format!("/users/{}", rina.id))
         .acting_as(&admin)
         .form([("role", "analyst")])
         .await
-        .assert_redirect_to("/analytics/users")
+        .assert_redirect_to("/users")
         .assert_session_has("status", "Peran rina@enscollections.test diubah menjadi Analis.");
     assert_eq!(User::find_or_fail(rina.id).await?.role, Role::Analyst);
 
-    app.put(format!("/analytics/users/{}/password", rina.id))
+    app.put(format!("/users/{}/password", rina.id))
         .acting_as(&admin)
         .form([("password", "kata-sandi-baru-99")])
         .await
-        .assert_redirect_to("/analytics/users")
+        .assert_redirect_to("/users")
         .assert_session_has("status", "Kata sandi rina@enscollections.test diatur ulang.");
     app.post("/login")
         .form([
@@ -362,10 +380,10 @@ async fn admins_add_change_reset_and_remove_users(app: Application) -> laravel::
         .await
         .assert_authenticated();
 
-    app.delete(format!("/analytics/users/{}", rina.id))
+    app.delete(format!("/users/{}", rina.id))
         .acting_as(&admin)
         .await
-        .assert_redirect_to("/analytics/users");
+        .assert_redirect_to("/users");
     app.assert_model_missing(&rina).await;
     Ok(())
 }
@@ -374,15 +392,15 @@ async fn admins_add_change_reset_and_remove_users(app: Application) -> laravel::
 async fn admins_cannot_demote_or_delete_themselves(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
 
-    app.patch(format!("/analytics/users/{}", admin.id))
+    app.patch(format!("/users/{}", admin.id))
         .acting_as(&admin)
-        .from("/analytics/users")
+        .from("/users")
         .form([("role", "viewer")])
         .await
         .assert_invalid(&["role"]);
-    app.delete(format!("/analytics/users/{}", admin.id))
+    app.delete(format!("/users/{}", admin.id))
         .acting_as(&admin)
-        .from("/analytics/users")
+        .from("/users")
         .await
         .assert_invalid(&["user"]);
 
