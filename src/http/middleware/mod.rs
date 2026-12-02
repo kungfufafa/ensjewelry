@@ -1,4 +1,5 @@
 mod handle_inertia_requests;
+mod security;
 
 use laravel::auth::Auth;
 use laravel::http::{Method, Next, middleware};
@@ -8,11 +9,7 @@ use laravel::prelude::*;
 use crate::models::{Permission, User};
 
 pub use handle_inertia_requests::HandleInertiaRequests;
-
-#[middleware]
-pub async fn example_middleware(request: Request, next: Next) -> Response {
-    next.run(request).await
-}
+pub use security::security_headers;
 
 /// Gives every page one URL: `/privasi/` answers with a 301 to `/privasi`, so search engines don't
 /// index both. Paths such as `//example.com/` or `/\\example.com/` are left alone, because trimming

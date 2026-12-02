@@ -74,6 +74,12 @@ pub const GOALS: &[Goal] = &[
         primary: false,
     },
     Goal {
+        key: "phone",
+        event: "phone_click",
+        label: "Telepon showroom",
+        primary: false,
+    },
+    Goal {
         key: "instagram",
         event: "instagram_click",
         label: "Kunjungi Instagram",

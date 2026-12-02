@@ -37,6 +37,7 @@ interface Showroom {
     mapQuery: string;
     closes: string;
     whatsapp: string;
+    phone: string;
     tag?: string;
 }
 
@@ -92,6 +93,7 @@ const showrooms: Showroom[] = [
         mapQuery: "En's Collections, Jl. Karanggetas No. 216, Pekalipan, Cirebon",
         closes: '17.00',
         whatsapp: '6285724534336',
+        phone: '+6285724534336',
         tag: 'Showroom pusat',
     },
     {
@@ -102,6 +104,7 @@ const showrooms: Showroom[] = [
         mapQuery: "En's Collections, Cirebon Super Block, Kesambi, Cirebon",
         closes: '22.00',
         whatsapp: '628112436363',
+        phone: '+628112436363',
     },
     {
         name: 'Paris Van Java',
@@ -111,6 +114,7 @@ const showrooms: Showroom[] = [
         mapQuery: "En's Collections, Paris Van Java, Sukajadi, Bandung",
         closes: '22.00',
         whatsapp: '6287809560536',
+        phone: '+6287809560536',
     },
 ];
 
@@ -522,6 +526,15 @@ function Showrooms() {
                                         data-track-label={`Google Maps showroom ${showroom.name}`}
                                     >
                                         Petunjuk arah
+                                    </a>
+                                    <a
+                                        className="link"
+                                        href={`tel:${showroom.phone}`}
+                                        data-track="phone_click"
+                                        data-track-label={`Telepon showroom ${showroom.name}`}
+                                        aria-label={`Telepon showroom ${showroom.name}`}
+                                    >
+                                        Telepon
                                     </a>
                                 </div>
                             </li>

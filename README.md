@@ -1,4 +1,4 @@
-<p align="center"><img src="public/ens/logo-full.png" width="280" alt="En's Collections"></p>
+<p align="center"><img src="public/ens/share-card.jpg" width="720" alt="En's Collections: toko emas dan berlian di Cirebon dan Bandung"></p>
 
 # En's Collections
 
@@ -77,12 +77,119 @@ GitHub Actions menjalankan semua pengecekan di atas di setiap push ke `main` dan
 ## Sebelum online
 
 - Isi `APP_URL` di `.env` dengan domain asli (https). Gambar share, canonical, sitemap, robots.txt, dan structured data memakai domain ini.
-- Kalau aplikasi berjalan di belakang reverse proxy, isi `TRUSTED_PROXIES` supaya semua URL di atas memakai https.
+- **Wajib** kalau aplikasi berjalan di belakang reverse proxy (Nginx, Caddy, Cloudflare, load balancer): isi `TRUSTED_PROXIES` dengan IP atau CIDR proxy tersebut. Tanpa ini aplikasi melihat IP proxy, bukan IP pengunjung, dan mengira semua permintaan memakai http. Akibatnya canonical dan sitemap memakai http, batas kirim analitik (240 per menit per IP) dan kunci login (5 percobaan gagal per email dan IP) berlaku untuk semua pengunjung sekaligus, dan kode harian anonim pengunjung menggabungkan semua orang menjadi satu.
 - Pilih satu bentuk domain (dengan atau tanpa `www`) dan redirect 301 bentuk lainnya di reverse proxy. URL di atas mengikuti host yang diminta pengunjung, jadi tanpa redirect ini Google melihat dua versi situs.
 - Pastikan `APP_ENV=production` dan `APP_DEBUG=false`.
+- **Wajib**: pasang cron scheduler (lihat [Deploy produksi](#deploy-produksi)). Ringkasan analitik (setiap 5 menit), `analytics:prune` (menghapus data kunjungan rinci setelah sekitar 13 bulan, sesuai janji di halaman Privasi), dan `db:backup` (setiap hari) hanya berjalan lewat `schedule:run`. Tanpa cron, dashboard tidak terisi, data lama tidak pernah dihapus, dan tidak ada cadangan.
+- Buat akun admin pertama dengan `users:create` (lihat [Akun admin](#akun-admin)). Jangan jalankan `db:seed` di produksi.
 - Cek ulang jam tutup tiap showroom di `Home.tsx` (Karanggetas 17.00, CSB Mall dan Paris Van Java 22.00).
 - Jalankan `npm run build:ssr` sebelum deploy, lalu jalankan `node bootstrap/ssr/app.js` di samping binary Rust (lewat process manager). Dengan `INERTIA_SSR=true`, Google langsung menerima isi halaman tanpa harus menjalankan JavaScript. Kalau server SSR mati, halaman otomatis kembali dirender di browser.
 - Setelah online, daftarkan `https://DOMAIN/sitemap.xml` di Google Search Console dan Bing Webmaster Tools.
+
+## Deploy produksi
+
+Contoh di bawah memakai `/srv/ens` di server: kode tiap rilis di `/srv/ens/current`, dan `storage/` permanen di `/srv/ens/storage` yang di-symlink ke `/srv/ens/current/storage`. Binary bernama `rustravel` (nama package di `Cargo.toml`).
+
+1. Build di mesin build atau CI:
+
+    ```bash
+    cargo build --release
+    npm ci
+    npm run build:ssr
+    ```
+
+2. Salin ke server, ke folder rilis baru:
+    - `target/release/rustravel`
+    - `public/` (termasuk `public/build/` hasil build)
+    - `resources/views/`
+    - `bootstrap/ssr/`
+    - `package.json` dan `package-lock.json`
+
+    Lalu pasang paket Node yang dipakai server SSR, di folder rilis di server:
+
+    ```bash
+    npm ci --omit=dev
+    ```
+
+    `bootstrap/ssr/app.js` mengimpor React dan Inertia dari `node_modules/`, dan butuh `package.json` (`"type": "module"`). Tanpa keduanya server SSR gagal jalan dan halaman hanya dirender di browser.
+
+    Migrasi sudah ikut di dalam binary. Folder `storage/` **tidak** ikut disalin: buat sekali di `/srv/ens/storage` (berisi `app/database.sqlite`, log, dan `backups/`), lalu symlink ke folder rilis. Folder ini tidak boleh terhapus saat deploy berikutnya.
+
+3. Buat `.env` produksi di folder rilis (`/srv/ens/current`), atau isi semua variabelnya lewat environment process manager. Minimal:
+
+    ```ini
+    APP_ENV=production
+    APP_DEBUG=false
+    APP_KEY=base64:...
+    APP_URL=https://DOMAIN
+    TRUSTED_PROXIES=...
+    INERTIA_SSR=true
+    ```
+
+    Buat `APP_KEY` baru khusus produksi dengan `./rustravel key:generate --show`, jangan pakai kunci dari lokal. Setelah online jangan diganti lagi, karena semua sesi login akan putus.
+
+4. Jalankan migrasi sebelum versi baru melayani pengunjung:
+
+    ```bash
+    cd /srv/ens/current && ./rustravel migrate --force
+    ```
+
+5. Jalankan dan awasi proses berikut dengan process manager (misalnya systemd), dengan folder kerja `/srv/ens/current` (systemd: `WorkingDirectory=/srv/ens/current`):
+    - server aplikasi: `./rustravel`
+    - server SSR: `node bootstrap/ssr/app.js`
+
+    `.env` hanya dibaca dari folder kerja. Kalau proses dijalankan dari folder lain dengan `APP_BASE_PATH`, `.env` tidak terbaca, jadi semua variabel di langkah 3 harus diisi lewat environment process manager.
+
+    Setiap deploy, ganti file lalu restart keduanya.
+
+6. Pasang cron scheduler (wajib):
+
+    ```cron
+    * * * * * cd /srv/ens/current && ./rustravel schedule:run >> /dev/null 2>&1
+    ```
+
+    Cek daftar jadwal dengan `./rustravel schedule:list`.
+
+7. Arahkan uptime monitor atau health check load balancer ke `https://DOMAIN/up`. Alamat ini menjawab `200` selama aplikasi berjalan.
+
+Worker antrean (`queue:work`) belum dibutuhkan: aplikasi ini belum mengirim job ke antrean. Kalau nanti ada job, jalankan `./rustravel queue:work` sebagai proses ketiga dan restart setiap deploy.
+
+### Akun admin
+
+Setelah deploy pertama, buat akun admin:
+
+```bash
+./rustravel users:create --name="Nama Admin" --email=admin@DOMAIN --role=admin
+```
+
+Kata sandi ditanyakan tanpa ditampilkan (minimal 12 karakter). Peran lain: `analyst`, `viewer`, `staff`. Ubah peran dengan `./rustravel users:role EMAIL PERAN`.
+
+Kalau lupa kata sandi atau terkunci, ganti kata sandi dari server:
+
+```bash
+./rustravel users:password admin@DOMAIN
+```
+
+Semua sesi login akun itu, termasuk "ingat saya", ikut keluar di semua perangkat. Kunci login setelah salah kata sandi lepas sendiri dalam satu menit.
+
+**Jangan jalankan `db:seed` di produksi.** Seeder lokal membuat akun admin dengan kata sandi yang diketahui semua orang (`password`).
+
+### Cadangan database
+
+`db:backup` berjalan setiap hari pukul 01.00 WIB lewat scheduler. Perintah ini menyalin database SQLite secara konsisten (`VACUUM INTO`) ke `storage/backups/database-YYYY-MM-DD-HHMMSS.sqlite` (waktu UTC) dan menyimpan 14 cadangan terbaru. Jalankan manual kapan saja dengan `./rustravel db:backup`.
+
+Cadangan di server yang sama ikut hilang kalau servernya rusak, jadi salin rutin ke tempat lain, misalnya dari komputer lain:
+
+```bash
+rsync -av USER@SERVER:/srv/ens/storage/backups/ ./ens-backups/
+```
+
+Memulihkan dari cadangan:
+
+1. Hentikan server aplikasi dan matikan cron scheduler sementara.
+2. Simpan dulu database yang sekarang: `mv storage/app/database.sqlite storage/app/database.sqlite.lama`, lalu hapus `storage/app/database.sqlite-wal` dan `storage/app/database.sqlite-shm` kalau ada.
+3. Salin cadangan: `cp storage/backups/database-....sqlite storage/app/database.sqlite`.
+4. Jalankan `./rustravel migrate --force`, lalu nyalakan lagi server dan cron.
 
 ## Showroom
 

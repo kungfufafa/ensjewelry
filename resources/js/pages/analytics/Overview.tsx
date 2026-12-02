@@ -141,7 +141,7 @@ export default function Overview({ kpis, trend, channels, topPages, devices, new
         <>
             <PageHeader
                 title="Ringkasan"
-                description="Kunjungan ke situs dan konversi: chat WhatsApp, petunjuk arah, dan Instagram"
+                description="Kunjungan ke situs dan konversi: chat WhatsApp, telepon, petunjuk arah, dan Instagram"
             />
             <FilterBar />
 

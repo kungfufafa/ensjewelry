@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use super::Sql;
 use crate::analytics::channel::CHANNELS;
 use crate::analytics::local_time::local_today;
+use crate::analytics::prune::retention_cutoff;
 use crate::config::analytics::{Analytics, goal};
 
 pub const DEFAULT_PERIOD: &str = "28d";
@@ -98,6 +99,8 @@ pub struct ReportFilters {
     pub page: u64,
     pub per_page: u64,
     pub converted: Option<String>,
+    /// The earliest date whose raw sessions and events are still kept; reports before it are incomplete.
+    pub retained_from: Option<civil::Date>,
     /// Read rollups for past dates; off only to prove rollups match raw data.
     #[serde(skip, default = "enabled")]
     pub rollups: bool,
@@ -200,7 +203,12 @@ impl Segment {
 impl ReportFilters {
     /// Resolves the query against today's date in the reporting timezone.
     pub fn from_query(query: &FilterQuery) -> laravel::Result<Self> {
-        Self::resolve(query, local_today(&Analytics::current().timezone)?)
+        let config = Analytics::current();
+
+        Ok(Self {
+            retained_from: Some(retention_cutoff(&config)?),
+            ..Self::resolve(query, local_today(&config.timezone)?)?
+        })
     }
 
     pub fn resolve(query: &FilterQuery, today: civil::Date) -> laravel::Result<Self> {
@@ -245,6 +253,7 @@ impl ReportFilters {
             page: query.page.unwrap_or(1).max(1),
             per_page: query.per_page.filter(|n| PER_PAGE.contains(n)).unwrap_or(PER_PAGE[0]),
             converted: query.converted.clone(),
+            retained_from: None,
             rollups: true,
         })
     }

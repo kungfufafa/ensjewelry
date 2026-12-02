@@ -1,13 +1,11 @@
 mod analytics;
-mod inspire;
+pub mod backup;
 mod users;
 
 use laravel::schedule::{self, Schedule};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    schedule.command("inspire").hourly();
-
     schedule
         .command("analytics:rollup")
         .every_five_minutes()
@@ -18,4 +16,7 @@ fn schedule(schedule: &mut Schedule) {
         .command("analytics:prune")
         .daily_at("17:15")
         .without_overlapping();
+
+    // 01:00 WIB, after the prune so the copy doesn't carry rows that were just due for deletion.
+    schedule.command("db:backup").daily_at("18:00").without_overlapping();
 }

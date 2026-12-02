@@ -30,25 +30,50 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-    { href: '/analytics', label: 'Ringkasan', icon: IconOverview, exact: true, report: true },
-    { href: '/analytics/realtime', label: 'Saat ini', icon: IconRealtime },
-    { href: '/analytics/acquisition', label: 'Akuisisi', icon: IconAcquisition, report: true },
-    { href: '/analytics/behavior', label: 'Perilaku', icon: IconBehavior, report: true },
-    { href: '/analytics/audience', label: 'Audiens', icon: IconAudience, report: true },
-    { href: '/analytics/conversions', label: 'Konversi', icon: IconConversions, report: true },
-    { href: '/analytics/visitors', label: 'Pengunjung', icon: IconVisitors, report: true },
+    {
+        href: '/analytics',
+        label: 'Ringkasan',
+        icon: IconOverview,
+        exact: true,
+        report: true,
+        permission: 'analytics.view',
+    },
+    { href: '/analytics/realtime', label: 'Saat ini', icon: IconRealtime, permission: 'analytics.view' },
+    {
+        href: '/analytics/acquisition',
+        label: 'Akuisisi',
+        icon: IconAcquisition,
+        report: true,
+        permission: 'analytics.view',
+    },
+    { href: '/analytics/behavior', label: 'Perilaku', icon: IconBehavior, report: true, permission: 'analytics.view' },
+    { href: '/analytics/audience', label: 'Audiens', icon: IconAudience, report: true, permission: 'analytics.view' },
+    {
+        href: '/analytics/conversions',
+        label: 'Konversi',
+        icon: IconConversions,
+        report: true,
+        permission: 'analytics.view',
+    },
+    {
+        href: '/analytics/visitors',
+        label: 'Pengunjung',
+        icon: IconVisitors,
+        report: true,
+        permission: 'analytics.view',
+    },
     { href: '/users', label: 'Pengguna', icon: IconUsers, permission: 'users.manage' },
-    { href: '/analytics/settings', label: 'Pengaturan', icon: IconSettings },
+    { href: '/analytics/settings', label: 'Pengaturan', icon: IconSettings, permission: 'analytics.view' },
 ];
 
 function isActive(item: NavItem, path: string): boolean {
     return item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
 }
 
-function Brand() {
+function Brand({ home }: { home: string }) {
     return (
         <Link
-            href="/analytics"
+            href={home}
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ink"
         >
             <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9 w-auto" />
@@ -95,9 +120,10 @@ function Navigation({ path, permissions }: { path: string; permissions: Permissi
     );
 }
 
-function UserMenu() {
+function UserMenu({ path }: { path: string }) {
     const { auth } = usePage().props;
     if (!auth?.user) return null;
+    const active = path === '/account';
     const initials = auth.user.name
         .split(/\s+/)
         .map((part) => part[0])
@@ -106,21 +132,29 @@ function UserMenu() {
         .toUpperCase();
 
     return (
-        <div className="flex items-center gap-3 border-t border-ink/8 px-2 pt-4">
-            <span
-                aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-medium text-ink ring-1 ring-ink/8"
+        <div className="flex items-center gap-1 border-t border-ink/8 px-1 pt-4">
+            <Link
+                href="/account"
+                aria-current={active ? 'page' : undefined}
+                title="Akun"
+                className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 transition duration-150 focus-visible:outline-2 focus-visible:outline-ink ${
+                    active ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.03]'
+                }`}
             >
-                {initials}
-            </span>
-            <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate text-sm font-medium text-ink" title={auth.user.name}>
-                    {auth.user.name}
+                <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-medium text-ink ring-1 ring-ink/8"
+                >
+                    {initials}
                 </span>
-                <span className="block truncate text-xs text-neutral-500" title={auth.user.email}>
-                    {auth.user.email}
+                <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-sm font-medium text-ink">
+                        <span className="sr-only">Akun: </span>
+                        {auth.user.name}
+                    </span>
+                    <span className="block truncate text-xs text-neutral-500">{auth.user.email}</span>
                 </span>
-            </span>
+            </Link>
             <Form action="/logout" method="post">
                 {({ processing }) => (
                     <button
@@ -186,6 +220,7 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
     const { auth, status } = page.props;
     const path = page.url.split('?')[0];
     const permissions = auth?.permissions ?? [];
+    const home = permissions.includes('analytics.view') ? '/analytics' : '/account';
     const [drawerOpen, setDrawerOpen] = useState(false);
     const drawerOpenRef = useRef(false);
     /** Where focus goes once the drawer has closed (and the background is no longer inert). */
@@ -281,19 +316,19 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                 className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-6 border-r border-ink/8 bg-white px-3 py-5 lg:flex"
             >
                 <div className="px-2">
-                    <Brand />
+                    <Brand home={home} />
                 </div>
                 <div className="flex-1 overflow-y-auto">
                     <Navigation path={path} permissions={permissions} />
                 </div>
-                <UserMenu />
+                <UserMenu path={path} />
             </aside>
 
             <header
                 inert={drawerOpen}
                 className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ink/8 bg-white/95 px-4 backdrop-blur lg:hidden"
             >
-                <Brand />
+                <Brand home={home} />
                 <button
                     ref={openButton}
                     type="button"
@@ -327,7 +362,7 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                         className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 border-r border-ink/8 bg-white px-3 py-4"
                     >
                         <div className="flex items-center justify-between px-2">
-                            <Brand />
+                            <Brand home={home} />
                             <button
                                 ref={closeButton}
                                 type="button"
@@ -341,7 +376,7 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                         <div className="flex-1 overflow-y-auto">
                             <Navigation path={path} permissions={permissions} />
                         </div>
-                        <UserMenu />
+                        <UserMenu path={path} />
                     </div>
                 </div>
             )}

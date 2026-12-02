@@ -16,6 +16,8 @@ pub fn configure() -> ApplicationBuilder {
             ("ANALYTICS_SESSION_TIMEOUT", "30"),
             ("ANALYTICS_TIMEZONE", "Asia/Jakarta"),
             ("APP_ENV", "testing"),
+            // Page titles end with the brand, so tests must not depend on the local .env.
+            ("APP_NAME", "En's Collections"),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),

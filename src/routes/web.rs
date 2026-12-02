@@ -2,7 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::head::{Head, Robots};
 use laravel::prelude::*;
 
-use crate::http::handlers::{analytics, home, robots, sessions, sitemap, user_passwords, users};
+use crate::http::handlers::{
+    account, account_passwords, analytics, home, robots, sessions, sitemap, user_passwords, users,
+};
 use crate::http::middleware::{ensure_permission, private_pages};
 use crate::models::Permission;
 
@@ -75,6 +77,17 @@ pub fn routes(route: &mut Router) {
                     route
                         .get("/export", analytics::exports::show)
                         .middleware(ensure_permission(Permission::AnalyticsExport));
+                });
+
+            // Every signed-in user manages their own account, including roles with no dashboard access.
+            route
+                .prefix("/account")
+                .middleware(Authenticate)
+                .with_head(Head::new().title_template("%s · En's Collections"))
+                .group(|route| {
+                    route.get("/", account::show).with_head(Head::new().title("Akun"));
+                    route.patch("/", account::update);
+                    route.put("/password", account_passwords::update);
                 });
 
             // Managing who can sign in is not part of the analytics reports, so it has its own top-level path.

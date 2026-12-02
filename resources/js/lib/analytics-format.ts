@@ -214,6 +214,7 @@ export function orDash(value: string | null | undefined, fallback = '—'): stri
 const GOAL_LABELS: Record<string, string> = {
     whatsapp: 'Chat WhatsApp',
     directions: 'Petunjuk arah showroom',
+    phone: 'Telepon showroom',
     instagram: 'Kunjungi Instagram',
 };
 

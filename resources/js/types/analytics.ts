@@ -106,6 +106,8 @@ export interface ReportFilters extends Segment {
     page: number;
     perPage: number;
     converted: 'yes' | 'no' | null;
+    /** Earliest date whose raw data is still kept (YYYY-MM-DD); older dates were pruned. */
+    retainedFrom: string | null;
 }
 
 export interface Choice {

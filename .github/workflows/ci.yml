@@ -21,8 +21,6 @@ jobs:
             CARGO_INCREMENTAL: 0
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            # Page titles end with the app name, and tests assert the brand (as in .env.example).
-            APP_NAME: "En's Collections"
             DB_CONNECTION: sqlite
             DATABASE_URL: sqlite://storage/app/database.sqlite?mode=rwc
         steps:
@@ -65,5 +63,6 @@ jobs:
             - name: Lint and format
               run: npm run check
 
+            # Builds the client bundle and the SSR bundle the server renders with.
             - name: Build assets
-              run: npm run build
+              run: npm run build:ssr

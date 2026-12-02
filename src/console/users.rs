@@ -5,6 +5,14 @@ use crate::models::{Role, User};
 
 pub const MIN_PASSWORD_LENGTH: usize = 12;
 
+fn long_enough(value: &str) -> Result<(), &'static str> {
+    if value.chars().count() >= MIN_PASSWORD_LENGTH {
+        Ok(())
+    } else {
+        Err("Kata sandi minimal 12 karakter.")
+    }
+}
+
 /// Create a dashboard user.
 #[command("users:create")]
 pub async fn create_user(
@@ -44,13 +52,7 @@ pub async fn create_user(
             console
                 .password("Kata sandi")
                 .required(true)
-                .validate(|value: &String| {
-                    if value.chars().count() >= MIN_PASSWORD_LENGTH {
-                        Ok(())
-                    } else {
-                        Err("Kata sandi minimal 12 karakter.")
-                    }
-                })
+                .validate(|value: &String| long_enough(value))
                 .await?
         }
     };
@@ -106,6 +108,47 @@ pub async fn change_role(
 
     update!(user { role: role }).await?;
     console.success(format!("Peran {email} sekarang {role}."));
+
+    Ok(0)
+}
+
+/// Set a new password for a user, such as after a lockout.
+#[command("users:password")]
+pub async fn change_password(
+    /// Email address of the user.
+    email: String,
+    /// New password for non-interactive use; prompted (hidden) when omitted.
+    #[arg(long)]
+    password: Option<String>,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let email = email.trim().to_lowercase();
+    let Some(mut user) = User::first_where(User::email.eq(email.as_str())).await? else {
+        console.error(format!("Pengguna dengan email {email} tidak ditemukan."));
+        return Ok(1);
+    };
+    let password = match password {
+        Some(password) => password,
+        None => {
+            console
+                .password("Kata sandi baru")
+                .required(true)
+                .validate(|value: &String| long_enough(value))
+                .await?
+        }
+    };
+    if password.chars().count() < MIN_PASSWORD_LENGTH {
+        console.error(format!("Kata sandi minimal {MIN_PASSWORD_LENGTH} karakter."));
+        return Ok(1);
+    }
+
+    // Dropping the remember token signs out "remember me" cookies made with the old password.
+    update!(user {
+        password: &password,
+        remember_token: None,
+    })
+    .await?;
+    console.success(format!("Kata sandi {email} diganti."));
 
     Ok(0)
 }

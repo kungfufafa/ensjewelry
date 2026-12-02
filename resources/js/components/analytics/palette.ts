@@ -44,6 +44,7 @@ const DEVICE_COLORS: Record<string, string> = {
 const GOAL_COLORS: Record<string, string> = {
     whatsapp: ACCENT,
     directions: '#305f98',
+    phone: '#0b8f86',
     instagram: '#7d3a62',
 };
 

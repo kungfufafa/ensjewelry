@@ -65,13 +65,12 @@ fn visitor_cookie(id: String) -> Cookie {
         .secure(laravel::config().app.url.starts_with("https://"))
 }
 
-/// Hits carrying an `Origin` must come from the site itself (APP_URL host or ANALYTICS_ALLOWED_HOSTS).
+/// Hits must come from the site itself (APP_URL host or ANALYTICS_ALLOWED_HOSTS). Browsers always send
+/// `Origin` on `fetch` and `sendBeacon` POSTs, so a hit without one is a script, not a visitor.
 fn is_allowed_origin(request: &Request, config: &Analytics) -> bool {
-    let Some(origin) = request.header("origin") else {
-        return true;
-    };
-    let host = url::Url::parse(origin)
-        .ok()
+    let host = request
+        .header("origin")
+        .and_then(|origin| url::Url::parse(origin).ok())
         .and_then(|url| url.host_str().map(normalize_host));
 
     host.is_some_and(|host| config.own_hosts().contains(&host))

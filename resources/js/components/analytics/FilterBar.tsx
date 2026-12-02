@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { formatRange } from '@/lib/analytics-format';
+import { formatDate, formatRange } from '@/lib/analytics-format';
 import type { Compare, ExportReport, GranularityMode, Period } from '@/types/analytics';
 
 import { SEGMENTS, VISITOR_TYPES, exportUrl, segmentValueLabel, useReportFilters } from './filters';
@@ -383,6 +383,8 @@ export default function FilterBar({ segments = true }: { segments?: boolean }) {
 
     const active = SEGMENTS.filter((segment) => filters[segment.key]);
     const comparing = filters.compareFrom && filters.compareTo;
+    const earliest = comparing && filters.compareFrom! < filters.from ? filters.compareFrom! : filters.from;
+    const prunedBefore = filters.retainedFrom && earliest < filters.retainedFrom ? filters.retainedFrom : null;
 
     return (
         <div className="sticky top-14 z-20 -mx-4 border-b border-ink/8 bg-neutral-50/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 lg:py-3">
@@ -451,6 +453,13 @@ export default function FilterBar({ segments = true }: { segments?: boolean }) {
                     </div>
                 )}
             </div>
+
+            {prunedBefore && (
+                <p className="mt-2 text-xs text-neutral-500">
+                    Rincian kunjungan sebelum {formatDate(prunedBefore)} tidak disimpan lagi, jadi angka per segmen dan
+                    per pengunjung sebelum tanggal itu bisa kurang.
+                </p>
+            )}
 
             {customOpen && (
                 <div className="mt-3">

@@ -76,6 +76,23 @@ async fn invalid_filters_fall_back_to_defaults(app: Application) -> laravel::Res
 }
 
 #[laravel::test]
+async fn report_filters_tell_when_raw_data_was_pruned(app: Application) -> laravel::Result<()> {
+    let viewer = User::factory().viewer().create().await?;
+    app.travel_to(report_now());
+
+    // 395 days of retention before 2 December 2026, the same cutoff `analytics:prune` deletes before.
+    for path in ["/analytics", "/analytics/visitors", "/analytics/conversions"] {
+        app.get(format!("{path}?period=12m&compare=year"))
+            .acting_as(&viewer)
+            .await
+            .assert_inertia()
+            .equals("filters.retainedFrom", "2025-11-02")
+            .equals("filters.compareFrom", "2024-12-03");
+    }
+    Ok(())
+}
+
+#[laravel::test]
 async fn every_report_page_renders_its_component_and_blocks(app: Application) -> laravel::Result<()> {
     setup(&app).await?;
     let viewer = User::factory().viewer().create().await?;
@@ -419,7 +436,7 @@ async fn settings_show_the_tracking_configuration(app: Application) -> laravel::
         .assert_inertia()
         .component("analytics/Settings")
         .equals("tracking.timezone", "Asia/Jakarta")
-        .has_count("goals", 3)
+        .has_count("goals", 4)
         .equals("goals.0.key", "whatsapp")
         .has_count("funnel", 4)
         .equals("funnel.0.rule", "Sesi dimulai")

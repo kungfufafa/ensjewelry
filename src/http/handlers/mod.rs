@@ -1,3 +1,5 @@
+pub mod account;
+pub mod account_passwords;
 pub mod analytics;
 pub mod collect;
 pub mod home;

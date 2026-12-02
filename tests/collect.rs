@@ -3,7 +3,7 @@ mod support;
 use app::analytics::ingest::merge;
 use app::models::{AnalyticsEvent, AnalyticsSession, AnalyticsVisitor};
 use laravel::testing::prelude::*;
-use support::{hit, morning, pageview, visitor_set_cookie};
+use support::{beacon, hit, morning, pageview, visitor_set_cookie};
 
 fn app_without_cookieless_tracking() -> Application {
     app::testing::configure()
@@ -83,6 +83,7 @@ async fn bots_and_missing_user_agents_are_dropped(app: Application) {
         .assert_no_content();
     app.post("/api/collect")
         .header("content-type", "text/plain")
+        .header("origin", laravel::config().app.url.clone())
         .body(pageview("granted", "abcd1234efgh5678").to_string())
         .await
         .assert_no_content();
@@ -93,18 +94,29 @@ async fn bots_and_missing_user_agents_are_dropped(app: Application) {
 
 #[laravel::test]
 async fn hits_from_a_foreign_origin_are_dropped(app: Application) {
-    hit(&app, pageview("granted", "abcd1234efgh5678"))
+    beacon(&app, pageview("granted", "abcd1234efgh5678"))
         .header("origin", "https://evil.example")
         .await
         .assert_no_content();
     app.assert_database_empty("analytics_events").await;
 
-    let own = laravel::config().app.url.clone();
     hit(&app, pageview("granted", "abcd1234efgh5678"))
-        .header("origin", own)
         .await
         .assert_no_content();
     app.assert_database_count("analytics_events", 1).await;
+}
+
+#[laravel::test]
+async fn hits_without_an_origin_are_dropped(app: Application) {
+    beacon(&app, pageview("granted", "abcd1234efgh5678"))
+        .await
+        .assert_no_content();
+    beacon(&app, json!({ "t": "consent", "c": "granted" }))
+        .await
+        .assert_no_content();
+
+    app.assert_database_empty("analytics_visitors").await;
+    app.assert_database_empty("analytics_events").await;
 }
 
 #[laravel::test]
@@ -121,6 +133,7 @@ async fn malformed_payloads_are_rejected(app: Application) {
     app.post("/api/collect")
         .header("content-type", "text/plain")
         .header("user-agent", support::IPHONE)
+        .header("origin", laravel::config().app.url.clone())
         .body("not json")
         .await
         .assert_unprocessable();
@@ -415,5 +428,53 @@ async fn without_cookieless_mode_unconsented_hits_are_not_stored(app: Applicatio
         .await
         .assert_no_content();
     app.assert_database_empty("analytics_visitors").await;
+    app.assert_database_empty("analytics_events").await;
+}
+
+fn phone_click(pageview_id: &str, showroom: &str) -> serde_json::Value {
+    json!({
+        "t": "click",
+        "c": "pending",
+        "pv": pageview_id,
+        "n": "phone_click",
+        "l": format!("Telepon showroom {showroom}"),
+        "h": "tel:+628112436363",
+        "s": "showroom",
+    })
+}
+
+#[laravel::test]
+async fn a_phone_click_converts_the_phone_goal(app: Application) -> laravel::Result<()> {
+    app.travel_to(morning());
+    hit(&app, pageview("pending", "abcd1234efgh5678"))
+        .await
+        .assert_no_content();
+
+    app.travel(10.seconds());
+    hit(&app, phone_click("abcd1234efgh5678", "CSB Mall"))
+        .await
+        .assert_no_content();
+
+    let click = AnalyticsEvent::query()
+        .filter(AnalyticsEvent::kind.eq("click"))
+        .sole()
+        .await?;
+    assert_eq!(click.name, "phone_click");
+    assert_eq!(click.goal, "phone");
+    assert_eq!(click.label, "Telepon showroom CSB Mall");
+    assert_eq!(click.section, "showroom");
+    assert_eq!(click.target, "tel:+628112436363");
+    let session = AnalyticsSession::query().sole().await?;
+    assert_eq!((session.conversions, session.interactions), (1, 1));
+    assert!(session.converted);
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_phone_click_without_a_session_is_dropped(app: Application) {
+    hit(&app, phone_click("abcd1234efgh5678", "Karanggetas"))
+        .await
+        .assert_no_content();
+
     app.assert_database_empty("analytics_events").await;
 }

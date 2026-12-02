@@ -1,4 +1,5 @@
 import { consentState } from './consent';
+import { takeEarlyClicks } from './useAnalytics';
 
 type Hit = Record<string, string | number>;
 
@@ -27,11 +28,17 @@ let seen = new Set<string>();
 let sections: IntersectionObserver | undefined;
 // Hits that may start a session or mint the visitor cookie are awaited, so the hits after them never race ahead.
 let gate: Promise<unknown> = Promise.resolve();
+// Hits still waiting behind the gate; unloading the page beacons them at once instead of losing them.
+const queued = new Set<string[]>();
 
 /** Starts first-party tracking for this tab; safe to call more than once and on the server. */
 export function startAnalytics(): void {
     try {
-        if (started || typeof window === 'undefined' || ignored()) return;
+        if (started || typeof window === 'undefined') return;
+        if (ignored()) {
+            takeEarlyClicks();
+            return;
+        }
         started = true;
 
         const input = () => (lastInput = Date.now());
@@ -39,16 +46,18 @@ export function startAnalytics(): void {
             addEventListener(type, input, { passive: true, capture: true });
         }
         addEventListener('scroll', onScroll, { passive: true });
-        addEventListener('pagehide', leave);
+        addEventListener('pagehide', () => leave(true));
         addEventListener('pageshow', (event) => event.persisted && resume());
         document.addEventListener('visibilitychange', () =>
-            document.visibilityState === 'hidden' ? leave() : resume(),
+            document.visibilityState === 'hidden' ? leave(false) : resume(),
         );
         document.addEventListener('click', onClick, true);
+        const early = takeEarlyClicks();
         document.addEventListener('inertia:navigate', () => setTimeout(safe(onNavigate)));
         setInterval(safe(heartbeat), 1000);
 
         pageview(document.referrer);
+        early.forEach(trackClick);
     } catch {
         // Analytics must never break the page.
     }
@@ -142,8 +151,17 @@ function heartbeat(): void {
     if (++ticks % HEARTBEAT_TICKS === 0 && document.visibilityState === 'visible') flush(false);
 }
 
-function leave(): void {
+/**
+ * A hidden page (WhatsApp opened, tab switched) is still alive, so its queued hits keep waiting for the
+ * pageview ahead of them; sent now they could reach the server before it and be dropped for having no
+ * session. Only a real unload sends them at once, as they would otherwise be lost.
+ */
+function leave(unloading: boolean): void {
     tick();
+    if (unloading) {
+        for (const hit of queued) beacon(hit[0]);
+        queued.clear();
+    }
     flush(true);
 }
 
@@ -193,9 +211,13 @@ function observeSections(): void {
 }
 
 function onClick(event: MouseEvent): void {
+    const el = (event.target as Element | null)?.closest?.('a,button,[data-track]');
+    if (el) trackClick(el);
+}
+
+function trackClick(el: Element): void {
     try {
-        const el = (event.target as Element | null)?.closest?.('a,button,[data-track]');
-        if (!el || el.closest('[data-track-ignore]')) return;
+        if (el.closest('[data-track-ignore]')) return;
         const anchor = el.closest('a');
         const url = anchor?.href ? new URL(anchor.href, location.href) : undefined;
         const name = clickName(el, url);
@@ -246,7 +268,12 @@ function send(fields: Hit, awaited = false, immediately = false): void {
     const body = JSON.stringify({ c: consentState(), p: location.pathname.slice(0, 512), pv, ...fields });
     lastSent = Date.now();
     if (immediately) return beacon(body);
-    const run = () => (awaited ? post(body) : beacon(body));
+    const hit = [body];
+    queued.add(hit);
+    const run = () => {
+        if (!queued.delete(hit)) return;
+        return awaited ? post(body) : beacon(body);
+    };
     gate = gate.then(run, run);
 }
 

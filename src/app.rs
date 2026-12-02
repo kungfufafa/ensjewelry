@@ -1,9 +1,10 @@
 use laravel::foundation::ApplicationBuilder;
-use laravel::head::{Head, Icon, ImageType, OgImage, OgType, TwitterCard};
+use laravel::head::{Head, Icon, ImageType, OgImage, OgType, Robots, TwitterCard};
+use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
 use crate::config::analytics::Analytics;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware, redirect_trailing_slash};
+use crate::http::middleware::{HandleInertiaRequests, redirect_trailing_slash, security_headers};
 use crate::models::User;
 use crate::routes;
 
@@ -39,6 +40,32 @@ pub fn configure() -> ApplicationBuilder {
                     .icon(Icon::new("/ens/favicon.png").mime(ImageType::Png))
                     .apple_touch_icon(Icon::new("/ens/apple-touch-icon.png").sizes("180x180")),
             );
+
+            head.errors(Head::new().robots([Robots::NoIndex, Robots::Follow]));
+            for (status, title) in [
+                (403, "Akses ditolak"),
+                (404, "Halaman tidak ditemukan"),
+                (419, "Sesi berakhir"),
+                (429, "Terlalu banyak permintaan"),
+                (500, "Terjadi kesalahan"),
+                (503, "Sedang dalam perbaikan"),
+            ] {
+                head.error(status, Head::new().title(title));
+            }
+        })
+        .with_errors(|errors, _| {
+            // A form left open past the session lifetime fails CSRF; send the visitor back to it instead
+            // of a dead end. Only Inertia visits, so JSON clients and cross-site posts still get a 419...
+            errors.respond(|response, _error, request| {
+                if response.status() == 419 && request.header("X-Inertia").is_some() {
+                    return Redirect::back()
+                        .status(303)
+                        .with("status", "Sesi berakhir. Coba lagi.")
+                        .into_response();
+                }
+
+                response
+            });
         })
         .with_middleware(|middleware, config| {
             let proxies = &config.section::<Analytics>().trusted_proxies;
@@ -48,10 +75,10 @@ pub fn configure() -> ApplicationBuilder {
                 tracing::warn!(%error, "TRUSTED_PROXIES is invalid; trusting no proxies");
             }
 
+            middleware.append(security_headers);
             middleware.web(|web| {
                 web.append(redirect_trailing_slash)
-                    .append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                    .append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }

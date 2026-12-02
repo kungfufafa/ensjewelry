@@ -15,8 +15,14 @@ pub fn morning() -> Timestamp {
     "2026-12-01T03:00:00Z".parse().expect("valid timestamp")
 }
 
-/// A tracker beacon as `navigator.sendBeacon` sends it: a JSON string with a text/plain content type.
+/// A tracker beacon from a page of the site itself, which browsers always send with an `Origin`.
 pub fn hit(app: &Application, body: Value) -> TestRequest {
+    beacon(app, body).header("origin", laravel::config().app.url.clone())
+}
+
+/// A beacon as `navigator.sendBeacon` sends it (a JSON string with a text/plain content type),
+/// with no `Origin` unless the test adds one.
+pub fn beacon(app: &Application, body: Value) -> TestRequest {
     app.post("/api/collect")
         .header("content-type", "text/plain;charset=UTF-8")
         .header("user-agent", IPHONE)

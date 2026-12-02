@@ -40,6 +40,9 @@ export default function NoAccess({ email, canViewAnalytics }: Props) {
                                 Kembali ke ringkasan
                             </Link>
                         )}
+                        <Link href="/account" className={secondaryButton}>
+                            Ubah nama atau kata sandi
+                        </Link>
                         <Form action="/logout" method="post" className="flex flex-col">
                             {({ processing }) => (
                                 <button
