@@ -90,8 +90,9 @@ function InteractionsTable({ rows }: { rows: InteractionRow[] }) {
             rows={rows}
             rowKey={(row) => `${row.name}|${row.label}`}
             caption="Interaksi"
-            onRowClick={(row) => (row.goal ? apply({ goal: row.goal }) : undefined)}
-            rowActionLabel={(row) => (row.goal ? `Filter sesi dengan konversi ${goalLabel(row.goal)}` : row.label)}
+            onRowClick={(row) => apply({ goal: row.goal })}
+            isRowClickable={(row) => Boolean(row.goal)}
+            rowActionLabel={(row) => `Filter sesi dengan konversi ${goalLabel(row.goal)}`}
             defaultSort={{ key: 'clicks', dir: 'desc' }}
             empty="Belum ada klik tercatat pada periode ini"
             columns={[

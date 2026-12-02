@@ -1,12 +1,37 @@
 .nav__logo img {
-    height: 36px;
-    width: 36px;
-    border-radius: 50%;
+    height: 40px;
+    width: auto;
 }
 
 /* Brand orange is only 2.9:1 on white, so focus rings use the ink colour... */
 :focus-visible {
     outline-color: var(--ink);
+}
+
+/* A slim, warm scrollbar instead of the grey system one; kept visible so long pages still show where you are. */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(35 26 20 / 0.28) transparent;
+}
+
+/* Safari ignores scrollbar-color, so it gets the WebKit equivalent */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgb(35 26 20 / 0.28) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(35 26 20 / 0.45);
 }
 
 /* The page flows like a shop front: sections take their content's height instead of one screen each... */
@@ -735,9 +760,10 @@ html {
     scroll-padding-top: var(--nav);
 }
 
-/* Hero words sit on the photo's lower left, over the dark end of the gradient */
-.ens-hero > .wrap > .ens-hero__text {
-    align-self: end;
+/* Hero words sit on the photo's lower left, over the dark end of the gradient.
+   The design system makes section wraps a flex column, so the main axis is vertical. */
+main > .hero.ens-hero > .wrap {
+    justify-content: flex-end;
 }
 
 /* Text-style secondary buttons start on the column line like the copy above them */

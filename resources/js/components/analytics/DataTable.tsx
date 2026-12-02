@@ -26,6 +26,7 @@ export default function DataTable<T>({
     rowKey,
     caption,
     onRowClick,
+    isRowClickable,
     rowActionLabel,
     serverSort,
     defaultSort,
@@ -37,6 +38,8 @@ export default function DataTable<T>({
     rowKey: (row: T, index: number) => string;
     caption: string;
     onRowClick?: (row: T) => void;
+    /** Rows that do nothing on click get no focus stop or pointer affordance. Defaults to every row. */
+    isRowClickable?: (row: T) => boolean;
     rowActionLabel?: (row: T) => string;
     serverSort?: ServerSort;
     defaultSort?: { key: string; dir: 'asc' | 'desc' };
@@ -135,39 +138,42 @@ export default function DataTable<T>({
                     </tr>
                 </thead>
                 <tbody>
-                    {sorted.map((row, index) => (
-                        <tr
-                            key={rowKey(row, index)}
-                            onClick={onRowClick ? () => onRowClick(row) : undefined}
-                            onKeyDown={
-                                onRowClick
-                                    ? (event) => {
-                                          if (
-                                              event.target === event.currentTarget &&
-                                              (event.key === 'Enter' || event.key === ' ')
-                                          ) {
-                                              event.preventDefault();
-                                              onRowClick(row);
+                    {sorted.map((row, index) => {
+                        const rowClick = onRowClick && (isRowClickable?.(row) ?? true) ? onRowClick : undefined;
+                        return (
+                            <tr
+                                key={rowKey(row, index)}
+                                onClick={rowClick ? () => rowClick(row) : undefined}
+                                onKeyDown={
+                                    rowClick
+                                        ? (event) => {
+                                              if (
+                                                  event.target === event.currentTarget &&
+                                                  (event.key === 'Enter' || event.key === ' ')
+                                              ) {
+                                                  event.preventDefault();
+                                                  rowClick(row);
+                                              }
                                           }
-                                      }
-                                    : undefined
-                            }
-                            tabIndex={onRowClick ? 0 : undefined}
-                            title={onRowClick && rowActionLabel ? rowActionLabel(row) : undefined}
-                            className={`group ${onRowClick ? 'cursor-pointer hover:bg-neutral-50 focus-visible:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink' : ''}`}
-                        >
-                            {columns.map((column) => (
-                                <td
-                                    key={column.key}
-                                    className={`border-b border-neutral-100 px-3 py-2 whitespace-nowrap group-last:border-b-0 ${
-                                        column.align === 'right' ? 'text-right tabular-nums' : ''
-                                    } ${column.className ?? ''}`}
-                                >
-                                    {column.render(row)}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
+                                        : undefined
+                                }
+                                tabIndex={rowClick ? 0 : undefined}
+                                title={rowClick && rowActionLabel ? rowActionLabel(row) : undefined}
+                                className={`group ${rowClick ? 'cursor-pointer hover:bg-neutral-50 focus-visible:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink' : ''}`}
+                            >
+                                {columns.map((column) => (
+                                    <td
+                                        key={column.key}
+                                        className={`border-b border-neutral-100 px-3 py-2 whitespace-nowrap group-last:border-b-0 ${
+                                            column.align === 'right' ? 'text-right tabular-nums' : ''
+                                        } ${column.className ?? ''}`}
+                                    >
+                                        {column.render(row)}
+                                    </td>
+                                ))}
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         </div>

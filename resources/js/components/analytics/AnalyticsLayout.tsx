@@ -51,13 +51,7 @@ function Brand() {
             href="/analytics"
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ink"
         >
-            <img
-                src="/ens/logo-mark.png"
-                alt=""
-                width={32}
-                height={32}
-                className="size-8 rounded-full ring-1 ring-black/5"
-            />
+            <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9 w-auto" />
             <span className="flex flex-col leading-tight">
                 <span className="text-sm font-semibold text-ink">En&apos;s Collections</span>
                 <span className="text-xs text-neutral-500">Analitik</span>
@@ -281,7 +275,8 @@ export default function AnalyticsLayout({ children }: { children: ReactNode }) {
                     />
                     <div
                         ref={drawerPanel}
-                        className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 bg-white px-3 py-4 shadow-xl">
+                        className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 bg-white px-3 py-4 shadow-xl"
+                    >
                         <div className="flex items-center justify-between px-2">
                             <Brand />
                             <button

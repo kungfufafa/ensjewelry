@@ -129,7 +129,7 @@ export default function Realtime({ realtime }: RealtimeProps) {
                         columns={[
                             {
                                 key: 'currentPath',
-                                label: 'Halaman',
+                                label: 'Halaman saat ini',
                                 render: (row) => (
                                     <span className="block max-w-[14rem] truncate">{row.currentPath}</span>
                                 ),
@@ -162,7 +162,7 @@ export default function Realtime({ realtime }: RealtimeProps) {
                             },
                             {
                                 key: 'pageviews',
-                                label: 'Halaman',
+                                label: 'Tampilan',
                                 align: 'right',
                                 render: (row) => formatNumber(row.pageviews),
                             },

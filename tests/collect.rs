@@ -270,9 +270,7 @@ async fn merging_into_an_existing_visitor_adds_counters_and_renumbers_sessions(
 }
 
 #[laravel::test]
-async fn a_consented_visitor_never_absorbs_someone_else_on_the_same_ip_and_ua(
-    app: Application,
-) -> laravel::Result<()> {
+async fn a_consented_visitor_never_absorbs_someone_else_on_the_same_ip_and_ua(app: Application) -> laravel::Result<()> {
     app.travel_to(morning());
     let first = hit(&app, pageview("granted", "abcd1234efgh5678")).await;
     let id = first.cookie("ens_vid").expect("cookie");
@@ -291,10 +289,13 @@ async fn a_consented_visitor_never_absorbs_someone_else_on_the_same_ip_and_ua(
         .cookie("ens_vid", &id)
         .await
         .assert_no_content();
-    hit(&app, json!({ "t": "engagement", "c": "granted", "pv": "cdef3456ghij7890", "e": 15000 }))
-        .cookie("ens_vid", &id)
-        .await
-        .assert_no_content();
+    hit(
+        &app,
+        json!({ "t": "engagement", "c": "granted", "pv": "cdef3456ghij7890", "e": 15000 }),
+    )
+    .cookie("ens_vid", &id)
+    .await
+    .assert_no_content();
     hit(&app, json!({ "t": "consent", "c": "granted" }))
         .cookie("ens_vid", &id)
         .await
@@ -319,6 +320,79 @@ async fn a_consented_visitor_never_absorbs_someone_else_on_the_same_ip_and_ua(
             .pageviews_count,
         2
     );
+    Ok(())
+}
+
+fn consent_hit(consent: &str, pageview_id: &str) -> serde_json::Value {
+    let mut body = pageview(consent, pageview_id);
+    body["t"] = json!("consent");
+    body
+}
+
+fn whatsapp_click(consent: &str, pageview_id: &str) -> serde_json::Value {
+    json!({ "t": "click", "c": consent, "pv": pageview_id, "n": "whatsapp_click", "h": "https://wa.me/62812" })
+}
+
+#[laravel::test]
+async fn accepting_consent_with_page_context_does_not_count_the_page_twice(app: Application) -> laravel::Result<()> {
+    app.travel_to(morning());
+    hit(&app, pageview("pending", "abcd1234efgh5678"))
+        .await
+        .assert_no_content();
+
+    app.travel(1.minute());
+    let consent = hit(&app, consent_hit("granted", "abcd1234efgh5678")).await;
+    let id = consent.cookie("ens_vid").expect("consent issues the cookie");
+
+    let session = AnalyticsSession::query().sole().await?;
+    assert_eq!(session.visitor_id, id);
+    assert_eq!(session.pageviews, 1);
+    app.assert_database_count("analytics_events", 1).await;
+    Ok(())
+}
+
+#[laravel::test(app = app_without_cookieless_tracking)]
+async fn without_cookieless_mode_accepting_consent_opens_the_session(app: Application) -> laravel::Result<()> {
+    app.travel_to(morning());
+    hit(&app, pageview("pending", "abcd1234efgh5678"))
+        .await
+        .assert_no_content();
+    app.assert_database_empty("analytics_sessions").await;
+
+    let consent = hit(&app, consent_hit("granted", "abcd1234efgh5678")).await;
+    let id = consent.cookie("ens_vid").expect("consent issues the cookie");
+    hit(&app, whatsapp_click("granted", "abcd1234efgh5678"))
+        .cookie("ens_vid", &id)
+        .await
+        .assert_no_content();
+
+    let session = AnalyticsSession::query().sole().await?;
+    assert_eq!(session.visitor_id, id);
+    assert_eq!((session.pageviews, session.conversions), (1, 1));
+    Ok(())
+}
+
+#[laravel::test]
+async fn revoking_consent_mid_visit_keeps_tracking_anonymously(app: Application) -> laravel::Result<()> {
+    app.travel_to(morning());
+    let first = hit(&app, pageview("granted", "abcd1234efgh5678")).await;
+    let id = first.cookie("ens_vid").expect("cookie");
+
+    app.travel(1.minute());
+    hit(&app, consent_hit("denied", "abcd1234efgh5678"))
+        .cookie("ens_vid", &id)
+        .await
+        .assert_no_content()
+        .assert_cookie_expired("ens_vid");
+    hit(&app, whatsapp_click("denied", "abcd1234efgh5678"))
+        .await
+        .assert_no_content();
+
+    let anonymous = AnalyticsSession::query()
+        .filter(AnalyticsSession::consent.eq("anonymous"))
+        .sole()
+        .await?;
+    assert_eq!((anonymous.pageviews, anonymous.conversions), (1, 1));
     Ok(())
 }
 

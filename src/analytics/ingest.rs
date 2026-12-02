@@ -90,7 +90,7 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
             CookieAction::Keep
         };
 
-        if hit.kind == "consent" || !config.cookieless {
+        if !config.cookieless || (hit.kind == "consent" && hit.url.is_none()) {
             return Ok(cookie);
         }
 
@@ -135,9 +135,7 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
             None => false,
         };
 
-        if hit.kind != "consent" {
-            record(hit, context, &visitor, &clock, &config).await?;
-        }
+        record(hit, context, &visitor, &clock, &config).await?;
 
         Ok(cookie_id.is_none() || !seen_today)
     })
@@ -247,8 +245,26 @@ async fn record(
         "pageview" => pageview(hit, context, visitor, clock, config).await,
         "engagement" => engagement(hit, visitor, clock, config).await,
         "click" | "section" => interaction(hit, visitor, clock, config).await,
+        "consent" => consent(hit, context, visitor, clock, config).await,
         _ => Ok(()),
     }
+}
+
+/// A consent change can switch the visitor's identity mid-visit (a new cookie id, or back to the
+/// anonymous hash). When that identity has no active session, the consent hit's page context
+/// opens one, or every later click and engagement of the visit would be dropped.
+async fn consent(
+    hit: &Hit,
+    context: &HitContext,
+    visitor: &Visitor,
+    clock: &Clock,
+    config: &Analytics,
+) -> laravel::Result<()> {
+    if hit.url.is_none() || active_session(&visitor.id, clock.now, config).await?.is_some() {
+        return Ok(());
+    }
+
+    pageview(hit, context, visitor, clock, config).await
 }
 
 async fn pageview(

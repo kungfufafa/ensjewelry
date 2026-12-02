@@ -114,7 +114,7 @@ export default function KpiCard({
                     <span
                         id={tipId}
                         role="tooltip"
-                        className="pointer-events-none invisible absolute top-6 right-0 z-30 w-60 rounded-lg bg-ink px-3 py-2 text-xs leading-relaxed font-normal text-white opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+                        className="pointer-events-none invisible absolute top-6 right-0 z-30 w-60 rounded-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:mt-6 max-sm:w-auto bg-ink px-3 py-2 text-xs leading-relaxed font-normal text-white opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
                     >
                         {definition}
                     </span>

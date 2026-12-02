@@ -218,7 +218,10 @@ impl ReportFilters {
             Some((from, to)) => (Some(from), Some(to)),
             None => (None, None),
         };
-        let granularity_mode = query.granularity.as_deref().unwrap_or("auto");
+        let chosen = query.granularity.as_deref().unwrap_or("auto");
+        let granularity = granularity(chosen, from, to);
+        // A choice the range can't honour (hourly over a long period) falls back to automatic.
+        let granularity_mode = if chosen == granularity { chosen } else { "auto" };
         let q = query
             .q
             .as_deref()
@@ -233,7 +236,7 @@ impl ReportFilters {
             compare: compare.to_owned(),
             compare_from,
             compare_to,
-            granularity: granularity(granularity_mode, from, to).to_owned(),
+            granularity: granularity.to_owned(),
             granularity_mode: granularity_mode.to_owned(),
             segment: Segment::from_query(query),
             q,
@@ -438,6 +441,28 @@ mod tests {
 
         let filters = resolve(period("ytd"), "2026-01-01");
         assert_eq!((filters.from, filters.to), (date("2026-01-01"), date("2026-01-01")));
+    }
+
+    #[test]
+    fn an_unusable_granularity_is_echoed_as_auto() {
+        let query = |period: &str, granularity: &str| FilterQuery {
+            period: Some(period.to_owned()),
+            granularity: Some(granularity.to_owned()),
+            ..FilterQuery::default()
+        };
+
+        let long = resolve(query("90d", "hour"), "2026-12-02");
+        assert_eq!(
+            (long.granularity.as_str(), long.granularity_mode.as_str()),
+            ("day", "auto")
+        );
+        let short = resolve(query("7d", "hour"), "2026-12-02");
+        assert_eq!(
+            (short.granularity.as_str(), short.granularity_mode.as_str()),
+            ("hour", "hour")
+        );
+        let unknown = resolve(query("7d", "yearly"), "2026-12-02");
+        assert_eq!(unknown.granularity_mode, "auto");
     }
 
     #[test]

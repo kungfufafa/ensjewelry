@@ -180,7 +180,7 @@ async fn backfilling_past_the_retention_window_keeps_the_old_rollups(app: Applic
     app.command("analytics:rollup --from=2025-01-01 --to=2025-01-31")
         .await
         .assert_successful()
-        .assert_output_contains("masa simpan");
+        .assert_error_output_contains("masa simpan");
     rollup::rollup(civil::date(2025, 1, 1), civil::date(2025, 1, 31)).await?;
 
     let sessions: Vec<i64> = db::table("analytics_daily_stats")

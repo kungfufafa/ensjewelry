@@ -9,13 +9,7 @@ export default function NoAccess({ email, canViewAnalytics }: Props) {
     return (
         <main className="relative flex min-h-dvh flex-col items-center justify-center bg-neutral-50 px-4 py-10 font-sans">
             <div className="w-full max-w-[420px] text-center">
-                <img
-                    src="/ens/logo-mark.png"
-                    alt=""
-                    width={56}
-                    height={56}
-                    className="mx-auto size-14 rounded-full shadow-sm ring-1 ring-black/5"
-                />
+                <img src="/ens/logo-ring.png" alt="" width={50} height={64} className="mx-auto h-16 w-auto" />
                 <p className="mt-4 text-sm font-medium text-neutral-500">En&apos;s Collections</p>
                 <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Tidak punya akses</h1>
                 <p className="mt-3 text-sm text-neutral-600">

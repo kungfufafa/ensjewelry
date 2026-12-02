@@ -291,8 +291,12 @@ export default function FilterBar({
                     value={customOpen ? 'custom' : filters.period}
                     onChange={(event) => {
                         const period = event.target.value as Period;
-                        if (period === 'custom') setCustomOpen(true);
-                        else apply({ period });
+                        if (period === 'custom') {
+                            setCustomOpen(true);
+                            return;
+                        }
+                        setCustomOpen(false);
+                        if (period !== filters.period) apply({ period });
                     }}
                 >
                     {PERIODS.map((period) => (

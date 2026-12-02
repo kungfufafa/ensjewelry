@@ -7,10 +7,14 @@ const HEARTBEAT_TICKS = 15;
 const INPUT_WINDOW_MS = 30_000;
 const MAX_ENGAGED_MS = 6 * 3600_000;
 const PRIVATE_PATHS = /^\/(analytics|login)(\/|$)/;
+// Matches the server's default ANALYTICS_SESSION_TIMEOUT: past it, only a pageview can open a session.
+const SESSION_TIMEOUT_MS = 30 * 60_000;
 
 let started = false;
 let pv = '';
 let pvUrl = '';
+let pvReferrer = '';
+let lastSent = 0;
 let engaged = 0;
 let sentEngaged = 0;
 let depth = 0;
@@ -36,7 +40,10 @@ export function startAnalytics(): void {
         }
         addEventListener('scroll', onScroll, { passive: true });
         addEventListener('pagehide', leave);
-        document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? leave() : tick()));
+        addEventListener('pageshow', (event) => event.persisted && resume());
+        document.addEventListener('visibilitychange', () =>
+            document.visibilityState === 'hidden' ? leave() : resume(),
+        );
         document.addEventListener('click', onClick, true);
         document.addEventListener('inertia:navigate', () => setTimeout(safe(onNavigate)));
         setInterval(safe(heartbeat), 1000);
@@ -47,12 +54,19 @@ export function startAnalytics(): void {
     }
 }
 
-/** Reports a consent change; a grant is awaited so later hits carry the visitor cookie it sets. */
+/**
+ * Reports a consent change; it is awaited so later hits carry the visitor cookie a grant sets.
+ * It carries the current page so the server can open a session for the new identity when it has none.
+ */
 export function notifyConsent(): void {
     try {
         if (typeof window === 'undefined' || ignored()) return;
-        send({ t: 'consent' }, true);
-        startAnalytics();
+        if (!started) {
+            send({ t: 'consent' }, true);
+            startAnalytics();
+            return;
+        }
+        send({ t: 'consent', ...pageFields(pvReferrer) }, true);
     } catch {
         // Analytics must never break the page.
     }
@@ -80,23 +94,35 @@ function pageview(referrer: string): void {
     flush(false);
     pv = randomId();
     pvUrl = location.href.split('#')[0];
+    pvReferrer = referrer;
     engaged = sentEngaged = depth = sentDepth = 0;
     lastTick = Date.now();
     seen = new Set();
-    send(
-        {
-            t: 'pageview',
-            u: location.href.slice(0, 2048),
-            r: referrer.slice(0, 1024),
-            ti: document.title.slice(0, 200),
-            sw: screen.width,
-            lg: navigator.language,
-            tz: Intl.DateTimeFormat().resolvedOptions().timeZone ?? '',
-        },
-        true,
-    );
+    send({ t: 'pageview', ...pageFields(referrer) }, true);
     measureScroll();
     gate = gate.then(observeSections, observeSections);
+}
+
+function pageFields(referrer: string): Hit {
+    return {
+        u: location.href.slice(0, 2048),
+        r: referrer.slice(0, 1024),
+        ti: document.title.slice(0, 200),
+        sw: screen.width,
+        lg: navigator.language,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone ?? '',
+    };
+}
+
+/** Back on the tab (or restored from bfcache): hidden time is not engagement, and a stale session is reopened. */
+function resume(): void {
+    lastTick = Date.now();
+    reviveSession();
+}
+
+/** The server drops clicks and engagement without an active session, so a long gap starts a new one first. */
+function reviveSession(): void {
+    if (pv && Date.now() - lastSent >= SESSION_TIMEOUT_MS) pageview(pvUrl);
 }
 
 function onNavigate(): void {
@@ -174,6 +200,7 @@ function onClick(event: MouseEvent): void {
         const url = anchor?.href ? new URL(anchor.href, location.href) : undefined;
         const name = clickName(el, url);
         if (!name) return;
+        reviveSession();
         send({
             t: 'click',
             n: name,
@@ -217,6 +244,7 @@ function clickLabel(el: Element): string {
 function send(fields: Hit, awaited = false, immediately = false): void {
     if (PRIVATE_PATHS.test(location.pathname)) return;
     const body = JSON.stringify({ c: consentState(), p: location.pathname.slice(0, 512), pv, ...fields });
+    lastSent = Date.now();
     if (immediately) return beacon(body);
     const run = () => (awaited ? post(body) : beacon(body));
     gate = gate.then(run, run);

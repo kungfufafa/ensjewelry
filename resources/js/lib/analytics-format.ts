@@ -216,10 +216,12 @@ const EVENT_LABELS: Record<string, string> = {
     whatsapp_click: 'Klik WhatsApp',
     map_click: 'Klik peta',
     instagram_click: 'Klik Instagram',
+    threads_click: 'Klik Threads',
     phone_click: 'Klik telepon',
     outbound_click: 'Klik tautan keluar',
     nav_click: 'Klik navigasi',
     cta_click: 'Klik tombol',
+    click: 'Klik lainnya',
 };
 
 export function eventLabel(name: string): string {

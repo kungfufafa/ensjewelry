@@ -199,7 +199,7 @@ function Header() {
                     Lewati ke isi
                 </a>
                 <a className="nav__logo" href="#top">
-                    <img src="/ens/logo-mark.png" alt="" width={36} height={36} />
+                    <img src="/ens/logo-ring.png" alt="" width={31} height={40} />
                     En's Collections
                 </a>
                 <nav className="nav__links" aria-label="Utama">

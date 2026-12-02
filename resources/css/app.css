@@ -4,6 +4,10 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 @source '../js';
+/* Dashboard and sign-in pages get every utility from analytics.css; keep them out of the public critical CSS. */
+@source not '../js/components/analytics';
+@source not '../js/pages/analytics';
+@source not '../js/pages/auth';
 
 @source not '../../src';
 @source not '../../storage';

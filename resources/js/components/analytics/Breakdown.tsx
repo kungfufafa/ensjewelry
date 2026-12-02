@@ -139,11 +139,9 @@ export function SegmentedBar({
                     <div
                         key={part.key}
                         title={`${part.label}: ${formatNumber(part.value)} (${formatPercent(part.share)})`}
-                        className="flex h-full min-w-1 items-center overflow-hidden rounded px-2 text-xs font-semibold text-white"
+                        className="h-full min-w-1 rounded"
                         style={{ width: `${part.share * 100}%`, background: part.color }}
-                    >
-                        {part.share >= 0.12 && <span className="whitespace-nowrap">{formatPercent(part.share)}</span>}
-                    </div>
+                    />
                 ))}
             </div>
             <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-neutral-600">
@@ -156,7 +154,7 @@ export function SegmentedBar({
                         />
                         <span>{part.label}</span>
                         <span className="font-medium text-ink tabular-nums">{formatNumber(part.value)}</span>
-                        {part.share < 0.12 && <span className="tabular-nums">({formatPercent(part.share)})</span>}
+                        <span className="tabular-nums">({formatPercent(part.share)})</span>
                     </li>
                 ))}
             </ul>

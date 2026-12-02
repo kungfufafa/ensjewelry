@@ -18,13 +18,7 @@ export default function Login({ status }: { status?: string | null }) {
 
             <div className="relative w-full max-w-[400px]">
                 <div className="mb-8 flex flex-col items-center text-center">
-                    <img
-                        src="/ens/logo-mark.png"
-                        alt=""
-                        width={56}
-                        height={56}
-                        className="size-14 rounded-full shadow-sm ring-1 ring-black/5"
-                    />
+                    <img src="/ens/logo-ring.png" alt="" width={50} height={64} className="h-16 w-auto" />
                     <p className="mt-4 text-sm font-medium text-neutral-500">En&apos;s Collections</p>
                     <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Masuk ke dasbor analitik</h1>
                     <p className="mt-2 text-sm text-neutral-500">Khusus tim En&apos;s Collections.</p>
