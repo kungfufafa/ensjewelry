@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
 import { stagger, useReveal } from '../lib/reveal';
-import { instagram, threads, whatsapp } from '../lib/site';
+import { instagram, newTab, threads, whatsapp } from '../lib/site';
 
 type Row = [string, string];
 
@@ -292,6 +292,7 @@ function Categories() {
                 <div className="ens-categories">
                     {categories.map((category, index) => (
                         <a
+                            {...newTab}
                             className="tile tile--portrait"
                             data-rv="tile"
                             style={stagger(index)}
@@ -349,6 +350,7 @@ function WeddingRings() {
                             {rings.map((ring, index) => (
                                 <li key={ring.name} data-rv="tile" style={stagger(index + 1)}>
                                     <a
+                                        {...newTab}
                                         className="ens-product"
                                         href={whatsapp(
                                             `Halo En's Collections, saya ingin tanya ${ring.name.toLowerCase()}.`,
@@ -380,6 +382,7 @@ function WeddingRings() {
                             nikah.
                         </p>
                         <a
+                            {...newTab}
                             className="btn btn--primary"
                             data-rv="up"
                             href={whatsapp("Halo En's Collections, saya ingin konsultasi cincin nikah.")}
@@ -466,6 +469,7 @@ function EnsGold() {
                             ))}
                         </ul>
                         <a
+                            {...newTab}
                             className="btn btn--primary"
                             data-rv="up"
                             style={stagger(goldPromises.length + 2)}
@@ -517,6 +521,7 @@ function Showrooms() {
                                 <address>{`${showroom.street}, ${showroom.area}`}</address>
                                 <div className="ens-visit__links">
                                     <a
+                                        {...newTab}
                                         className="link"
                                         href={`https://wa.me/${showroom.whatsapp}`}
                                         data-track="whatsapp_click"
@@ -525,10 +530,9 @@ function Showrooms() {
                                         Chat WhatsApp
                                     </a>
                                     <a
+                                        {...newTab}
                                         className="link"
                                         href={mapUrl(showroom.mapQuery)}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
                                         data-track="map_click"
                                         data-track-label={`Google Maps showroom ${showroom.name}`}
                                     >
@@ -560,7 +564,7 @@ function Feed() {
                 <div className="ens-head ens-head--centre" data-rv="up">
                     <h2 id="feed-h">Ikuti kami di Instagram</h2>
                     <p>
-                        <a className="link" href={instagram}>
+                        <a {...newTab} className="link" href={instagram}>
                             @enscollections
                         </a>
                     </p>
@@ -568,7 +572,7 @@ function Feed() {
                 <ul className="ens-feed">
                     {feed.map((item, index) => (
                         <li key={item.post} data-rv="tile" style={stagger(index)}>
-                            <a href={`https://www.instagram.com/p/${item.post}/`}>
+                            <a {...newTab} href={`https://www.instagram.com/p/${item.post}/`}>
                                 <img
                                     src={`/ens/feed/${item.post}.jpg`}
                                     alt={item.alt}
@@ -653,13 +657,19 @@ function Footer() {
                         <p className="t-label">Ikuti kami</p>
                         <ul>
                             <li>
-                                <a href={instagram}>Instagram</a>
+                                <a {...newTab} href={instagram}>
+                                    Instagram
+                                </a>
                             </li>
                             <li>
-                                <a href={threads}>Threads</a>
+                                <a {...newTab} href={threads}>
+                                    Threads
+                                </a>
                             </li>
                             <li>
-                                <a href={whatsapp()}>WhatsApp</a>
+                                <a {...newTab} href={whatsapp()}>
+                                    WhatsApp
+                                </a>
                             </li>
                         </ul>
                     </div>
@@ -672,8 +682,12 @@ function Footer() {
                 <div className="ens-footer__legal">
                     <span>© 2026 En's Collections</span>
                     <span className="ens-footer__social">
-                        <a href={instagram}>Instagram</a>
-                        <a href={threads}>Threads</a>
+                        <a {...newTab} href={instagram}>
+                            Instagram
+                        </a>
+                        <a {...newTab} href={threads}>
+                            Threads
+                        </a>
                     </span>
                 </div>
             </div>
@@ -685,6 +699,7 @@ function ActionBar() {
     return (
         <nav className="actionbar" aria-label="Aksi cepat">
             <a
+                {...newTab}
                 className="btn btn--primary"
                 href={whatsapp()}
                 data-track="whatsapp_click"
@@ -699,6 +714,7 @@ function ActionBar() {
 function WhatsAppButton({ placement }: { placement: string }) {
     return (
         <a
+            {...newTab}
             className="btn btn--primary"
             href={whatsapp()}
             data-track="whatsapp_click"

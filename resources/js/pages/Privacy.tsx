@@ -4,7 +4,7 @@ import '../../css/privacy.css';
 import ConsentBanner, { LegalLinks } from '../analytics/ConsentBanner';
 import { openConsentSettings } from '../analytics/consent';
 import { useAnalytics } from '../analytics/useAnalytics';
-import { instagram, threads, whatsapp } from '../lib/site';
+import { instagram, newTab, threads, whatsapp } from '../lib/site';
 
 const collected = [
     'Halaman yang dibuka, judul halaman, dan berapa lama halaman itu benar-benar dibaca.',
@@ -39,6 +39,7 @@ export default function Privacy() {
                     </a>
                     <div className="nav__actions">
                         <a
+                            {...newTab}
                             className="btn btn--primary"
                             href={whatsapp()}
                             data-track="whatsapp_click"
@@ -141,7 +142,10 @@ export default function Privacy() {
                         <h2 id="kontak-h">Pertanyaan</h2>
                         <p>
                             Untuk pertanyaan tentang privasi, hubungi kami lewat{' '}
-                            <a href={whatsapp("Halo En's Collections, saya ingin bertanya tentang kebijakan privasi.")}>
+                            <a
+                                {...newTab}
+                                href={whatsapp("Halo En's Collections, saya ingin bertanya tentang kebijakan privasi.")}
+                            >
                                 WhatsApp
                             </a>{' '}
                             atau datang langsung ke showroom kami di Cirebon dan Bandung.
@@ -156,8 +160,12 @@ export default function Privacy() {
                         <span>© 2026 En's Collections</span>
                         <LegalLinks />
                         <span className="ens-footer__social">
-                            <a href={instagram}>Instagram</a>
-                            <a href={threads}>Threads</a>
+                            <a {...newTab} href={instagram}>
+                                Instagram
+                            </a>
+                            <a {...newTab} href={threads}>
+                                Threads
+                            </a>
                         </span>
                     </div>
                 </div>

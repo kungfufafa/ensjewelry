@@ -1,4 +1,4 @@
-import { whatsapp } from '../lib/site';
+import { newTab, whatsapp } from '../lib/site';
 
 interface Props {
     error: {
@@ -55,7 +55,11 @@ export default function Error({ error }: Props) {
 
                 <p className="mt-8! mb-0 text-sm text-[#6f6863]">
                     Butuh bantuan?{' '}
-                    <a href={whatsapp()} className="font-medium text-[#231a14] underline underline-offset-4">
+                    <a
+                        {...newTab}
+                        href={whatsapp()}
+                        className="font-medium text-[#231a14] underline underline-offset-4"
+                    >
                         Chat lewat WhatsApp
                     </a>
                 </p>
