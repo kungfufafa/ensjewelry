@@ -1,0 +1,653 @@
+import '../../css/home.css';
+
+import { Fragment, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+type Row = [string, string];
+
+interface Category {
+    name: string;
+    photo: string;
+}
+
+interface Ring {
+    material: string;
+    name: string;
+    photo: string;
+}
+
+interface Service {
+    title: string;
+    text: string;
+    icon: ReactNode;
+}
+
+interface Showroom {
+    name: string;
+    city: string;
+    street: string;
+    area: string;
+    mapQuery: string;
+    closes: string;
+    whatsapp: string;
+}
+
+interface FeedPhoto {
+    photo: string;
+    alt: string;
+}
+
+const whatsappNumber = '6285218396422';
+const instagram = 'https://www.instagram.com/enscollections/';
+
+/** Unsplash placeholders until En's Collections sends its own photographs (put those in public/ens/photos). */
+const photos = {
+    hero: '1465495976277-4387d4b0b4c6',
+    proposal: '1529519195486-16945f0fb37f',
+    weddingBands: '1622398925373-3f91b1e275f5',
+    diamonds: '1762505464446-c0760d740aee',
+    gold: '1616837874254-8d5aaa63e273',
+    weddingCouple: '1529634806980-85c3dd6d34ac',
+    silverRings: '1562249004-1f7289c19c49',
+    palladiumRings: '1550368566-f9cc32d7392d',
+    goldRings: '1606800052052-a08af7148866',
+    solitaire: '1598560917807-1bae44bd2be8',
+    goldChain: '1602173574767-37ac01994b2a',
+};
+
+const navLinks = [
+    { href: '#koleksi', label: 'Koleksi' },
+    { href: '#cincin-nikah', label: 'Cincin nikah' },
+    { href: '#ens-gold', label: "En's Gold" },
+    { href: '#showroom', label: 'Showroom' },
+];
+
+const categories: Category[] = [
+    { name: 'Cincin lamaran', photo: photos.proposal },
+    { name: 'Cincin nikah', photo: photos.weddingBands },
+    { name: 'Perhiasan berlian', photo: photos.diamonds },
+    { name: "Emas En's Gold", photo: photos.gold },
+];
+
+const rings: Ring[] = [
+    { material: 'Silver berlian', name: 'Cincin nikah silver berlian', photo: photos.silverRings },
+    { material: 'Palladium', name: 'Cincin nikah palladium', photo: photos.palladiumRings },
+    { material: 'Emas berlian', name: 'Cincin nikah emas berlian', photo: photos.goldRings },
+];
+
+const goldPromises = ['Tanpa ongkos pembuatan', 'Tidak ada potongan di awal', 'Jual kembali dengan harga pasar'];
+
+const showrooms: Showroom[] = [
+    {
+        name: 'Karanggetas',
+        city: 'Cirebon',
+        street: 'Jl. Karanggetas No. 216',
+        area: 'Pekalipan, Cirebon',
+        mapQuery: 'Jalan Karanggetas Pekalipan Cirebon',
+        closes: '17.00',
+        whatsapp: '6285724534336',
+    },
+    {
+        name: 'CSB Mall',
+        city: 'Cirebon',
+        street: 'Cirebon Super Block, lantai LG',
+        area: 'Kesambi, Cirebon',
+        mapQuery: 'Cirebon Super Block Mall Kesambi Cirebon',
+        closes: '22.00',
+        whatsapp: '628112436363',
+    },
+    {
+        name: 'Paris Van Java',
+        city: 'Bandung',
+        street: 'Paris Van Java, RLB II',
+        area: 'Sukajadi, Bandung',
+        mapQuery: 'Paris Van Java Sukajadi Bandung',
+        closes: '22.00',
+        whatsapp: '6287809560536',
+    },
+];
+
+const headquarters = showrooms[0];
+
+const services: Service[] = [
+    {
+        title: 'Resize dan grafir nama',
+        text: 'Gratis untuk setiap cincin nikah.',
+        icon: (
+            <>
+                <circle cx="12" cy="14.5" r="6" />
+                <path d="M9.5 6.5 12 4l2.5 2.5L12 8.5Z" />
+            </>
+        ),
+    },
+    {
+        title: 'Box eksklusif',
+        text: 'Setiap cincin nikah datang dalam box eksklusif, gratis.',
+        icon: (
+            <>
+                <rect x="4" y="10" width="16" height="10" rx="1" />
+                <path d="M3 10h18M12 10v10M12 10C10 6 6.5 6 6.5 8s3.5 2 5.5 2c2 0 5.5 0 5.5-2s-3.5-2-5.5 2" />
+            </>
+        ),
+    },
+    {
+        title: 'Cuci berlian selamanya',
+        text: 'Bawa cincin nikah berlian ke showroom kapan saja untuk dicuci, gratis.',
+        icon: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />,
+    },
+    {
+        title: 'Tiga showroom',
+        text: 'Karanggetas dan CSB Mall di Cirebon, Paris Van Java di Bandung.',
+        icon: (
+            <>
+                <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11Z" />
+                <circle cx="12" cy="10" r="2.2" />
+            </>
+        ),
+    },
+];
+
+const feed: FeedPhoto[] = [
+    { photo: '1515934751635-c81c6bc9a2d8', alt: 'Sepasang cincin nikah di atas buket mawar' },
+    { photo: '1617038220319-276d3cfab638', alt: 'Anting emas di atas batu putih' },
+    { photo: '1633934542430-0905ccb5f050', alt: 'Tangan dengan cincin dan kalung emas' },
+    { photo: '1545232979-8bf68ee9b1af', alt: 'Cincin lamaran berlian di tangan pengantin' },
+];
+
+export default function Home() {
+    const mounted = useMounted();
+
+    useEffect(() => {
+        if (mounted) void loadDesignSystem();
+    }, [mounted]);
+
+    return (
+        <>
+            <Header />
+
+            <main id="top">
+                <Hero />
+                <Categories />
+                <WeddingRings />
+                <Story />
+                <EnsGold />
+                <Showrooms />
+                <Feed />
+                <Services />
+            </main>
+
+            <Footer />
+
+            {/* system.js only wires the phone action bar as a direct child of <body>... */}
+            {mounted && createPortal(<ActionBar />, document.body)}
+        </>
+    );
+}
+
+function Header() {
+    return (
+        <header className="nav nav--split">
+            <div className="wrap nav__bar">
+                <a className="skip-link" href="#top">
+                    Lewati ke isi
+                </a>
+                <a className="nav__logo" href="#top">
+                    <img src="/ens/logo-mark.png" alt="" width={36} height={36} />
+                    En's Collections
+                </a>
+                <nav className="nav__links" aria-label="Utama">
+                    {navLinks.map((link) => (
+                        <div className="nav__item" key={link.href}>
+                            <a className="nav__link" href={link.href}>
+                                {link.label}
+                            </a>
+                        </div>
+                    ))}
+                </nav>
+                <div className="nav__actions">
+                    <WhatsAppButton />
+                </div>
+                <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                        <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+    );
+}
+
+function Hero() {
+    return (
+        <section className="hero ens-hero" data-enter="" aria-labelledby="hero-h">
+            <img
+                className="ens-hero__photo"
+                data-enter-media=""
+                src={photo(photos.hero, 2000, 1250)}
+                alt="Sepasang tangan dengan cincin nikah di atas buket bunga"
+                width={2000}
+                height={1250}
+                fetchPriority="high"
+            />
+            <div className="wrap">
+                <div className="ens-hero__text">
+                    <h1 id="hero-h">Toko emas dan berlian di Cirebon dan Bandung</h1>
+                    <p className="hero__lead">
+                        Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga showroom En's
+                        Collections.
+                    </p>
+                    <div className="btn-row">
+                        <WhatsAppButton />
+                        <a className="btn btn--secondary" href="#koleksi">
+                            Lihat koleksi
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function Categories() {
+    return (
+        <section className="section ens-section" id="koleksi" aria-labelledby="koleksi-h">
+            <div className="wrap">
+                <div className="ens-head">
+                    <h2 id="koleksi-h">Jelajahi koleksi</h2>
+                </div>
+                <div className="ens-categories">
+                    {categories.map((category) => (
+                        <a
+                            className="tile tile--portrait"
+                            href={whatsapp(
+                                `Halo En's Collections, saya ingin melihat koleksi ${category.name.toLowerCase()}.`,
+                            )}
+                            key={category.name}
+                        >
+                            <div className="tile__media">
+                                <img
+                                    src={photo(category.photo, 800, 1000)}
+                                    alt=""
+                                    width={800}
+                                    height={1000}
+                                    loading="lazy"
+                                />
+                            </div>
+                            <div className="tile__head">
+                                <h3>{category.name}</h3>
+                            </div>
+                            <span className="ens-more">
+                                Tanya koleksi
+                                <Arrow />
+                            </span>
+                        </a>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function WeddingRings() {
+    return (
+        <section className="section ens-section" id="cincin-nikah" aria-labelledby="cincin-nikah-h">
+            <div className="wrap">
+                <div className="ens-head ens-head--centre">
+                    <h2 id="cincin-nikah-h">Cincin nikah</h2>
+                    <p>Silver, palladium, atau emas, dengan berlian di setiap pasangan cincin.</p>
+                </div>
+                <div className="ens-feature">
+                    <img
+                        className="ens-feature__photo"
+                        src={photo(photos.weddingCouple, 1000, 1250)}
+                        alt="Pasangan pengantin memperlihatkan cincin nikah mereka"
+                        width={1000}
+                        height={1250}
+                        loading="lazy"
+                    />
+                    <div className="ens-feature__side">
+                        <ul className="ens-products">
+                            {rings.map((ring) => (
+                                <li key={ring.name}>
+                                    <a
+                                        className="ens-product"
+                                        href={whatsapp(
+                                            `Halo En's Collections, saya ingin tanya ${ring.name.toLowerCase()}.`,
+                                        )}
+                                    >
+                                        <span className="ens-product__media">
+                                            <img
+                                                src={photo(ring.photo, 600, 750)}
+                                                alt=""
+                                                width={600}
+                                                height={750}
+                                                loading="lazy"
+                                            />
+                                        </span>
+                                        <span className="t-label ens-product__material">{ring.material}</span>
+                                        <span className="ens-product__name">{ring.name}</span>
+                                        <span className="ens-more">
+                                            Tanya lewat WhatsApp
+                                            <Arrow />
+                                        </span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="ens-feature__note">
+                            Resize, grafir nama, box eksklusif, dan cuci berlian selamanya, gratis untuk setiap cincin
+                            nikah.
+                        </p>
+                        <a
+                            className="btn btn--primary"
+                            href={whatsapp("Halo En's Collections, saya ingin konsultasi cincin nikah.")}
+                        >
+                            Konsultasi cincin nikah
+                            <Arrow />
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function Story() {
+    return (
+        <section
+            className="section ens-section ens-story"
+            id="cerita"
+            data-moment="word-highlight"
+            aria-label="Tentang kami"
+        >
+            <div className="wrap">
+                <div className="ens-story__grid">
+                    <div className="ens-story__text">
+                        <p className="t-label">Tentang kami</p>
+                        <p className="mo-wh__text">
+                            Lebih dari 25 tahun En's Collections membuat perhiasan emas dan berlian untuk lamaran,
+                            pernikahan, dan tabungan keluarga di Cirebon dan Bandung. Setiap cincin nikah berlian kami{' '}
+                            <strong>cuci gratis selamanya</strong>.
+                        </p>
+                        <a className="btn btn--secondary" href="#showroom">
+                            Kunjungi showroom
+                        </a>
+                    </div>
+                    <img
+                        className="ens-story__photo"
+                        src={photo(photos.solitaire, 900, 900)}
+                        alt="Cincin emas dengan berlian solitaire"
+                        width={900}
+                        height={900}
+                        loading="lazy"
+                    />
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function EnsGold() {
+    return (
+        <section className="section ens-section ens-gold" id="ens-gold" aria-labelledby="ens-gold-h">
+            <div className="wrap">
+                <div className="ens-gold__grid">
+                    <img
+                        className="ens-gold__photo"
+                        src={photo(photos.goldChain, 1000, 1000)}
+                        alt="Gelang rantai emas di atas majalah"
+                        width={1000}
+                        height={1000}
+                        loading="lazy"
+                    />
+                    <div className="ens-gold__text">
+                        <p className="t-label">En's Gold</p>
+                        <h2 id="ens-gold-h">Emas untuk tabungan keluarga</h2>
+                        <ul className="ens-gold__promises">
+                            {goldPromises.map((promise) => (
+                                <li key={promise}>{promise}</li>
+                            ))}
+                        </ul>
+                        <a
+                            className="btn btn--primary"
+                            href={whatsapp("Halo En's Collections, saya ingin tanya tentang En's Gold.")}
+                        >
+                            Tanya En's Gold
+                            <Arrow />
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function Showrooms() {
+    return (
+        <section className="section ens-section" id="showroom" aria-labelledby="showroom-h">
+            <div className="wrap">
+                <div className="ens-head">
+                    <h2 id="showroom-h">Kunjungi showroom kami</h2>
+                    <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga showroom.</p>
+                </div>
+                <div className="visit visit--cols" data-place="visit">
+                    <div className="visit__cols">
+                        {showrooms.map((showroom) => (
+                            <div className="visit__col stack-4" key={showroom.name}>
+                                <p className="t-label">{`${showroom.name}, ${showroom.city}`}</p>
+                                <address className="visit__address">
+                                    <a href={mapUrl(showroom.mapQuery)}>
+                                        {showroom.street}
+                                        <br />
+                                        {showroom.area}
+                                    </a>
+                                </address>
+                                <Hours rows={[['Tutup', showroom.closes]]} />
+                                <a className="link" href={`https://wa.me/${showroom.whatsapp}`}>
+                                    {`WhatsApp ${showroom.name}`}
+                                </a>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function Feed() {
+    return (
+        <section className="section ens-section" aria-labelledby="feed-h">
+            <div className="wrap">
+                <div className="ens-head ens-head--centre">
+                    <h2 id="feed-h">Ikuti kami di Instagram</h2>
+                    <p>
+                        <a className="link" href={instagram}>
+                            @enscollections
+                        </a>
+                    </p>
+                </div>
+                <ul className="ens-feed">
+                    {feed.map((item) => (
+                        <li key={item.photo}>
+                            <a href={instagram}>
+                                <img
+                                    src={photo(item.photo, 600, 600)}
+                                    alt={item.alt}
+                                    width={600}
+                                    height={600}
+                                    loading="lazy"
+                                />
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </section>
+    );
+}
+
+function Services() {
+    return (
+        <section className="section ens-section ens-services" aria-label="Layanan En's Collections">
+            <div className="wrap">
+                <ul className="ens-services__list">
+                    {services.map((service) => (
+                        <li key={service.title}>
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                {service.icon}
+                            </svg>
+                            <h3>{service.title}</h3>
+                            <p>{service.text}</p>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </section>
+    );
+}
+
+function Footer() {
+    return (
+        <footer className="ens-footer" id="contact" aria-labelledby="close-h">
+            <div className="wrap">
+                <div className="ens-footer__cta">
+                    <div>
+                        <h2 id="close-h">Konsultasi cincin dan perhiasan</h2>
+                        <p>Sebutkan showroom terdekat dan ukuran jari saat menulis pesan.</p>
+                    </div>
+                    <WhatsAppButton />
+                </div>
+
+                <div className="ens-footer__cols">
+                    <div>
+                        <p className="t-label">Koleksi</p>
+                        <ul>
+                            {navLinks.map((link) => (
+                                <li key={link.href}>
+                                    <a href={link.href}>{link.label}</a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                    <div>
+                        <p className="t-label">Showroom pusat</p>
+                        <address className="footer__address">
+                            {`${headquarters.street},`}
+                            <br />
+                            {headquarters.area}
+                        </address>
+                        <p className="ens-footer__muted">Dua showroom lain ada di CSB Mall dan Paris Van Java.</p>
+                    </div>
+                    <div>
+                        <p className="t-label">Jam tutup showroom</p>
+                        <Hours rows={showrooms.map((showroom): Row => [showroom.name, showroom.closes])} />
+                    </div>
+                    <div>
+                        <p className="t-label">Ikuti kami</p>
+                        <ul>
+                            <li>
+                                <a href={instagram}>Instagram</a>
+                            </li>
+                            <li>
+                                <a href={whatsapp()}>WhatsApp</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <p className="ens-footer__word" aria-hidden="true">
+                    En's Collections
+                </p>
+
+                <div className="ens-footer__legal">
+                    <span>© 2026 En's Collections</span>
+                    <a href={instagram}>Instagram En's Collections</a>
+                </div>
+            </div>
+        </footer>
+    );
+}
+
+function ActionBar() {
+    return (
+        <nav className="actionbar" aria-label="Aksi cepat">
+            <a className="btn btn--primary" href={whatsapp()}>
+                Chat lewat WhatsApp
+            </a>
+        </nav>
+    );
+}
+
+function WhatsAppButton() {
+    return (
+        <a className="btn btn--primary" href={whatsapp()}>
+            Chat lewat WhatsApp
+            <Arrow />
+        </a>
+    );
+}
+
+function Arrow() {
+    return (
+        <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+            <path className="m-arrow__stem" d="M1 6h8" />
+            <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+        </svg>
+    );
+}
+
+/** Closing times are not confirmed by the client yet, so they stay marked as assumed. */
+function Hours({ rows }: { rows: Row[] }) {
+    return (
+        <dl className="hours" data-assumed="">
+            {rows.map(([label, time]) => (
+                <Fragment key={label}>
+                    <dt>{label}</dt>
+                    <dd>{time}</dd>
+                </Fragment>
+            ))}
+        </dl>
+    );
+}
+
+function photo(id: string, width: number, height: number) {
+    return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&h=${height}&q=80`;
+}
+
+function whatsapp(message?: string) {
+    const chat = `https://wa.me/${whatsappNumber}`;
+
+    return message ? `${chat}?text=${encodeURIComponent(message)}` : chat;
+}
+
+function mapUrl(query: string) {
+    return `https://www.openstreetmap.org/search?query=${encodeURIComponent(query)}`;
+}
+
+function useMounted() {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => setMounted(true), []);
+
+    return mounted;
+}
+
+/**
+ * The design system's scripts query the rendered markup and resolve their own modules from their URL,
+ * so they load from public/ens after the page is in the DOM rather than through Vite.
+ */
+async function loadDesignSystem() {
+    for (const script of ['system.js', 'motion/motion.js', 'layout/layout.js']) {
+        await import(/* @vite-ignore */ new URL(`/ens/assets/${script}`, window.location.origin).href);
+    }
+}
