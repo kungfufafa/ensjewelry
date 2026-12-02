@@ -1,0 +1,51 @@
+use laravel::auth::Auth;
+use laravel::hash::Password;
+use laravel::inertia::{self, Inertia, Page, props};
+use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::{ValidRequest, invalid};
+
+use crate::http::handlers::analytics::overview;
+use crate::models::User;
+
+const LOGIN_LIMIT: Limit = Limit::per_minute(5);
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Credentials {
+    #[transform(lowercase)]
+    #[validate(required, email, label = "email")]
+    email: String,
+    #[validate(required, label = "kata sandi")]
+    password: Password,
+    #[serde(default)]
+    remember: bool,
+}
+
+#[laravel::auth::page(login)]
+pub async fn create() -> Page {
+    inertia::render("auth/Login", props! {})
+}
+
+pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> laravel::Result<Redirect> {
+    let key = format!("login:{}|{}", credentials.email, credentials.request().ip());
+
+    rate_limit::check(&key, LOGIN_LIMIT).await??;
+
+    let Some(user) = auth.validate(&credentials.email, &credentials.password).await? else {
+        rate_limit::hit(&key, LOGIN_LIMIT).await?;
+        invalid!(email => "Email atau kata sandi tidak cocok.");
+    };
+
+    rate_limit::clear(&key).await?;
+    auth.login(&user).remember(credentials.remember).await?;
+
+    Ok(Redirect::intended(overview::index, ()))
+}
+
+pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
+    auth.logout().await?;
+    inertia.clear_history();
+
+    Ok(Redirect::to("/login"))
+}

@@ -1,0 +1,16 @@
+/* Dashboard and sign-in shell (resources/views/analytics.html): full Tailwind with preflight, no public design system. */
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Figtree', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --color-brand: #ff6600;
+    --color-ink: #231a14;
+}

@@ -2,6 +2,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::head::{Head, Icon, ImageType, OgImage, OgType, TwitterCard};
 use laravel::{Application, inertia, model};
 
+use crate::config::analytics::Analytics;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
@@ -32,7 +33,14 @@ pub fn configure() -> ApplicationBuilder {
                     .icon(Icon::new("/ens/favicon.png").mime(ImageType::Png)),
             );
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            let proxies = &config.section::<Analytics>().trusted_proxies;
+            if !proxies.is_empty()
+                && let Err(error) = middleware.try_trust_proxies(proxies)
+            {
+                tracing::warn!(%error, "TRUSTED_PROXIES is invalid; trusting no proxies");
+            }
+
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);

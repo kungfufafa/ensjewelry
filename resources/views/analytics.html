@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex, nofollow">
+
+        <link rel="preload" href="/ens/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+        <style>
+            @font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/ens/fonts/figtree.woff2") format("woff2-variations"); }
+        </style>
+
+        {{ vite_react_refresh() }}
+        {{ vite("resources/css/analytics.css") }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body class="bg-white text-neutral-900 antialiased">
+        {{ inertia }}
+    </body>
+</html>

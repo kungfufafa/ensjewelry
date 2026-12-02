@@ -44,6 +44,7 @@ main > section.ens-section:not(.hero) {
 .ens-more {
     display: inline-flex;
     align-items: center;
+    white-space: nowrap;
     gap: var(--s-2);
     font-size: var(--t-small);
     font-weight: 500;
@@ -137,24 +138,25 @@ main > .hero.ens-hero {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: var(--gutter);
-    align-items: start;
+    align-items: stretch;
 }
 
+/* height: 0 + min-height: 100% lets the photo match the side column instead of setting the row height */
 .ens-feature__photo {
     grid-column: 1 / span 6;
     width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 5;
+    height: 0;
+    min-height: 100%;
     object-fit: cover;
     border-radius: var(--r-lg);
 }
 
 .ens-feature__side {
     grid-column: 7 / -1;
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     gap: var(--s-6);
-    justify-items: start;
-    align-content: start;
 }
 
 .ens-products {
@@ -207,36 +209,77 @@ main > .hero.ens-hero {
 }
 
 .ens-feature__note {
-    max-width: 48ch;
+    align-self: stretch;
+    max-width: none;
+    margin-top: auto;
+    padding-top: var(--s-6);
+    border-top: 1px solid var(--line);
     color: var(--muted);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1199px) {
     .ens-feature__photo,
     .ens-feature__side {
         grid-column: 1 / -1;
     }
 
     .ens-feature__photo {
+        height: auto;
+        min-height: 0;
         aspect-ratio: 4 / 3;
+    }
+
+    .ens-feature__note {
+        margin-top: 0;
     }
 }
 
+/* Phones: a hairline list with small thumbnails, so no card is cut off mid-scroll */
 @media (max-width: 639px) {
+    .ens-feature {
+        row-gap: var(--s-6);
+    }
+
+    .ens-feature__side {
+        align-items: stretch;
+    }
+
     .ens-products {
-        grid-auto-flow: column;
-        grid-auto-columns: 64%;
-        grid-template-columns: none;
-        width: auto;
-        margin-inline: calc(-1 * var(--gut));
-        padding-inline: var(--gut);
-        overflow-x: auto;
-        scroll-padding-inline: var(--gut);
-        scroll-snap-type: x mandatory;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        border-top: 1px solid var(--line);
     }
 
     .ens-products > li {
-        scroll-snap-align: start;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .ens-product {
+        grid-template-columns: 88px minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        column-gap: var(--s-5);
+        row-gap: var(--s-1);
+        align-items: start;
+        padding: var(--s-4) 0;
+    }
+
+    .ens-product__media {
+        grid-row: 1 / span 3;
+        border-radius: var(--r-sm);
+    }
+
+    .ens-product__material {
+        margin-top: 0;
+    }
+
+    .ens-product .ens-more {
+        align-self: end;
+        margin-top: var(--s-2);
+    }
+
+    .ens-feature__note {
+        border-top: 0;
+        padding-top: 0;
     }
 }
 
@@ -276,7 +319,7 @@ main > .hero.ens-hero {
     }
 
     .ens-story__photo {
-        max-width: 420px;
+        aspect-ratio: 16 / 10;
     }
 }
 
@@ -355,14 +398,85 @@ main > .hero.ens-hero {
     }
 }
 
-/* Showrooms: three columns from a tablet up */
-#showroom .visit__cols {
-    margin-top: 0;
+/* Showrooms: one photograph beside a hairline list, like the wedding-ring and En's Gold sections */
+.ens-visit {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
+    align-items: stretch;
 }
 
-@media (min-width: 640px) and (max-width: 1023px) {
-    #showroom .visit__cols {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+.ens-visit__photo {
+    grid-column: 1 / span 5;
+    width: 100%;
+    height: 0;
+    min-height: 100%;
+    object-fit: cover;
+    border-radius: var(--r-lg);
+}
+
+.ens-visit__list {
+    grid-column: 7 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+}
+
+.ens-visit__item {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-6) 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.ens-visit__item .t-label {
+    color: var(--muted);
+}
+
+.ens-visit__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+}
+
+.ens-visit__head h3 {
+    font-family: var(--font-display);
+    font-size: var(--t-h3);
+    font-weight: var(--display-weight);
+    line-height: 1.2;
+}
+
+.ens-visit__hours {
+    color: var(--muted);
+    font-size: var(--t-small);
+    font-variant-numeric: tabular-nums;
+}
+
+.ens-visit__item address {
+    color: var(--muted);
+    font-style: normal;
+}
+
+.ens-visit__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-6);
+    margin-top: var(--s-2);
+}
+
+@media (max-width: 1023px) {
+    .ens-visit__photo,
+    .ens-visit__list {
+        grid-column: 1 / -1;
+    }
+
+    .ens-visit__photo {
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 16 / 9;
     }
 }
 
@@ -451,7 +565,7 @@ main > section.ens-services:not(.hero) {
     font-size: var(--t-small);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
     .ens-services__list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         row-gap: var(--s-7);
@@ -497,11 +611,22 @@ main > section.ens-services:not(.hero) {
     font-size: var(--t-lead);
 }
 
+/* Content-sized columns spread edge to edge, so the first starts at the left margin and the last ends at the right */
 .ens-footer__cols {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, max-content);
+    justify-content: space-between;
     gap: var(--s-7) var(--gutter);
     padding: var(--s-8) 0;
+    line-height: 1.5;
+}
+
+.ens-footer__cols > div {
+    max-width: 30ch;
+}
+
+.ens-footer__cols .hours {
+    row-gap: var(--s-3);
 }
 
 .ens-footer__cols .t-label {
@@ -527,20 +652,38 @@ main > section.ens-services:not(.hero) {
     text-underline-offset: 4px;
 }
 
+.ens-footer .footer__address {
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: inherit;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+}
+
 .ens-footer__muted {
     margin-top: var(--s-3);
     color: var(--muted);
     font-size: var(--t-small);
 }
 
+/* With optical size pinned, the wordmark is about 5.5em wide at every size, so 18cqi spans the footer's content width edge to edge */
+.ens-footer > .wrap {
+    container-type: inline-size;
+}
+
 .ens-footer__word {
     overflow: hidden;
-    padding-bottom: var(--s-6);
+    padding: var(--s-2) 0 var(--s-7);
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: clamp(44px, 11.2vw, 164px);
+    font-size: 18cqi;
     font-weight: var(--display-weight);
-    line-height: 1.1;
+    font-variation-settings:
+        'opsz' 144,
+        var(--display-axes);
+    line-height: 1;
     letter-spacing: -0.03em;
     white-space: nowrap;
 }
@@ -563,6 +706,7 @@ main > section.ens-services:not(.hero) {
 @media (max-width: 1023px) {
     .ens-footer__cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-content: stretch;
     }
 }
 
@@ -570,8 +714,90 @@ main > section.ens-services:not(.hero) {
     .ens-footer__cols {
         grid-template-columns: minmax(0, 1fr);
     }
+}
 
-    .ens-footer__word {
-        font-size: 12.8vw;
+.ens-footer__social {
+    display: flex;
+    gap: var(--s-5);
+}
+
+/* --- Responsive QA fixes --- */
+
+/* Small desktops (1024-1279): the place type's 120px gutter leaves the split nav and grids too little room */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    html[data-type='place'] {
+        --gut: 56px;
+    }
+}
+
+/* Anchored sections land below the fixed header */
+html {
+    scroll-padding-top: var(--nav);
+}
+
+/* Hero words sit on the photo's lower left, over the dark end of the gradient */
+.ens-hero > .wrap > .ens-hero__text {
+    align-self: end;
+}
+
+/* Text-style secondary buttons start on the column line like the copy above them */
+html[data-buttons='arrow'] .btn--secondary {
+    padding-inline: 0;
+}
+
+/* Category tiles: the "Tanya koleksi" links share a baseline even when titles wrap differently */
+.ens-categories .tile {
+    display: flex;
+    flex-direction: column;
+}
+
+.ens-categories .tile .ens-more {
+    margin-top: auto;
+}
+
+/* Product cards in a row: two-line name slot so material, name and link line up across cards */
+@media (min-width: 640px) {
+    .ens-product__name {
+        min-height: calc(2 * 1.3em);
+    }
+}
+
+@media (max-width: 380px) {
+    .ens-services__list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Touch screens: footer links and text links get a comfortable hit area without changing the look */
+@media (pointer: coarse), (max-width: 1023px) {
+    .ens-footer__cols ul {
+        gap: 0;
+    }
+
+    .ens-footer__cols a,
+    .ens-footer__social a,
+    .ens-footer__legal a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+    }
+
+    #showroom .link {
+        min-height: 40px;
+    }
+}
+
+/* Phones: every section's primary call to action is full width, and the legal row stacks */
+@media (max-width: 639px) {
+    .ens-gold .btn--primary,
+    .ens-footer__cta .btn--primary {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ens-footer__legal {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--s-2);
     }
 }

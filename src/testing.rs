@@ -10,6 +10,11 @@ pub fn configure() -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
+            ("ANALYTICS_COOKIELESS", "true"),
+            ("ANALYTICS_GEOIP_DATABASE", ""),
+            ("ANALYTICS_RETENTION_DAYS", "395"),
+            ("ANALYTICS_SESSION_TIMEOUT", "30"),
+            ("ANALYTICS_TIMEZONE", "Asia/Jakarta"),
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),

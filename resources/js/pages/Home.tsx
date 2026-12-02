@@ -4,6 +4,10 @@ import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import ConsentBanner from '../analytics/ConsentBanner';
+import { useAnalytics } from '../analytics/useAnalytics';
+import { instagram, threads, whatsapp } from '../lib/site';
+
 type Row = [string, string];
 
 interface Category {
@@ -31,15 +35,13 @@ interface Showroom {
     mapQuery: string;
     closes: string;
     whatsapp: string;
+    tag?: string;
 }
 
 interface FeedPhoto {
     photo: string;
     alt: string;
 }
-
-const whatsappNumber = '6285218396422';
-const instagram = 'https://www.instagram.com/enscollections/';
 
 /** Unsplash placeholders until En's Collections sends its own photographs (put those in public/ens/photos). */
 const photos = {
@@ -54,6 +56,7 @@ const photos = {
     goldRings: '1606800052052-a08af7148866',
     solitaire: '1598560917807-1bae44bd2be8',
     goldChain: '1602173574767-37ac01994b2a',
+    showroom: '1622704776938-bed6cd156e04',
 };
 
 const navLinks = [
@@ -84,16 +87,17 @@ const showrooms: Showroom[] = [
         city: 'Cirebon',
         street: 'Jl. Karanggetas No. 216',
         area: 'Pekalipan, Cirebon',
-        mapQuery: 'Jalan Karanggetas Pekalipan Cirebon',
+        mapQuery: "En's Collections, Jl. Karanggetas No. 216, Pekalipan, Cirebon",
         closes: '17.00',
         whatsapp: '6285724534336',
+        tag: 'Showroom pusat',
     },
     {
         name: 'CSB Mall',
         city: 'Cirebon',
         street: 'Cirebon Super Block, lantai LG',
         area: 'Kesambi, Cirebon',
-        mapQuery: 'Cirebon Super Block Mall Kesambi Cirebon',
+        mapQuery: "En's Collections, Cirebon Super Block, Kesambi, Cirebon",
         closes: '22.00',
         whatsapp: '628112436363',
     },
@@ -102,7 +106,7 @@ const showrooms: Showroom[] = [
         city: 'Bandung',
         street: 'Paris Van Java, RLB II',
         area: 'Sukajadi, Bandung',
-        mapQuery: 'Paris Van Java Sukajadi Bandung',
+        mapQuery: "En's Collections, Paris Van Java, Sukajadi, Bandung",
         closes: '22.00',
         whatsapp: '6287809560536',
     },
@@ -157,6 +161,7 @@ const feed: FeedPhoto[] = [
 
 export default function Home() {
     const mounted = useMounted();
+    useAnalytics();
 
     useEffect(() => {
         if (mounted) void loadDesignSystem();
@@ -181,6 +186,7 @@ export default function Home() {
 
             {/* system.js only wires the phone action bar as a direct child of <body>... */}
             {mounted && createPortal(<ActionBar />, document.body)}
+            <ConsentBanner />
         </>
     );
 }
@@ -206,7 +212,7 @@ function Header() {
                     ))}
                 </nav>
                 <div className="nav__actions">
-                    <WhatsAppButton />
+                    <WhatsAppButton placement="menu atas" />
                 </div>
                 <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
                     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -238,8 +244,13 @@ function Hero() {
                         Collections.
                     </p>
                     <div className="btn-row">
-                        <WhatsAppButton />
-                        <a className="btn btn--secondary" href="#koleksi">
+                        <WhatsAppButton placement="banner utama" />
+                        <a
+                            className="btn btn--secondary"
+                            href="#koleksi"
+                            data-track="cta_click"
+                            data-track-label="Lihat koleksi"
+                        >
                             Lihat koleksi
                         </a>
                     </div>
@@ -264,6 +275,8 @@ function Categories() {
                                 `Halo En's Collections, saya ingin melihat koleksi ${category.name.toLowerCase()}.`,
                             )}
                             key={category.name}
+                            data-track="whatsapp_click"
+                            data-track-label={`Tanya koleksi ${category.name.toLowerCase()}`}
                         >
                             <div className="tile__media">
                                 <img
@@ -315,6 +328,8 @@ function WeddingRings() {
                                         href={whatsapp(
                                             `Halo En's Collections, saya ingin tanya ${ring.name.toLowerCase()}.`,
                                         )}
+                                        data-track="whatsapp_click"
+                                        data-track-label={ring.name}
                                     >
                                         <span className="ens-product__media">
                                             <img
@@ -342,6 +357,8 @@ function WeddingRings() {
                         <a
                             className="btn btn--primary"
                             href={whatsapp("Halo En's Collections, saya ingin konsultasi cincin nikah.")}
+                            data-track="whatsapp_click"
+                            data-track-label="Konsultasi cincin nikah"
                         >
                             Konsultasi cincin nikah
                             <Arrow />
@@ -370,7 +387,12 @@ function Story() {
                             pernikahan, dan tabungan keluarga di Cirebon dan Bandung. Setiap cincin nikah berlian kami{' '}
                             <strong>cuci gratis selamanya</strong>.
                         </p>
-                        <a className="btn btn--secondary" href="#showroom">
+                        <a
+                            className="btn btn--secondary"
+                            href="#showroom"
+                            data-track="cta_click"
+                            data-track-label="Kunjungi showroom"
+                        >
                             Kunjungi showroom
                         </a>
                     </div>
@@ -412,6 +434,8 @@ function EnsGold() {
                         <a
                             className="btn btn--primary"
                             href={whatsapp("Halo En's Collections, saya ingin tanya tentang En's Gold.")}
+                            data-track="whatsapp_click"
+                            data-track-label="Tanya En's Gold"
                         >
                             Tanya En's Gold
                             <Arrow />
@@ -431,25 +455,52 @@ function Showrooms() {
                     <h2 id="showroom-h">Kunjungi showroom kami</h2>
                     <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga showroom.</p>
                 </div>
-                <div className="visit visit--cols" data-place="visit">
-                    <div className="visit__cols">
+                <div className="ens-visit">
+                    <img
+                        className="ens-visit__photo"
+                        src={photo(photos.showroom, 1000, 1200)}
+                        alt="Etalase perhiasan emas di showroom yang terang"
+                        width={1000}
+                        height={1200}
+                        loading="lazy"
+                        decoding="async"
+                    />
+                    <ul className="ens-visit__list">
                         {showrooms.map((showroom) => (
-                            <div className="visit__col stack-4" key={showroom.name}>
-                                <p className="t-label">{`${showroom.name}, ${showroom.city}`}</p>
-                                <address className="visit__address">
-                                    <a href={mapUrl(showroom.mapQuery)}>
-                                        {showroom.street}
-                                        <br />
-                                        {showroom.area}
+                            <li className="ens-visit__item" key={showroom.name}>
+                                <p className="t-label">
+                                    {showroom.tag ? `${showroom.city} · ${showroom.tag}` : showroom.city}
+                                </p>
+                                <div className="ens-visit__head">
+                                    <h3>{showroom.name}</h3>
+                                    <p className="ens-visit__hours" data-assumed="">
+                                        {`Tutup ${showroom.closes} WIB`}
+                                    </p>
+                                </div>
+                                <address>{`${showroom.street}, ${showroom.area}`}</address>
+                                <div className="ens-visit__links">
+                                    <a
+                                        className="link"
+                                        href={`https://wa.me/${showroom.whatsapp}`}
+                                        data-track="whatsapp_click"
+                                        data-track-label={`WhatsApp showroom ${showroom.name}`}
+                                    >
+                                        Chat WhatsApp
                                     </a>
-                                </address>
-                                <Hours rows={[['Tutup', showroom.closes]]} />
-                                <a className="link" href={`https://wa.me/${showroom.whatsapp}`}>
-                                    {`WhatsApp ${showroom.name}`}
-                                </a>
-                            </div>
+                                    <a
+                                        className="link"
+                                        href={mapUrl(showroom.mapQuery)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        data-track="map_click"
+                                        data-track-label={`Google Maps showroom ${showroom.name}`}
+                                    >
+                                        Petunjuk arah
+                                    </a>
+                                </div>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 </div>
             </div>
         </section>
@@ -525,7 +576,7 @@ function Footer() {
                         <h2 id="close-h">Konsultasi cincin dan perhiasan</h2>
                         <p>Sebutkan showroom terdekat dan ukuran jari saat menulis pesan.</p>
                     </div>
-                    <WhatsAppButton />
+                    <WhatsAppButton placement="penutup" />
                 </div>
 
                 <div className="ens-footer__cols">
@@ -559,6 +610,9 @@ function Footer() {
                                 <a href={instagram}>Instagram</a>
                             </li>
                             <li>
+                                <a href={threads}>Threads</a>
+                            </li>
+                            <li>
                                 <a href={whatsapp()}>WhatsApp</a>
                             </li>
                         </ul>
@@ -571,7 +625,10 @@ function Footer() {
 
                 <div className="ens-footer__legal">
                     <span>© 2026 En's Collections</span>
-                    <a href={instagram}>Instagram En's Collections</a>
+                    <span className="ens-footer__social">
+                        <a href={instagram}>Instagram</a>
+                        <a href={threads}>Threads</a>
+                    </span>
                 </div>
             </div>
         </footer>
@@ -581,16 +638,26 @@ function Footer() {
 function ActionBar() {
     return (
         <nav className="actionbar" aria-label="Aksi cepat">
-            <a className="btn btn--primary" href={whatsapp()}>
+            <a
+                className="btn btn--primary"
+                href={whatsapp()}
+                data-track="whatsapp_click"
+                data-track-label="Chat WhatsApp (bar aksi ponsel)"
+            >
                 Chat lewat WhatsApp
             </a>
         </nav>
     );
 }
 
-function WhatsAppButton() {
+function WhatsAppButton({ placement }: { placement: string }) {
     return (
-        <a className="btn btn--primary" href={whatsapp()}>
+        <a
+            className="btn btn--primary"
+            href={whatsapp()}
+            data-track="whatsapp_click"
+            data-track-label={`Chat WhatsApp (${placement})`}
+        >
             Chat lewat WhatsApp
             <Arrow />
         </a>
@@ -624,14 +691,8 @@ function photo(id: string, width: number, height: number) {
     return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&h=${height}&q=80`;
 }
 
-function whatsapp(message?: string) {
-    const chat = `https://wa.me/${whatsappNumber}`;
-
-    return message ? `${chat}?text=${encodeURIComponent(message)}` : chat;
-}
-
 function mapUrl(query: string) {
-    return `https://www.openstreetmap.org/search?query=${encodeURIComponent(query)}`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 function useMounted() {

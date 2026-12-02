@@ -1,0 +1,192 @@
+/* Consent banner on the public pages, built on the design system's tokens (public/ens/assets/system.css). */
+.ens-consent {
+    position: fixed;
+    left: var(--s-4);
+    right: var(--s-4);
+    bottom: calc(var(--s-4) + env(safe-area-inset-bottom));
+    z-index: 45;
+    display: grid;
+    gap: var(--s-3);
+    max-width: 420px;
+    padding: var(--s-5);
+    border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent);
+    border-radius: var(--r-md);
+    background: var(--p-bg);
+    color: var(--p-ink);
+    box-shadow: 0 16px 40px rgb(35 26 20 / 0.16);
+    font-family: var(--font-text);
+    transition: bottom 240ms var(--ease);
+}
+
+.ens-consent:focus-visible {
+    outline: 2px solid var(--p-ink);
+    outline-offset: 2px;
+}
+
+.ens-consent__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+}
+
+.ens-consent__title {
+    font-size: var(--t-body);
+    font-weight: 600;
+}
+
+.ens-consent__text,
+.ens-consent__current {
+    color: var(--p-muted);
+    font-size: var(--t-small);
+    line-height: 1.5;
+}
+
+.ens-consent__current {
+    color: var(--p-ink);
+    font-weight: 500;
+}
+
+.ens-consent__text a {
+    color: var(--p-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ens-consent__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-3);
+    margin-top: var(--s-1);
+}
+
+/* Refusing is as easy as accepting: two buttons of the same size and weight. */
+.ens-consent__btn {
+    height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid color-mix(in oklab, var(--p-ink) 22%, transparent);
+    border-radius: var(--r-btn);
+    background: var(--p-bg);
+    color: var(--p-ink);
+    font: 500 var(--t-body) / 1 var(--font-text);
+    cursor: pointer;
+    transition: background-color var(--dur) var(--ease);
+}
+
+.ens-consent__btn:hover {
+    background: color-mix(in oklab, var(--p-bg) 94%, var(--p-ink));
+}
+
+.ens-consent__btn--accept {
+    border-color: var(--p-action);
+    background: var(--p-action);
+    color: var(--p-action-ink);
+}
+
+.ens-consent__btn--accept:hover {
+    background: color-mix(in oklab, var(--p-action) 86%, var(--p-ink));
+}
+
+.ens-consent__close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--p-ink);
+    cursor: pointer;
+}
+
+.ens-consent__close:hover {
+    background: color-mix(in oklab, var(--p-bg) 92%, var(--p-ink));
+}
+
+.ens-consent__close svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+@media (min-width: 640px) {
+    .ens-consent {
+        right: auto;
+        left: var(--s-5);
+        bottom: var(--s-5);
+    }
+}
+
+/* On a phone the WhatsApp action bar owns the bottom strip while it is shown, so the banner rides above it. */
+@media (max-width: 639px) {
+    .ens-consent {
+        padding: var(--s-4);
+    }
+
+    /* A compact bottom sheet; the WhatsApp action bar steps aside while it is open */
+    .ens-consent {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-width: none;
+        gap: var(--s-2);
+        padding: var(--s-4) var(--gut) calc(var(--s-4) + env(safe-area-inset-bottom));
+        border-width: 1px 0 0;
+        border-radius: var(--r-md) var(--r-md) 0 0;
+    }
+
+    .ens-consent__title {
+        font-size: var(--t-small);
+    }
+
+    .ens-consent__btn {
+        height: 42px;
+    }
+
+    :root:has(.ens-consent) body > nav.actionbar {
+        visibility: hidden;
+        opacity: 0;
+    }
+
+    /* Keep the hero's buttons clear of the sheet on first load */
+    :root:has(.ens-consent) main > .hero.ens-hero {
+        padding-bottom: 210px;
+    }
+}
+
+/* While the banner is open, the end of the page can still scroll clear of it */
+:root:has(.ens-consent) body {
+    padding-bottom: 200px;
+}
+
+.ens-footer__legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+}
+
+/* The footer's "Pengaturan cookie" control looks like the links beside it. */
+.ens-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ens-link-button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ens-consent {
+        transition: none;
+    }
+}
