@@ -1,4 +1,4 @@
-<p align="center"><img src="public/ens/share-card.jpg" width="720" alt="En's Collections: toko emas dan berlian di Cirebon dan Bandung"></p>
+<p align="center"><img src="public/ens/logo-alt.png" width="280" alt="En's Collections"></p>
 
 # En's Collections
 
