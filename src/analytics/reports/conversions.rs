@@ -150,7 +150,8 @@ fn push_rule(sql: &mut Sql, rule: &FunnelRule) {
         FunnelRule::SectionReached(sections) => sql
             .push("(e.name = 'section_view' OR e.kind = 'click') AND e.section IN ")
             .bind_list(sections),
-        FunnelRule::Clicked(names) => sql.push("e.kind = 'click' AND e.name IN ").bind_list(names),
+        // `+` keeps SQLite on the per-session index; on `(kind, occurred_at)` it walks every later click.
+        FunnelRule::Clicked(names) => sql.push("+e.kind = 'click' AND e.name IN ").bind_list(names),
         FunnelRule::Goal(goal) => sql.push("e.goal = ").bind(*goal),
     };
 }
