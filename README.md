@@ -10,7 +10,7 @@ Website ini sengaja **tidak menampilkan harga dan tidak punya keranjang atau che
 
 1. Hero dengan foto besar dan tombol chat WhatsApp
 2. Jelajahi koleksi: cincin lamaran, cincin nikah, perhiasan berlian, emas En's Gold
-3. Cincin nikah: silver berlian, palladium, emas berlian
+3. Cincin nikah: emas berlian, silver berlian, palladium (tanpa berlian)
 4. Tentang kami
 5. En's Gold: emas untuk tabungan keluarga
 6. Tiga store beserta alamat, hari dan jam buka, dan WhatsApp masing-masing

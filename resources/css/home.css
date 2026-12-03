@@ -470,11 +470,8 @@ main > .hero.ens-hero {
 }
 
 .ens-visit__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--s-2) var(--s-5);
+    display: grid;
+    gap: var(--s-2);
 }
 
 .ens-visit__head h3 {
@@ -487,6 +484,7 @@ main > .hero.ens-hero {
 .ens-visit__hours {
     display: grid;
     gap: var(--s-1);
+    white-space: nowrap;
     color: var(--muted);
     font-size: var(--t-small);
     font-variant-numeric: tabular-nums;
@@ -663,13 +661,21 @@ main > section.ens-services:not(.hero) {
     max-width: 30ch;
 }
 
+/* One store per block, its name over its hours, so "Senin–Sabtu 09.00–16.45" never breaks in the narrow column. */
 .ens-footer__cols .hours {
-    row-gap: var(--s-3);
+    grid-template-columns: 1fr;
+    row-gap: var(--s-1);
+}
+
+.ens-footer__cols .hours dt:not(:first-of-type) {
+    margin-top: var(--s-3);
 }
 
 .ens-footer__cols .hours dd {
     display: grid;
     gap: var(--s-1);
+    color: var(--muted);
+    white-space: nowrap;
 }
 
 .ens-footer__cols .t-label {

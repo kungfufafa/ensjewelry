@@ -86,9 +86,9 @@ const categories: Category[] = [
 ];
 
 const rings: Ring[] = [
+    { material: 'Emas berlian', name: 'Cincin nikah emas berlian', photo: photos.goldRings },
     { material: 'Silver berlian', name: 'Cincin nikah silver berlian', photo: photos.silverRings },
     { material: 'Palladium', name: 'Cincin nikah palladium', photo: photos.palladiumRings },
-    { material: 'Emas berlian', name: 'Cincin nikah emas berlian', photo: photos.goldRings },
 ];
 
 const goldPromises = ['Tanpa ongkos pembuatan', 'Tidak ada potongan di awal', 'Jual kembali dengan harga pasar'];
@@ -495,7 +495,7 @@ function WeddingRings() {
                 <div className="ens-head ens-head--centre" data-rv="up">
                     <HeadingOrnament />
                     <h2 id="cincin-nikah-h">Cincin nikah</h2>
-                    <p>Silver, palladium, atau emas, dengan berlian di setiap pasangan cincin.</p>
+                    <p>Emas dan silver dengan mata berlian, atau palladium tanpa berlian.</p>
                 </div>
                 <div className="ens-feature">
                     <img
@@ -810,7 +810,7 @@ function Footer() {
 
                 <div className="ens-footer__cols">
                     <div>
-                        <p className="t-label">Koleksi</p>
+                        <p className="t-label">Menu</p>
                         <ul>
                             {navLinks.map((link) => (
                                 <li key={link.href}>

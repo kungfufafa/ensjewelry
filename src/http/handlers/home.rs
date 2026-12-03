@@ -15,6 +15,12 @@ struct Store {
     name: &'static str,
     street: &'static str,
     city: &'static str,
+    postal_code: &'static str,
+    /// Where the store's Google Business Profile pins it.
+    latitude: f64,
+    longitude: f64,
+    /// The store's Google Maps listing, by its customer id.
+    maps_cid: &'static str,
     telephone: &'static str,
     hours: &'static [Opening],
 }
@@ -26,8 +32,7 @@ struct Opening {
     closes: &'static str,
 }
 
-/// Only facts the owner has confirmed. Postal codes and coordinates are still unconfirmed, so they
-/// stay out of the structured data until they are.
+/// Only facts the owner has confirmed or published on the stores' own Google Maps listings.
 const EVERY_DAY_IN_THE_MALL: Opening = Opening {
     days: &[
         "Monday",
@@ -48,6 +53,10 @@ const STORES: [Store; 3] = [
         name: "Karanggetas",
         street: "Jl. Karanggetas No. 216, Pekalipan",
         city: "Cirebon",
+        postal_code: "45118",
+        latitude: -6.7193724,
+        longitude: 108.5654216,
+        maps_cid: "3461222034995375058",
         telephone: "+6285724534336",
         hours: &[Opening {
             days: &["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -60,6 +69,10 @@ const STORES: [Store; 3] = [
         name: "CSB Mall",
         street: "Cirebon Super Block, lantai LG, Kesambi",
         city: "Cirebon",
+        postal_code: "45131",
+        latitude: -6.7182363,
+        longitude: 108.5499051,
+        maps_cid: "14347032590424828644",
         telephone: "+628112436363",
         hours: &[EVERY_DAY_IN_THE_MALL],
     },
@@ -68,6 +81,10 @@ const STORES: [Store; 3] = [
         name: "Paris Van Java",
         street: "Paris Van Java, RLB II, Sukajadi",
         city: "Bandung",
+        postal_code: "40162",
+        latitude: -6.8892689,
+        longitude: 107.5957655,
+        maps_cid: "17033463332381620021",
         telephone: "+6287809560536",
         hours: &[EVERY_DAY_IN_THE_MALL],
     },
@@ -150,11 +167,24 @@ fn structured_data(origin: &str) -> Head {
                 ),
         );
 
-    // Each store points at its own card on the page (id="showroom-<slug>" in Home.tsx). The brand's
-    // Instagram and Threads stay on the Organization; a store gets its own sameAs once it has a Google profile.
+    // Each store points at its own card on the page (id="showroom-<slug>" in Home.tsx) and at its own
+    // Google Maps listing. The brand's Instagram and Threads stay on the Organization.
     for store in &STORES {
         let anchor = url(&format!("/#showroom-{}", store.slug));
-        let mut thing = Thing::new("JewelryStore")
+        let maps = format!("https://maps.google.com/?cid={}", store.maps_cid);
+        let hours: Vec<_> = store
+            .hours
+            .iter()
+            .map(|opening| {
+                json!({
+                    "@type": "OpeningHoursSpecification",
+                    "dayOfWeek": opening.days,
+                    "opens": opening.opens,
+                    "closes": opening.closes,
+                })
+            })
+            .collect();
+        let thing = Thing::new("JewelryStore")
             .set("@id", &anchor)
             .set("name", format!("{name} {}", store.name))
             .set("url", &anchor)
@@ -166,25 +196,22 @@ fn structured_data(origin: &str) -> Head {
                     "streetAddress": store.street,
                     "addressLocality": store.city,
                     "addressRegion": "Jawa Barat",
+                    "postalCode": store.postal_code,
                     "addressCountry": "ID",
                 }),
             )
+            .set(
+                "geo",
+                json!({
+                    "@type": "GeoCoordinates",
+                    "latitude": store.latitude,
+                    "longitude": store.longitude,
+                }),
+            )
+            .set("hasMap", &maps)
+            .set("sameAs", [&maps])
+            .set("openingHoursSpecification", hours)
             .set("parentOrganization", json!({ "@id": organization_id }));
-        if !store.hours.is_empty() {
-            let hours: Vec<_> = store
-                .hours
-                .iter()
-                .map(|opening| {
-                    json!({
-                        "@type": "OpeningHoursSpecification",
-                        "dayOfWeek": opening.days,
-                        "opens": opening.opens,
-                        "closes": opening.closes,
-                    })
-                })
-                .collect();
-            thing = thing.set("openingHoursSpecification", hours);
-        }
         head = head.schema(thing);
     }
 

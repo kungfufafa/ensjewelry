@@ -56,6 +56,19 @@ async fn structured_data_holds_only_confirmed_store_facts(app: Application) {
 }
 
 #[laravel::test]
+async fn each_store_links_to_its_google_maps_listing(app: Application) {
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see("https://maps.google.com/?cid=3461222034995375058")
+        .assert_see("https://maps.google.com/?cid=14347032590424828644")
+        .assert_see("https://maps.google.com/?cid=17033463332381620021")
+        .assert_see(r#""postalCode":"45118""#)
+        .assert_see(r#""postalCode":"45131""#)
+        .assert_see(r#""postalCode":"40162""#);
+}
+
+#[laravel::test]
 async fn every_store_publishes_its_opening_hours(app: Application) {
     let response = app.get("/").await;
     let body = response.text();
