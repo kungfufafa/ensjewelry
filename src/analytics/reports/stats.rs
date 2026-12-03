@@ -199,6 +199,8 @@ async fn raw_events(
     };
     sql.push(" FROM analytics_events e JOIN analytics_sessions s ON s.id = e.session_id");
     push_event_scope(&mut sql, filters);
+    // Section views and plain clicks add nothing to either sum; skip them before the join.
+    sql.push(" AND (e.kind = 'pageview' OR e.goal <> '')");
     push_unrolled(&mut sql, "e.local_date", today);
     push_group_by(&mut sql, keys.len());
 
