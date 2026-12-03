@@ -159,12 +159,13 @@ fn push_rule(sql: &mut Sql, rule: &FunnelRule) {
 /// Sessions reaching each funnel step in order: a step counts at its first occurrence at or after the
 /// previous step's time, so later steps can't be reached before earlier ones.
 pub async fn funnel(filters: &ReportFilters) -> laravel::Result<Vec<FunnelStepRow>> {
-    let mut sql = Sql::new("WITH f0 AS (SELECT s.id AS id, s.started_at AS t FROM analytics_sessions s");
+    // Without MATERIALIZED SQLite inlines each step into every later one and reruns its subqueries.
+    let mut sql = Sql::new("WITH f0 AS MATERIALIZED (SELECT s.id AS id, s.started_at AS t FROM analytics_sessions s");
     push_session_scope(&mut sql, filters);
     sql.push(")");
     for (index, step) in FUNNEL.iter().enumerate().skip(1) {
         sql.push(&format!(
-            ", f{index} AS (SELECT p.id AS id, (SELECT MIN(e.occurred_at) FROM analytics_events e \
+            ", f{index} AS MATERIALIZED (SELECT p.id AS id, (SELECT MIN(e.occurred_at) FROM analytics_events e \
              WHERE e.session_id = p.id AND e.occurred_at >= p.t AND "
         ));
         push_rule(&mut sql, &step.rule);
