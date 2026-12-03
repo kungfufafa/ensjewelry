@@ -40,6 +40,15 @@ jobs:
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            # Feature tests render pages against the Vite manifest in public/build.
+            - name: Build assets
+              run: npm ci && npm run build
+
             - name: Test
               run: cargo test
 
