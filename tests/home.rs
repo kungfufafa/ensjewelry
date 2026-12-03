@@ -31,71 +31,41 @@ async fn the_home_page_has_search_and_share_metadata(app: Application) {
 }
 
 #[laravel::test]
-async fn the_home_page_describes_the_business_and_its_stores(app: Application) {
-    app.get("/")
-        .await
-        .assert_head()
-        .schema("WebSite")
-        .schema("Organization")
-        .schema("JewelryStore");
-}
-
-#[laravel::test]
-async fn structured_data_holds_only_confirmed_store_facts(app: Application) {
+async fn the_home_page_describes_the_business_and_leaves_each_store_to_its_own_page(app: Application) {
     let origin = url::to("/");
 
     app.get("/")
         .await
         .assert_ok()
-        .assert_see("Jl. Karanggetas No. 216, Pekalipan")
-        .assert_see("Cirebon Super Block, lantai LG, Kesambi")
-        .assert_see("Paris Van Java, RLB II, Sukajadi")
-        .assert_see(&format!("{origin}/#organization"))
+        .assert_see(r#""@type":"WebSite""#)
+        .assert_see(r#""@type":"Organization""#)
+        .assert_see(&format!(
+            r#""location":[{{"@id":"{origin}/store/karanggetas"}},{{"@id":"{origin}/store/csb-mall"}},{{"@id":"{origin}/store/paris-van-java"}}]"#
+        ))
+        .assert_dont_see("JewelryStore")
         .assert_dont_see("aggregateRating")
         .assert_dont_see("priceRange");
 }
 
 #[laravel::test]
-async fn each_store_links_to_its_google_maps_listing(app: Application) {
+async fn the_home_page_gets_its_store_cards_from_the_server(app: Application) {
     app.get("/")
         .await
-        .assert_ok()
-        .assert_see("https://maps.google.com/?cid=3461222034995375058")
-        .assert_see("https://maps.google.com/?cid=14347032590424828644")
-        .assert_see("https://maps.google.com/?cid=17033463332381620021")
-        .assert_see(r#""postalCode":"45118""#)
-        .assert_see(r#""postalCode":"45131""#)
-        .assert_see(r#""postalCode":"40162""#);
-}
-
-#[laravel::test]
-async fn every_store_publishes_its_opening_hours(app: Application) {
-    let response = app.get("/").await;
-    let body = response.text();
-
-    // The head is rendered into the HTML and repeated in the Inertia payload, so compare against the three stores.
-    assert_eq!(
-        body.matches("OpeningHoursSpecification").count(),
-        body.matches("PostalAddress").count()
-    );
-    response
-        .assert_see(r#""opens":"09:00""#)
-        .assert_see(r#""closes":"16:45""#)
-        .assert_see(r#""opens":"10:00""#)
-        .assert_see(r#""closes":"22:00""#);
-}
-
-#[laravel::test]
-async fn each_store_links_to_its_own_card_and_leaves_the_brand_profiles_to_the_organization(app: Application) {
-    let origin = url::to("/");
-
-    app.get("/")
-        .await
-        .assert_ok()
-        .assert_see(&format!("\"url\":\"{origin}/#showroom-karanggetas\""))
-        .assert_see(&format!("\"url\":\"{origin}/#showroom-csb-mall\""))
-        .assert_see(&format!("\"url\":\"{origin}/#showroom-paris-van-java\""))
-        .assert_dont_see(&format!("\"url\":\"{origin}/#showroom\""));
+        .assert_inertia()
+        .component("Home")
+        .equals("stores.0.slug", "karanggetas")
+        .equals("stores.0.tag", "Store pusat")
+        .equals("stores.0.postalCode", "45118")
+        .equals("stores.0.mapsUrl", "https://maps.google.com/?cid=3461222034995375058")
+        .equals("stores.0.hours.0.days", "Senin–Sabtu")
+        .equals("stores.0.hours.0.time", "09.00–16.45")
+        .equals("stores.0.hours.1.days", "Minggu")
+        .missing("stores.0.hours.1.time")
+        .equals("stores.1.slug", "csb-mall")
+        .equals("stores.1.hours.0.days", "Setiap hari")
+        .equals("stores.2.slug", "paris-van-java")
+        .equals("stores.2.tag", "PVJ")
+        .has_count("stores", 3);
 }
 
 #[laravel::test]
@@ -146,4 +116,65 @@ async fn a_season_preview_keeps_the_page_metadata_and_canonical_link(app: Applic
              (Paris Van Java). Chat lewat WhatsApp.",
         )
         .link("canonical", &origin);
+}
+
+#[laravel::test]
+async fn the_home_page_names_its_url(app: Application) {
+    let origin = url::to("/");
+    let origin = origin.trim_end_matches('/');
+
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see(&format!(r#"property="og:url" content="{origin}/""#));
+}
+
+#[laravel::test]
+async fn each_store_has_its_own_page(app: Application) {
+    for (slug, heading) in [
+        ("karanggetas", "Toko emas dan berlian Karanggetas Cirebon"),
+        ("csb-mall", "En's Collections CSB Mall Cirebon"),
+        ("paris-van-java", "En's Collections Paris Van Java (PVJ) Bandung"),
+    ] {
+        app.get(format!("/store/{slug}"))
+            .await
+            .assert_inertia()
+            .component("Store")
+            .equals("store.slug", slug)
+            .equals("store.heading", heading)
+            .has_count("others", 2);
+    }
+}
+
+#[laravel::test]
+async fn a_store_page_lists_its_address_hours_and_contacts(app: Application) {
+    app.get("/store/karanggetas")
+        .await
+        .assert_inertia()
+        .equals("store.street", "Jl. Karanggetas No. 216")
+        .equals("store.area", "Pekalipan, Cirebon")
+        .equals("store.postalCode", "45118")
+        .equals("store.phone", "+6285724534336")
+        .equals("store.whatsapp", "6285724534336")
+        .equals("store.mapsUrl", "https://maps.google.com/?cid=3461222034995375058")
+        .has_count("store.week", 7)
+        .equals("store.week.0.days", "Senin")
+        .equals("store.week.0.time", "09.00–16.45")
+        .equals("store.week.5.days", "Sabtu")
+        .equals("store.week.6.days", "Minggu")
+        .missing("store.week.6.time")
+        .equals("others.0.slug", "csb-mall")
+        .equals("others.1.slug", "paris-van-java");
+
+    app.get("/store/paris-van-java")
+        .await
+        .assert_inertia()
+        .equals("store.area", "Sukajadi, Bandung")
+        .equals("store.postalCode", "40162")
+        .equals("store.week.6.time", "10.00–22.00");
+}
+
+#[laravel::test]
+async fn an_unknown_store_is_not_found(app: Application) {
+    app.get("/store/jakarta").await.assert_not_found();
 }

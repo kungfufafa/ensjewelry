@@ -3,7 +3,7 @@ use laravel::head::{Head, Robots};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account, account_passwords, analytics, home, robots, sessions, sitemap, user_passwords, users,
+    account, account_passwords, analytics, home, robots, sessions, sitemap, stores, user_passwords, users,
 };
 use crate::http::middleware::{ensure_permission, private_pages};
 use crate::models::Permission;
@@ -21,6 +21,8 @@ pub fn routes(route: &mut Router) {
                  (Paris Van Java). Chat lewat WhatsApp.",
             ),
     );
+
+    route.get("/store/{store}", stores::show);
 
     route
         .inertia("/privasi", "Privacy")

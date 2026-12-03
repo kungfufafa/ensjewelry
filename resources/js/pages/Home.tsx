@@ -8,7 +8,9 @@ import { createPortal } from 'react-dom';
 import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
 import { stagger, useReveal } from '../lib/reveal';
-import { instagram, newTab, threads, whatsapp } from '../lib/site';
+import { instagram, newTab, photo, threads, whatsapp } from '../lib/site';
+import { localNumber, storeLabel, storePath, storePhoto, storeWhatsapp } from '../lib/stores';
+import type { Store } from '../lib/stores';
 import { countdown, findSeason, SeasonContext, useSeason } from '../seasons';
 import type { Season } from '../seasons';
 
@@ -27,26 +29,6 @@ interface Service {
     title: string;
     text: string;
     icon: ReactNode;
-}
-
-/** One line of a store's opening hours, e.g. Senin–Sabtu 09.00–16.45, or Minggu with no time when it is closed. */
-interface OpeningDays {
-    days: string;
-    time?: string;
-}
-
-interface Store {
-    /** Matches the store's slug in src/http/handlers/home.rs, whose structured data links to #showroom-{slug}. */
-    slug: string;
-    name: string;
-    city: string;
-    street: string;
-    area: string;
-    mapQuery: string;
-    hours: OpeningDays[];
-    whatsapp: string;
-    phone: string;
-    tag?: string;
 }
 
 /** A post on @enscollections; its first image, in the post's own 4:5 shape, is saved as public/ens/feed/{post}.jpg. */
@@ -68,7 +50,7 @@ const photos = {
     goldRings: '1606800052052-a08af7148866',
     solitaire: '1598560917807-1bae44bd2be8',
     goldChain: '1602173574767-37ac01994b2a',
-    showroom: '1622704776938-bed6cd156e04',
+    showroom: storePhoto,
 };
 
 const navLinks = [
@@ -93,44 +75,34 @@ const rings: Ring[] = [
 
 const goldPromises = ['Tanpa ongkos pembuatan', 'Tidak ada potongan di awal', 'Jual kembali dengan harga pasar'];
 
-const stores: Store[] = [
-    {
-        slug: 'karanggetas',
-        name: 'Karanggetas',
-        city: 'Cirebon',
-        street: 'Jl. Karanggetas No. 216',
-        area: 'Pekalipan, Cirebon',
-        mapQuery: "En's Collections, Jl. Karanggetas No. 216, Pekalipan, Cirebon",
-        hours: [{ days: 'Senin–Sabtu', time: '09.00–16.45' }, { days: 'Minggu' }],
-        whatsapp: '6285724534336',
-        phone: '+6285724534336',
-        tag: 'Store pusat',
-    },
-    {
-        slug: 'csb-mall',
-        name: 'CSB Mall',
-        city: 'Cirebon',
-        street: 'Cirebon Super Block, lantai LG',
-        area: 'Kesambi, Cirebon',
-        mapQuery: "En's Collections, Cirebon Super Block, Kesambi, Cirebon",
-        hours: [{ days: 'Setiap hari', time: '10.00–22.00' }],
-        whatsapp: '628112436363',
-        phone: '+628112436363',
-    },
-    {
-        slug: 'paris-van-java',
-        name: 'Paris Van Java',
-        city: 'Bandung',
-        street: 'Paris Van Java, RLB II',
-        area: 'Sukajadi, Bandung',
-        mapQuery: "En's Collections, Paris Van Java, Sukajadi, Bandung",
-        hours: [{ days: 'Setiap hari', time: '10.00–22.00' }],
-        whatsapp: '6287809560536',
-        phone: '+6287809560536',
-    },
+/** Every answer repeats a fact the page already states; add a question only when its answer is confirmed too. */
+const faqs: [string, string][] = [
+    ['Apakah resize perhiasan gratis?', "Ya. Resize gratis untuk semua perhiasan En's Collections."],
+    [
+        'Berapa lama perhiasan bisa dicuci gratis?',
+        "Selamanya. Bawa perhiasan dari En's Collections ke store kapan saja untuk dicuci gratis.",
+    ],
+    [
+        'Apa saja yang gratis saat membeli cincin nikah?',
+        'Grafir nama dan box eksklusif gratis untuk setiap cincin nikah, ditambah resize dan cuci gratis selamanya.',
+    ],
+    [
+        'Cincin nikah tersedia dalam bahan apa saja?',
+        'Emas dan silver dengan mata berlian, atau palladium tanpa berlian.',
+    ],
+    [
+        "Apa keuntungan menabung emas di En's Gold?",
+        'Tanpa ongkos pembuatan, tidak ada potongan di awal, dan bisa dijual kembali dengan harga pasar.',
+    ],
+    [
+        "Jam berapa store En's Collections buka?",
+        'Karanggetas Cirebon buka Senin–Sabtu 09.00–16.45 WIB dan tutup hari Minggu. CSB Mall Cirebon dan Paris Van Java (PVJ) Bandung buka setiap hari 10.00–22.00 WIB.',
+    ],
+    [
+        'Bagaimana cara tanya model atau harga cincin lamaran dan cincin nikah?',
+        'Chat lewat WhatsApp. Sebutkan store terdekat dan ukuran jari, atau datang langsung ke store untuk mencoba cincinnya.',
+    ],
 ];
-
-const headquarters = stores[0];
 
 const services: Service[] = [
     {
@@ -192,15 +164,16 @@ const feed: FeedPost[] = [
 ];
 
 /**
- * A seasonal preview's key from `/?tema=<key>`, set only when the server knows it, with today's date in
- * Asia/Jakarta for the season's countdown (src/http/handlers/home.rs).
+ * The stores (src/http/handlers/stores.rs), and a seasonal preview's key from `/?tema=<key>`, set only when the
+ * server knows it, with today's date in Asia/Jakarta for the season's countdown (src/http/handlers/home.rs).
  */
 interface HomeProps {
+    stores: Store[];
     season?: string;
     today?: string;
 }
 
-export default function Home({ season: seasonKey, today }: HomeProps) {
+export default function Home({ stores, season: seasonKey, today }: HomeProps) {
     const mounted = useMounted();
     const season = findSeason(seasonKey);
     useAnalytics();
@@ -224,12 +197,13 @@ export default function Home({ season: seasonKey, today }: HomeProps) {
                 <WeddingRings />
                 <Story />
                 <EnsGold />
-                <Stores />
+                <Stores stores={stores} />
                 <Feed />
                 <Services />
+                <Faq />
             </main>
 
-            <Footer />
+            <Footer stores={stores} />
             <ConsentBanner />
         </>
     );
@@ -495,7 +469,10 @@ function WeddingRings() {
                 <div className="ens-head ens-head--centre" data-rv="up">
                     <HeadingOrnament />
                     <h2 id="cincin-nikah-h">Cincin nikah</h2>
-                    <p>Emas dan silver dengan mata berlian, atau palladium tanpa berlian.</p>
+                    <p>
+                        Cincin nikah atau cincin kawin: emas dan silver dengan mata berlian, atau palladium tanpa
+                        berlian.
+                    </p>
                 </div>
                 <div className="ens-feature">
                     <img
@@ -576,7 +553,7 @@ function Story() {
                             Tentang kami
                         </h2>
                         <p className="mo-wh__text">
-                            Lebih dari 25 tahun En's Collections membuat perhiasan emas dan berlian untuk lamaran,
+                            Lebih dari 25 tahun En's Collections menjadi toko perhiasan emas dan berlian untuk lamaran,
                             pernikahan, dan tabungan keluarga di Cirebon dan Bandung. Semua perhiasan kami{' '}
                             <strong>resize gratis dan cuci gratis selamanya</strong>.
                         </p>
@@ -651,7 +628,7 @@ function EnsGold() {
     );
 }
 
-function Stores() {
+function Stores({ stores }: { stores: Store[] }) {
     return (
         <section className="section ens-section" id="showroom" aria-labelledby="showroom-h">
             <div className="wrap">
@@ -680,17 +657,27 @@ function Stores() {
                                 data-rv="up"
                                 style={stagger(index + 1)}
                             >
-                                <p className="t-label">{store.tag ? `${store.city} · ${store.tag}` : store.city}</p>
+                                <p className="t-label">{storeLabel(store)}</p>
                                 <div className="ens-visit__head">
-                                    <h3>{store.name}</h3>
+                                    <h3>
+                                        <a href={storePath(store)}>{store.name}</a>
+                                    </h3>
                                     <OpeningHours store={store} />
                                 </div>
-                                <address>{`${store.street}, ${store.area}`}</address>
+                                <address>{`${store.street}, ${store.area} ${store.postalCode}`}</address>
                                 <div className="ens-visit__links">
+                                    <a
+                                        className="link"
+                                        href={storePath(store)}
+                                        data-track="cta_click"
+                                        data-track-label={`Halaman store ${store.name}`}
+                                    >
+                                        {`Info store ${store.name}`}
+                                    </a>
                                     <a
                                         {...newTab}
                                         className="link"
-                                        href={`https://wa.me/${store.whatsapp}`}
+                                        href={storeWhatsapp(store)}
                                         data-track="whatsapp_click"
                                         data-track-label={`WhatsApp showroom ${store.name}`}
                                     >
@@ -699,7 +686,7 @@ function Stores() {
                                     <a
                                         {...newTab}
                                         className="link"
-                                        href={mapUrl(store.mapQuery)}
+                                        href={store.mapsUrl}
                                         data-track="map_click"
                                         data-track-label={`Google Maps showroom ${store.name}`}
                                     >
@@ -756,6 +743,27 @@ function Feed() {
     );
 }
 
+function Faq() {
+    return (
+        <section className="section ens-section" aria-labelledby="faq-h">
+            <div className="wrap">
+                <div className="ens-head" data-rv="up">
+                    <HeadingOrnament />
+                    <h2 id="faq-h">Pertanyaan yang sering ditanyakan</h2>
+                </div>
+                <div className="faq ens-faq" data-rv="up">
+                    {faqs.map(([question, answer]) => (
+                        <div className="faq__item" key={question}>
+                            <h3>{question}</h3>
+                            <p>{answer}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
 function Services() {
     return (
         <section className="section ens-section ens-services" aria-labelledby="layanan-h">
@@ -788,8 +796,9 @@ function Services() {
     );
 }
 
-function Footer() {
+function Footer({ stores }: { stores: Store[] }) {
     const season = useSeason();
+    const headquarters = stores[0];
     const FooterArt = season?.FooterArt;
 
     return (
@@ -830,7 +839,7 @@ function Footer() {
                     </div>
                     <div>
                         <p className="t-label">Jam buka store</p>
-                        <Hours />
+                        <Hours stores={stores} />
                     </div>
                     <div>
                         <p className="t-label">Ikuti kami</p>
@@ -932,12 +941,14 @@ function OpeningHours({ store }: { store: Store }) {
     );
 }
 
-function Hours() {
+function Hours({ stores }: { stores: Store[] }) {
     return (
         <dl className="hours">
             {stores.map((store) => (
                 <Fragment key={store.slug}>
-                    <dt>{store.name}</dt>
+                    <dt>
+                        <a href={storePath(store)}>{store.name}</a>
+                    </dt>
                     <dd>
                         {store.hours.map(({ days, time }) => (
                             <span key={days}>{time ? `${days} ${time}` : `${days} tutup`}</span>
@@ -947,21 +958,6 @@ function Hours() {
             ))}
         </dl>
     );
-}
-
-/** +6285724534336 → 0857-2453-4336, the way the number is written on cards and in the shops. */
-function localNumber(phone: string) {
-    const digits = `0${phone.replace(/^\+62/, '')}`;
-
-    return [digits.slice(0, 4), digits.slice(4, 8), digits.slice(8)].join('-');
-}
-
-function photo(id: string, width: number, height: number) {
-    return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&h=${height}&q=80`;
-}
-
-function mapUrl(query: string) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 function useMounted() {

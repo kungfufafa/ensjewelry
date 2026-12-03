@@ -1,14 +1,17 @@
 use laravel::prelude::*;
 
+use crate::http::handlers::stores::STORES;
 use crate::http::site_origin;
 
-/// The public, indexable pages. Private pages answer with `noindex` and stay out of it.
+/// The public, indexable pages besides the stores'. Private pages answer with `noindex` and stay out of it.
 const PAGES: [&str; 2] = ["/", "/privasi"];
 
 pub async fn show() -> Response {
     let origin = site_origin();
     let urls: String = PAGES
         .iter()
+        .map(|path| (*path).to_owned())
+        .chain(STORES.iter().map(|store| store.path()))
         .map(|path| format!("  <url><loc>{origin}{path}</loc></url>\n"))
         .collect();
     let body = format!(

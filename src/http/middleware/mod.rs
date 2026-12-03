@@ -63,7 +63,17 @@ pub fn canonical_host_redirect(app_url: &str, host: &str, path_and_query: &str) 
         return None;
     }
 
-    Some(format!("{}{path_and_query}", app_url.trim_end_matches('/')))
+    // Drop a trailing slash here too, so www.example.com/privasi/ reaches /privasi in one hop.
+    let (path, query) = path_and_query
+        .split_once('?')
+        .map_or((path_and_query, None), |(path, query)| (path, Some(query)));
+    let path = match path.trim_end_matches('/') {
+        "" => "/",
+        trimmed => trimmed,
+    };
+    let query = query.map(|query| format!("?{query}")).unwrap_or_default();
+
+    Some(format!("{}{path}{query}", app_url.trim_end_matches('/')))
 }
 
 /// Lets the request through only when the signed-in user's role grants the permission. Otherwise

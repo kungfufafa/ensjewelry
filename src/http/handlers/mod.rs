@@ -6,5 +6,6 @@ pub mod home;
 pub mod robots;
 pub mod sessions;
 pub mod sitemap;
+pub mod stores;
 pub mod user_passwords;
 pub mod users;

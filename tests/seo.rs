@@ -9,7 +9,7 @@ async fn robots_txt_allows_crawling_and_points_to_the_sitemap(app: Application) 
         .await
         .assert_ok()
         .assert_header("content-type", "text/plain; charset=utf-8")
-        .assert_see_in_order(&["User-agent: *", "Allow: /", "Disallow: /api/"])
+        .assert_see_in_order(&["User-agent: *", "Allow: /", "Disallow: /api/", "Disallow: /up"])
         .assert_see(&format!("Sitemap: {origin}/sitemap.xml"))
         // Private pages must stay fetchable so crawlers can read their noindex.
         .assert_dont_see("Disallow: /login")
@@ -26,6 +26,9 @@ async fn the_sitemap_lists_only_public_pages(app: Application) {
         .assert_header("content-type", "application/xml; charset=utf-8")
         .assert_see_html(&format!("<loc>{origin}/</loc>"))
         .assert_see_html(&format!("<loc>{origin}/privasi</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/store/karanggetas</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/store/csb-mall</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/store/paris-van-java</loc>"))
         .assert_dont_see("/login")
         .assert_dont_see("/analytics");
 }
@@ -96,6 +99,85 @@ fn other_hosts_redirect_to_the_app_url_host() {
         canonical_host_redirect(app_url, "www.enscollections.com", "/privasi?utm_source=ig").as_deref(),
         Some("https://enscollections.com/privasi?utm_source=ig"),
     );
+    assert_eq!(
+        canonical_host_redirect(app_url, "www.enscollections.com", "/privasi/?a=1").as_deref(),
+        Some("https://enscollections.com/privasi?a=1"),
+    );
+    assert_eq!(
+        canonical_host_redirect(app_url, "www.enscollections.com", "/").as_deref(),
+        Some("https://enscollections.com/"),
+    );
     assert_eq!(canonical_host_redirect(app_url, "enscollections.com", "/"), None);
     assert_eq!(canonical_host_redirect(app_url, "EnsCollections.com:443", "/"), None);
+}
+
+#[laravel::test]
+async fn each_store_page_has_its_own_title_description_and_canonical_link(app: Application) {
+    for (slug, title, description) in [
+        (
+            "karanggetas",
+            "Toko emas dan berlian Karanggetas Cirebon · En's Collections",
+            "Store pusat En's Collections di Jl. Karanggetas No. 216, Pekalipan, Cirebon",
+        ),
+        (
+            "csb-mall",
+            "En's Collections CSB Mall Cirebon: toko emas dan berlian",
+            "Cirebon Super Block (CSB Mall) lantai LG, Kesambi, Cirebon",
+        ),
+        (
+            "paris-van-java",
+            "En's Collections Paris Van Java (PVJ) Bandung: toko emas dan berlian",
+            "Paris Van Java (PVJ) RLB II, Sukajadi, Bandung",
+        ),
+    ] {
+        let page = url::to(&format!("/store/{slug}"));
+
+        app.get(format!("/store/{slug}"))
+            .await
+            .assert_head()
+            .title(title)
+            .link("canonical", &page)
+            .meta("og:url", &page)
+            .missing("robots");
+        app.get(format!("/store/{slug}"))
+            .await
+            .assert_ok()
+            .assert_see(description);
+    }
+}
+
+#[laravel::test]
+async fn each_store_page_describes_its_store_under_its_own_url(app: Application) {
+    let origin = url::to("/");
+    let page = url::to("/store/csb-mall");
+
+    app.get("/store/csb-mall")
+        .await
+        .assert_head()
+        .schema("JewelryStore")
+        .schema("BreadcrumbList");
+    app.get("/store/csb-mall")
+        .await
+        .assert_ok()
+        .assert_see(&format!(r#""@id":"{page}""#))
+        .assert_see(&format!(r#""url":"{page}""#))
+        .assert_see(&format!(r#""parentOrganization":{{"@id":"{origin}/#organization"}}"#))
+        .assert_see(r#""streetAddress":"Cirebon Super Block, lantai LG, Kesambi""#)
+        .assert_see(r#""postalCode":"45131""#)
+        .assert_see("https://maps.google.com/?cid=14347032590424828644")
+        .assert_see(r#""opens":"10:00""#)
+        .assert_see(r#""closes":"22:00""#)
+        .assert_dont_see("aggregateRating")
+        .assert_dont_see("priceRange");
+}
+
+#[laravel::test]
+async fn karanggetas_publishes_its_weekday_hours_and_closes_on_sunday(app: Application) {
+    app.get("/store/karanggetas")
+        .await
+        .assert_ok()
+        .assert_see(r#""dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]"#)
+        .assert_see(r#""opens":"09:00""#)
+        .assert_see(r#""closes":"16:45""#)
+        .assert_dont_see("Sunday");
 }
