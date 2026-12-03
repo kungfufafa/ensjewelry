@@ -1,0 +1,521 @@
+/*
+  Seasonal previews (/?tema=<key>). Every rule here is scoped to a season root (the page wrapper and the
+  phone action bar carry data-season), so the page without a season is untouched.
+
+  A season's stylesheet (resources/css/seasons/<key>.css) sets, under [data-season='<key>']:
+    - the brand palette it changes: --p-bg, --p-surface, --p-ink, --p-muted, --p-accent(-ink),
+      --p-action(-ink), --p-inv-bg, --p-inv-surface, --p-inv-ink, --p-inv-muted, --p-inv-accent(-ink),
+      --p-inv-action(-ink) (the same names as resources/views/app.html);
+    - the season tokens below, when the defaults do not suit;
+    - its Scene's styles, the hero's shade (.ens-hero::after) and the photo's crop (.ens-hero__photo
+      object-position), and any finishing touches to the campaign band, ornaments and footer line.
+
+  Motion: decorative parts take one of the classes s-twinkle, s-sway, s-drift or s-glint (bottom of this
+  file), tuned per element with --s-dur, --s-delay and the class's own custom properties. They move only
+  with prefers-reduced-motion: no-preference and when the page has not switched motion off.
+
+  Phones: every season's hero gives its illustration the same top band (--season-hero-top) and sets the
+  words below it, so the countdown and both buttons fit one 390x844 screen.
+*/
+
+:root:has(.season-bar) {
+    --season-bar-h: 36px;
+    scroll-padding-top: calc(var(--nav) + var(--season-bar-h));
+}
+
+/* Zero specificity, so a season's own tokens and rules win whatever order the stylesheets load in */
+:where([data-season]) {
+    --season-bar-bg: var(--p-inv-bg);
+    --season-bar-ink: var(--p-inv-ink);
+    --season-bar-link: var(--p-inv-ink);
+    --season-eyebrow: #fff;
+    --season-eyebrow-line: rgb(255 255 255 / 0.55);
+    --season-hero-shade: 20 14 10;
+    --season-gold: var(--p-inv-accent);
+    --season-countdown-bg: rgb(0 0 0 / 0.32);
+    --season-countdown-ink: #fff;
+    --season-countdown-line: rgb(255 255 255 / 0.35);
+    --season-countdown-n: var(--season-gold);
+    --season-campaign-bg: var(--p-inv-bg);
+    --season-campaign-ink: var(--p-inv-ink);
+    --season-campaign-muted: var(--p-inv-muted);
+    --season-ornament: var(--accent);
+    --season-hero-top: 196px;
+    /* How tall a season's photo stands on a phone, as a band behind the illustration; it fades out under
+       the words, which start at --season-hero-top */
+    --season-photo-band: 270px;
+
+    /* The design system derives these from the palette once, on :root; a season's palette only reaches
+       the page if they are derived again where it is set. */
+    --bg: var(--p-bg);
+    --surface: var(--p-surface);
+    --ink: var(--p-ink);
+    --muted: var(--p-muted);
+    --accent: var(--p-accent);
+    --accent-ink: var(--p-accent-ink);
+    --card: var(--p-surface);
+    --action: var(--p-action);
+    --action-ink: var(--p-action-ink);
+    --line: color-mix(in oklab, var(--ink) 11%, transparent);
+    --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
+    --fx-bg: var(--bg);
+    --fx-surface: var(--surface);
+    --fx-ink: var(--ink);
+    --fx-muted: var(--muted);
+    --fx-accent: var(--accent);
+    --fx-accent-ink: var(--accent-ink);
+}
+
+.season-root {
+    color: var(--ink);
+}
+
+/* The bar: fixed above the fixed header, which moves down by its height */
+.season-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 51;
+    display: flex;
+    align-items: center;
+    height: var(--season-bar-h);
+    background: var(--season-bar-bg);
+    color: var(--season-bar-ink);
+    font-size: var(--t-label);
+    line-height: 1.2;
+}
+
+.season-bar__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.season-bar__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.02em;
+}
+
+.season-bar__sep {
+    opacity: 0.6;
+}
+
+.season-bar__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--season-bar-h);
+    color: var(--season-bar-link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.season-bar__link-short {
+    display: none;
+}
+
+/* Narrow phones (360px Android): the season's line keeps its year; the link shrinks to "WhatsApp" */
+@media (max-width: 400px) {
+    .season-bar__inner {
+        gap: var(--s-3);
+    }
+
+    .season-bar__sep,
+    .season-bar__link-full {
+        display: none;
+    }
+
+    .season-bar__link-short {
+        display: inline;
+    }
+}
+
+.season-bar__link:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -2px;
+}
+
+.season-root .nav {
+    top: var(--season-bar-h);
+}
+
+/* Phones: once the action bar (with its own WhatsApp button) slides up, the season bar slides away and the
+   header returns to the top, so the screen never carries three fixed strips and two WhatsApp buttons. */
+@media (max-width: 639px) {
+    .season-bar,
+    .season-root .nav {
+        transition:
+            transform 240ms var(--ease),
+            top 240ms var(--ease),
+            visibility 0s;
+    }
+
+    :root:has(> body > nav.actionbar[data-bar='shown']) .season-bar {
+        transform: translateY(-100%);
+        visibility: hidden;
+        transition:
+            transform 240ms var(--ease),
+            visibility 0s 240ms;
+    }
+
+    :root:has(> body > nav.actionbar[data-bar='shown']) .season-root .nav {
+        top: 0;
+    }
+
+    :root:has(> body > nav.actionbar[data-bar='shown']) .season-root .nav.is-open .nav__links {
+        top: var(--nav);
+    }
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+    .season-bar,
+    .season-root .nav {
+        transition: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .season-root .nav.is-open .nav__links {
+        top: calc(var(--nav) + var(--season-bar-h));
+    }
+}
+
+.season-root main > .hero.ens-hero {
+    margin-top: calc(var(--nav) + var(--season-bar-h));
+    min-height: min(calc(100svh - var(--nav) - var(--season-bar-h)), 780px);
+}
+
+@media (max-width: 639px) {
+    .season-root main > .hero.ens-hero {
+        min-height: calc(88svh - var(--nav) - var(--season-bar-h));
+        padding-top: var(--season-hero-top);
+        padding-bottom: var(--s-6);
+    }
+}
+
+/* The hero's words stay above the motif layer */
+.season-root .ens-hero > .wrap {
+    position: relative;
+    z-index: 1;
+}
+
+:where(.season-root) .ens-hero::after {
+    background: linear-gradient(
+        to top,
+        rgb(var(--season-hero-shade) / 0.8),
+        rgb(var(--season-hero-shade) / 0.25) 55%,
+        rgb(var(--season-hero-shade) / 0.05)
+    );
+}
+
+.season-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.season-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-3);
+    color: var(--season-eyebrow);
+    font-size: var(--t-label);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.season-eyebrow::before {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--season-eyebrow-line);
+}
+
+/* The eyebrow and the countdown share a row, and wrap onto two lines on a narrow phone */
+.season-eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+}
+
+.season-countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 36px;
+    padding: 4px var(--s-4) 4px var(--s-3);
+    border: 1px solid var(--season-countdown-line);
+    border-radius: 999px;
+    background: var(--season-countdown-bg);
+    color: var(--season-countdown-ink);
+    font-size: var(--t-small);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+.season-countdown__n {
+    color: var(--season-countdown-n);
+    font-family: var(--font-display);
+    font-size: 1.45em;
+    font-weight: var(--display-weight);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.season-countdown__date,
+.season-countdown__greeting {
+    color: var(--season-countdown-n);
+    font-weight: 500;
+}
+
+/* On the day the greeting itself is the headline of the pill, in the display face like the count */
+.season-countdown__greeting {
+    font-family: var(--font-display);
+    font-size: 1.3em;
+    font-weight: var(--display-weight);
+    line-height: 1.1;
+    letter-spacing: 0;
+}
+
+.season-countdown__mark {
+    width: 18px;
+    height: 18px;
+    color: var(--season-countdown-n);
+}
+
+/* The emblem a season draws in currentColor; a wrapper sizes it */
+.season-ornament {
+    display: inline-flex;
+    flex: none;
+}
+
+.season-ornament > svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* A small mark above each section heading */
+.season-heading-mark {
+    width: 22px;
+    height: 22px;
+    color: var(--season-ornament);
+}
+
+/* The campaign band, between the hero and the collections */
+.season-campaign {
+    position: relative;
+    overflow: clip;
+    background: var(--season-campaign-bg);
+    color: var(--season-campaign-ink);
+    --ink: var(--season-campaign-ink);
+    --muted: var(--season-campaign-muted);
+    --action: var(--p-inv-action);
+    --action-ink: var(--p-inv-action-ink);
+}
+
+/* The design system makes every main > section a screen tall; the band takes its content's height */
+main > section.season-campaign:not(.hero) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: var(--s-8) 0;
+}
+
+main > section.season-campaign > .wrap.season-campaign__inner {
+    display: grid;
+    height: auto;
+}
+
+.season-campaign__art {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.season-campaign__inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-6);
+}
+
+.season-campaign__emblem {
+    width: 72px;
+    height: 72px;
+    color: var(--season-gold);
+}
+
+.season-campaign__text {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 60ch;
+}
+
+/* Set like the hero's eyebrow, so the band reads as the same campaign */
+.season-campaign__label {
+    color: var(--season-gold);
+    font-size: var(--t-label);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.season-campaign h2 {
+    color: var(--ink);
+    font-size: clamp(28px, 1.6vw + 20px, 40px);
+}
+
+.season-campaign__text > p:last-child {
+    color: var(--muted);
+    font-size: var(--t-lead);
+    line-height: 1.5;
+}
+
+@media (max-width: 899px) {
+    .season-campaign__inner {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+        gap: var(--s-5);
+    }
+
+    .season-campaign__emblem {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+@media (max-width: 639px) {
+    .season-campaign__cta {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* The footer's top edge: a still strip of the season's motif (FooterArt), over the footer's own padding */
+.season-root .ens-footer:has(> .season-footer-art) {
+    position: relative;
+    padding-top: calc(var(--s-9) + 36px);
+}
+
+.season-footer-art {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 64px;
+    overflow: clip;
+    pointer-events: none;
+}
+
+/* The footer's strip never moves, whatever classes its parts share with the hero */
+.season-footer-art * {
+    animation: none !important;
+}
+
+/* The footer's seasonal line, above the wordmark */
+.season-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding-bottom: var(--s-6);
+    color: var(--season-gold);
+    font-family: var(--font-display);
+    font-size: clamp(20px, 0.8vw + 16px, 26px);
+    font-weight: var(--display-weight);
+    line-height: 1.3;
+}
+
+.season-footer__mark {
+    width: 28px;
+    height: 28px;
+}
+
+/* --- Shared motion. Transforms and opacity only; nothing moves when motion is reduced or switched off ---
+
+   Never put an SVG transform attribute on an element with an s-* class: the animation's CSS transform
+   replaces it and the part jumps to the origin. Place it on a wrapping <g transform="..."> instead. */
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) .season-root .s-twinkle {
+        animation: season-twinkle var(--s-dur, 2.8s) ease-in-out var(--s-delay, 0s) infinite;
+    }
+
+    html:not([data-motion='off']) .season-root .s-sway {
+        transform-origin: 50% 0;
+        animation: season-sway var(--s-dur, 6s) ease-in-out var(--s-delay, 0s) infinite;
+    }
+
+    html:not([data-motion='off']) .season-root .s-drift {
+        animation: season-drift var(--s-dur, 9s) linear var(--s-delay, 0s) infinite;
+    }
+
+    html:not([data-motion='off']) .season-root .s-glint {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: season-glint var(--s-dur, 4.8s) ease-in-out var(--s-delay, 0s) infinite;
+    }
+}
+
+/* Lights: dim to --s-low (default 0.35) and back */
+@keyframes season-twinkle {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: var(--s-low, 0.35);
+    }
+}
+
+/* Hanging things: swing --s-angle (default 2.5deg) each way from the top */
+@keyframes season-sway {
+    0%,
+    100% {
+        transform: rotate(calc(var(--s-angle, 2.5deg) * -1));
+    }
+
+    50% {
+        transform: rotate(var(--s-angle, 2.5deg));
+    }
+}
+
+/* Sparkles and petals: rise (or fall, with a positive --s-rise) by --s-rise and fade in and out */
+@keyframes season-drift {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+
+    20%,
+    70% {
+        opacity: var(--s-peak, 0.9);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate3d(var(--s-sideways, 12px), var(--s-rise, -80px), 0) rotate(var(--s-turn, 45deg));
+    }
+}
+
+/* Stars: a slow breath of light */
+@keyframes season-glint {
+    0%,
+    100% {
+        opacity: var(--s-low, 0.6);
+        transform: scale(0.88);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}

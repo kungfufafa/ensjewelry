@@ -1,0 +1,369 @@
+/* Imlek 2578: lacquer red and gold. Gold is never body text on white; it is a line, an ornament, or text on
+   deep lacquer (#3a0b0e), where it reads at about 9:1. On white the accent is lacquer red (#a3262a, 7:1). */
+[data-season='imlek'] {
+    --p-accent: #a3262a;
+    --p-accent-ink: #ffffff;
+    --p-action: #9b1c20;
+    --p-action-ink: #ffffff;
+    --p-inv-bg: #3a0b0e;
+    --p-inv-surface: #4b1216;
+    --p-inv-ink: #ffffff;
+    --p-inv-muted: #dcc3bd;
+    --p-inv-accent: #e2c27a;
+    --p-inv-accent-ink: #3a0b0e;
+    --p-inv-action: #e2c27a;
+    --p-inv-action-ink: #3a0b0e;
+
+    --imlek-gold: #e2c27a;
+    --imlek-red: #b3181e;
+    --imlek-lacquer: #3a0b0e;
+
+    --season-bar-bg: var(--imlek-lacquer);
+    --season-bar-ink: rgb(255 255 255 / 0.9);
+    --season-bar-link: var(--imlek-gold);
+    --season-eyebrow: var(--imlek-gold);
+    --season-eyebrow-line: var(--imlek-gold);
+    --season-hero-shade: 38 8 10;
+    --season-gold: var(--imlek-gold);
+    --season-countdown-bg: rgb(46 6 9 / 0.66);
+    --season-countdown-line: rgb(226 194 122 / 0.6);
+    --season-campaign-bg: #6e1116;
+    /* On the band's red (#6e1116 to #8e1a1f) this cream reads at 7:1 or better */
+    --season-campaign-muted: #f4dfd8;
+    --season-ornament: #a3262a;
+}
+
+[data-season='imlek'] .season-bar {
+    border-bottom: 1px solid rgb(226 194 122 / 0.4);
+}
+
+/* In the hero the main button turns gold on lacquer ink, like the bar's link */
+[data-season='imlek'] .ens-hero {
+    --action: var(--imlek-gold);
+    --action-ink: var(--imlek-lacquer);
+}
+
+/* The eyebrow's rule ends in a small gold lozenge */
+[data-season='imlek'] .season-eyebrow::before {
+    width: 40px;
+    height: 7px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 7'%3E%3Cpath d='M0 3.5h32' stroke='%23e2c27a' stroke-width='1'/%3E%3Cpath d='M36.5 0 40 3.5 36.5 7 33 3.5Z' fill='%23e2c27a'/%3E%3C/svg%3E")
+        no-repeat center / contain;
+}
+
+/* --- The hero: on a wide screen the gold necklace sits on the right, the left is lacquer under the words --- */
+@media (min-width: 640px) {
+    [data-season='imlek'] .ens-hero__photo {
+        left: auto;
+        right: 0;
+        width: 68%;
+        object-position: 50% 40%;
+        mask-image: linear-gradient(to right, transparent, #000 30%);
+    }
+
+    [data-season='imlek'] .ens-hero::after {
+        background:
+            radial-gradient(ellipse 34% 46% at 88% 22%, rgb(226 60 40 / 0.2), transparent 70%),
+            radial-gradient(ellipse 55% 70% at 18% 62%, rgb(150 26 32 / 0.5), transparent 75%),
+            linear-gradient(to bottom, rgb(38 8 10 / 0.72), rgb(38 8 10 / 0) 28%),
+            linear-gradient(to right, rgb(38 8 10 / 0.6), rgb(38 8 10 / 0.25) 45%, rgb(38 8 10 / 0) 62%),
+            linear-gradient(to top, rgb(38 8 10 / 0.7), rgb(38 8 10 / 0) 45%);
+    }
+}
+
+/* On a phone the photo becomes a band across the top that fades into lacquer, and the words sit below it */
+@media (max-width: 639px) {
+    [data-season='imlek'] .ens-hero__photo {
+        height: var(--season-photo-band);
+        object-position: 52% 30%;
+    }
+
+    [data-season='imlek'] .ens-hero::after {
+        background:
+            linear-gradient(to bottom, rgb(38 8 10 / 0.6), rgb(38 8 10 / 0) 110px),
+            linear-gradient(
+                to bottom,
+                rgb(58 11 14 / 0) 110px,
+                rgb(58 11 14 / 0.92) var(--season-hero-top),
+                #3a0b0e var(--season-photo-band)
+            );
+    }
+}
+
+[data-season='imlek'] .season-heading-mark {
+    width: 24px;
+    height: 26px;
+}
+
+/* --- The scene --- */
+.imlek-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+/* The carved lintel: lacquer edged in gold, with the key-fret along it */
+.imlek-lintel {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 22px;
+    background: linear-gradient(#2a0608, #4a0d11);
+    border-block: 1px solid rgb(226 194 122 / 0.7);
+}
+
+.imlek-lintel--hero {
+    top: 0;
+    box-shadow: 0 6px 14px rgb(0 0 0 / 0.35);
+}
+
+.imlek-plum {
+    position: absolute;
+    display: block;
+    max-width: none;
+    height: auto;
+    overflow: visible;
+}
+
+.imlek-plum--hero {
+    top: 14px;
+    left: -4px;
+    width: clamp(420px, 48vw, 720px);
+    filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.4));
+}
+
+.imlek-clouds {
+    position: absolute;
+    display: block;
+    height: auto;
+    overflow: visible;
+}
+
+.imlek-clouds--hero {
+    right: 6%;
+    bottom: 12%;
+    width: 260px;
+    opacity: 0.5;
+}
+
+/* Lanterns hang from the lintel on the right */
+.imlek-hang {
+    position: absolute;
+    top: 20px;
+    right: var(--right);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--size);
+    filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.38));
+}
+
+.imlek-hang__cord {
+    width: 1.5px;
+    height: var(--cord);
+    background: linear-gradient(to bottom, #8e1a1f, #c3343a);
+}
+
+.imlek-hang__bead {
+    width: 6px;
+    height: 6px;
+    margin: -1px 0 -1px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff1c6, #c9a24f 70%);
+}
+
+.imlek-hang__lamp {
+    position: relative;
+    width: 100%;
+}
+
+/* The light inside the silk, glowing out a little and breathing slowly */
+.imlek-hang__glow {
+    position: absolute;
+    inset: -30% -40%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 120 70 / 0.45), rgb(255 90 50 / 0.12) 55%, transparent);
+    --s-low: 0.55;
+    --s-dur: 3.6s;
+}
+
+.imlek-lantern,
+.imlek-tassel {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.imlek-hang__tassel {
+    width: 38%;
+    margin-top: -2px;
+}
+
+/* Petals fall from the branch on the top left; sparkles rise past the lanterns on the right */
+.imlek-petals {
+    position: absolute;
+    top: 30px;
+    left: 0;
+    width: 42%;
+    height: 230px;
+}
+
+.imlek-petal {
+    position: absolute;
+    overflow: visible;
+}
+
+.imlek-sparkles {
+    position: absolute;
+    top: 38%;
+    right: 0;
+    bottom: 8%;
+    width: 30%;
+    color: #f6dc9a;
+}
+
+.imlek-sparkle {
+    position: absolute;
+    overflow: visible;
+    filter: drop-shadow(0 0 4px rgb(255 221 150 / 0.8));
+}
+
+/* The clouds drift a little to and fro */
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) .imlek-clouds {
+        animation: imlek-cloud 16s ease-in-out infinite;
+    }
+}
+
+@keyframes imlek-cloud {
+    0%,
+    100% {
+        transform: translate3d(-10px, 0, 0);
+    }
+
+    50% {
+        transform: translate3d(10px, 0, 0);
+    }
+}
+
+@media (max-width: 1023px) {
+    .imlek-hang--wide {
+        display: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .imlek-lintel {
+        height: 16px;
+    }
+
+    .imlek-hang {
+        top: 14px;
+        right: var(--right-sm, var(--right));
+        width: calc(var(--size) * 0.62);
+    }
+
+    .imlek-hang__cord {
+        height: var(--cord-sm, calc(var(--cord) * 0.5));
+    }
+
+    .imlek-plum--hero {
+        top: 8px;
+        width: 360px;
+    }
+
+    .imlek-clouds--hero {
+        top: 128px;
+        right: 4%;
+        bottom: auto;
+        width: 150px;
+        opacity: 0.45;
+    }
+
+    /* Petals and sparkles stay in the photo band, above the words */
+    .imlek-petals {
+        --imlek-fall: 80px;
+        top: 20px;
+        width: 60%;
+        height: 110px;
+    }
+
+    .imlek-sparkles {
+        top: 90px;
+        bottom: auto;
+        width: 50%;
+        height: 80px;
+    }
+}
+
+/* --- The campaign band: red lacquer between two lintels, lanterns at the right --- */
+main > section.season-campaign:not(.hero):is([data-season='imlek'] *) {
+    padding: calc(var(--s-8) + 22px) 0;
+    background:
+        radial-gradient(ellipse 50% 120% at 88% 0%, rgb(255 110 70 / 0.22), transparent 70%),
+        radial-gradient(ellipse 45% 100% at 0% 100%, rgb(226 194 122 / 0.14), transparent 70%),
+        linear-gradient(120deg, #8e1a1f, #6e1116 55%, #560c11);
+}
+
+.imlek-lintel--band-top {
+    top: 0;
+}
+
+.imlek-lintel--band-bottom {
+    bottom: 0;
+}
+
+.imlek-clouds--band {
+    left: 2%;
+    bottom: 30px;
+    width: 220px;
+    opacity: 0.35;
+}
+
+.imlek-plum--band {
+    right: -40px;
+    bottom: 10px;
+    width: 420px;
+    opacity: 0.9;
+    transform: scale(-1, -1);
+}
+
+.imlek-hang--band {
+    top: 22px;
+}
+
+/* On the band the CTA sits where the lanterns hang, so they make room on narrower screens */
+@media (max-width: 1279px) {
+    .imlek-hang--band,
+    .imlek-plum--band {
+        display: none;
+    }
+}
+
+@media (max-width: 899px) {
+    .imlek-clouds--band {
+        right: 4%;
+        left: auto;
+        bottom: auto;
+        top: 46px;
+        width: 140px;
+    }
+}
+
+/* The footer opens under the same carved lintel, with a warm red glow at its top right */
+[data-season='imlek'] .ens-footer {
+    border-top: 1px solid rgb(226 194 122 / 0.7);
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M0 16.5H4V5.5H15V13H8.5V9.5H12M15 16.5H20' fill='none' stroke='%23e2c27a' stroke-width='1' stroke-linecap='square'/%3E%3C/svg%3E")
+            repeat-x 0 0 / 20px 22px,
+        linear-gradient(rgb(226 194 122 / 0.7), rgb(226 194 122 / 0.7)) no-repeat 0 22px / 100% 1px,
+        linear-gradient(#2a0608, #4a0d11) no-repeat 0 0 / 100% 22px,
+        radial-gradient(ellipse 45% 30% at 92% 0%, rgb(179 24 30 / 0.35), transparent 70%),
+        var(--p-inv-bg);
+}
+
+[data-season='imlek'] .season-footer {
+    padding-top: var(--s-2);
+}

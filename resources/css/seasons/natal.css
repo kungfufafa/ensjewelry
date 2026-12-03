@@ -1,0 +1,216 @@
+/* Natal: deep evergreen and warm gold, with a touch of deep red. Gold is never body text on white
+   (2.6:1); it is a line, a sparkle, or text on evergreen, where it reads at 7.5:1. */
+[data-season='natal'] {
+    --p-accent: #86672a;
+    --p-accent-ink: #ffffff;
+    --p-action: #1d4a38;
+    --p-action-ink: #ffffff;
+    --p-inv-bg: #0f2a20;
+    --p-inv-surface: #17382b;
+    --p-inv-ink: #ffffff;
+    --p-inv-muted: #b4c3bb;
+    --p-inv-accent: #dcbb72;
+    --p-inv-accent-ink: #0f2a20;
+    --p-inv-action: #dcbb72;
+    --p-inv-action-ink: #0f2a20;
+
+    --natal-gold: #dcbb72;
+    --natal-red: #b0283c;
+
+    --season-bar-bg: #0f2a20;
+    --season-bar-ink: rgb(255 255 255 / 0.9);
+    --season-bar-link: var(--natal-gold);
+    --season-eyebrow: var(--natal-gold);
+    --season-eyebrow-line: var(--natal-gold);
+    --season-hero-shade: 9 28 21;
+    --season-gold: var(--natal-gold);
+    --season-countdown-bg: rgb(9 28 21 / 0.62);
+    --season-countdown-line: rgb(220 187 114 / 0.55);
+    --season-campaign-bg: #0f2a20;
+    --season-ornament: var(--natal-red);
+}
+
+[data-season='natal'] .season-bar {
+    border-bottom: 1px solid rgb(220 187 114 / 0.35);
+}
+
+/* In the hero the main button turns gold on evergreen ink, like the bar's link */
+[data-season='natal'] .ens-hero {
+    --action: var(--natal-gold);
+    --action-ink: #0f2a20;
+}
+
+[data-season='natal'] .ens-hero__photo {
+    object-position: 50% 18%;
+}
+
+/* On a wide screen the words sit over the tree on the left, so that side darkens too */
+@media (min-width: 640px) {
+    [data-season='natal'] .ens-hero::after {
+        background:
+            linear-gradient(to bottom, rgb(9 28 21 / 0.6), rgb(9 28 21 / 0) 26%),
+            linear-gradient(to right, rgb(9 28 21 / 0.82), rgb(9 28 21 / 0.42) 45%, rgb(9 28 21 / 0) 66%),
+            linear-gradient(to top, rgb(9 28 21 / 0.8), rgb(9 28 21 / 0.18) 50%, rgb(9 28 21 / 0.05));
+    }
+}
+
+/* On a phone the landscape photo cannot lift the face clear of the words, so it becomes a band across
+   the top that fades into evergreen, and the words sit below it */
+@media (max-width: 639px) {
+    [data-season='natal'] .ens-hero__photo {
+        height: var(--season-photo-band);
+        object-position: 60% 0%;
+    }
+
+    [data-season='natal'] .ens-hero::after {
+        background:
+            linear-gradient(to bottom, rgb(9 28 21 / 0.55), rgb(9 28 21 / 0) 90px),
+            linear-gradient(
+                to bottom,
+                rgb(9 28 21 / 0) 110px,
+                rgb(9 28 21 / 0.9) var(--season-hero-top),
+                rgb(9 28 21) var(--season-photo-band)
+            );
+    }
+}
+
+/* The section headings' mark is red on the warm page; the campaign band and footer marks are gold */
+[data-season='natal'] .season-heading-mark {
+    width: 24px;
+    height: 24px;
+}
+
+/* --- The scene --- */
+.natal-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+/* Never narrower than 1100px, so on a phone the swags and bulbs keep their size and the middle shows */
+.natal-garland {
+    position: absolute;
+    left: 50%;
+    width: max(100%, 1100px);
+    max-width: none;
+    height: auto;
+    overflow: visible;
+    transform: translateX(-50%);
+}
+
+.natal-garland--hero {
+    top: -8px;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+
+.natal-hang {
+    position: absolute;
+    top: 0;
+    /* --right is the cord's distance from the edge */
+    right: calc(var(--right) - var(--size) / 2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--size);
+    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.35));
+}
+
+.natal-hang__ribbon {
+    width: 1px;
+    height: var(--len);
+    background: linear-gradient(to bottom, rgb(220 187 114 / 0.4), #dcbb72);
+}
+
+.natal-bauble,
+.natal-star {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.natal-hang[data-kind='star'] .natal-hang__ribbon {
+    margin-bottom: -14%;
+}
+
+/* Sparkles rise through a box at the right of the hero, clear of the words on the left */
+.natal-sparkles {
+    position: absolute;
+    top: 20%;
+    right: 0;
+    bottom: 0;
+    width: 34%;
+    color: #f6dc9a;
+}
+
+.natal-sparkle {
+    position: absolute;
+    overflow: visible;
+    filter: drop-shadow(0 0 4px rgb(255 221 150 / 0.8));
+}
+
+@media (max-width: 639px) {
+    .natal-garland--hero {
+        top: -12px;
+    }
+
+    /* The star hangs from the hook nearest the right edge of the phone's middle of the string */
+    .natal-hang {
+        right: calc(var(--right-sm, var(--right)) - var(--size) * 0.36);
+        width: calc(var(--size) * 0.72);
+    }
+
+    .natal-hang[data-kind='star'] {
+        --right-sm: 57px;
+    }
+
+    .natal-hang__ribbon {
+        height: calc(var(--len) * 0.5);
+    }
+
+    .natal-hang[data-on='wide'] {
+        display: none;
+    }
+
+    /* Only the photo band, above the words */
+    .natal-sparkles {
+        top: 70px;
+        bottom: auto;
+        width: 45%;
+        height: 110px;
+    }
+}
+
+/* --- The campaign band --- */
+main > section.season-campaign:not(.hero):is([data-season='natal'] *) {
+    padding: calc(var(--s-8) + 48px) 0 var(--s-8);
+    background:
+        radial-gradient(ellipse 60% 120% at 100% 0%, rgb(176 40 60 / 0.22), transparent 70%),
+        radial-gradient(ellipse 50% 100% at 0% 100%, rgb(220 187 114 / 0.1), transparent 70%), #0f2a20;
+    border-bottom: 1px solid rgb(220 187 114 / 0.3);
+}
+
+.natal-garland--band {
+    top: -10px;
+    width: max(100%, 1100px);
+}
+
+.natal-hang--band {
+    top: 0;
+}
+
+@media (max-width: 899px) {
+    .natal-hang--band {
+        display: none;
+    }
+}
+
+/* The footer opens under the same lights, pulled taut and still */
+.natal-garland--footer {
+    top: -6px;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+
+[data-season='natal'] .season-footer {
+    padding-top: var(--s-2);
+}

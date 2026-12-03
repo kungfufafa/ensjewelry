@@ -13,7 +13,7 @@ pub fn routes(route: &mut Router) {
         Head::new()
             .exact_title("En's Collections: toko emas dan berlian di Cirebon dan Bandung")
             .description(
-                "Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga showroom: \
+                "Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store: \
                  Karanggetas dan CSB Mall di Cirebon, Paris Van Java di Bandung.",
             )
             .og_description(

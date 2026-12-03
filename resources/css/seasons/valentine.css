@@ -1,0 +1,267 @@
+/* Valentine: deep wine and rose with soft gold. Gold is a line or text on wine (about 10:1), never body
+   text on white; the light-background accent is a deep rose (#8a2c46, about 8:1 on white). */
+[data-season='valentine'] {
+    --p-surface: #f8eff0;
+    --p-ink: #2a1419;
+    --p-accent: #8a2c46;
+    --p-accent-ink: #ffffff;
+    --p-action: #7a2238;
+    --p-action-ink: #ffffff;
+    --p-inv-bg: #2c0f19;
+    --p-inv-surface: #3b1623;
+    --p-inv-ink: #ffffff;
+    --p-inv-muted: #dcc3ca;
+    --p-inv-accent: #e6c98f;
+    --p-inv-accent-ink: #2c0f19;
+    --p-inv-action: #e6c98f;
+    --p-inv-action-ink: #2c0f19;
+
+    --valentine-gold: #e6c98f;
+    --valentine-rose: #c7778c;
+    --valentine-wine: #2c0f19;
+
+    --season-bar-bg: var(--valentine-wine);
+    --season-bar-ink: rgb(255 255 255 / 0.9);
+    --season-bar-link: var(--valentine-gold);
+    /* White, not gold: the eyebrow is small text over the bright photo, and gold there falls under AA.
+       Its rule stays gold. */
+    --season-eyebrow: #fff;
+    --season-eyebrow-line: var(--valentine-gold);
+    --season-hero-shade: 40 10 22;
+    --season-gold: var(--valentine-gold);
+    --season-countdown-bg: rgb(44 15 25 / 0.66);
+    --season-countdown-line: rgb(230 201 143 / 0.55);
+    --season-campaign-bg: var(--valentine-wine);
+    --season-ornament: var(--p-accent);
+}
+
+[data-season='valentine'] .season-bar {
+    border-bottom: 1px solid rgb(230 201 143 / 0.3);
+}
+
+/* In the hero the main button turns soft gold on wine ink, like the bar's link */
+[data-season='valentine'] .ens-hero {
+    --action: var(--valentine-gold);
+    --action-ink: var(--valentine-wine);
+}
+
+/* --- The hero: on a wide screen the solitaire sits on the right, the left is wine under the words. The
+   photo is already dark and warm, so it takes only a light wash. --- */
+@media (min-width: 640px) {
+    [data-season='valentine'] .ens-hero__photo {
+        left: auto;
+        right: 0;
+        width: 66%;
+        object-position: 50% 50%;
+        mask-image: linear-gradient(to right, transparent, #000 30%);
+    }
+
+    [data-season='valentine'] .ens-hero::after {
+        background:
+            radial-gradient(ellipse 34% 46% at 88% 22%, rgb(199 70 100 / 0.16), transparent 70%),
+            radial-gradient(ellipse 55% 70% at 18% 62%, rgb(110 26 52 / 0.45), transparent 75%),
+            linear-gradient(to bottom, rgb(40 10 22 / 0.7), rgb(40 10 22 / 0) 28%),
+            linear-gradient(to right, rgb(40 10 22 / 0.55), rgb(40 10 22 / 0.2) 45%, rgb(40 10 22 / 0) 62%),
+            linear-gradient(to top, rgb(40 10 22 / 0.65), rgb(40 10 22 / 0) 45%);
+    }
+}
+
+/* On a phone the photo becomes a band across the top that fades into wine, and the words sit below it */
+@media (max-width: 639px) {
+    [data-season='valentine'] .ens-hero__photo {
+        height: var(--season-photo-band);
+        object-position: 50% 45%;
+    }
+
+    [data-season='valentine'] .ens-hero::after {
+        background:
+            linear-gradient(to bottom, rgb(40 10 22 / 0.6), rgb(40 10 22 / 0) 100px),
+            linear-gradient(
+                to bottom,
+                rgb(44 15 25 / 0) 110px,
+                rgb(44 15 25 / 0.92) var(--season-hero-top),
+                #2c0f19 var(--season-photo-band)
+            );
+    }
+}
+
+/* --- The scene --- */
+.valentine-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+/* Never narrower than 1100px, so on a phone the roses keep their size and the middle shows */
+.valentine-chain {
+    position: absolute;
+    left: 50%;
+    width: max(100%, 1100px);
+    max-width: none;
+    height: auto;
+    overflow: visible;
+    transform: translateX(-50%);
+}
+
+.valentine-chain--hero {
+    top: -6px;
+    filter: drop-shadow(0 3px 4px rgb(20 4 10 / 0.45));
+}
+
+.valentine-hang {
+    position: absolute;
+    top: 0;
+    right: var(--right);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--size);
+    filter: drop-shadow(0 8px 12px rgb(20 4 10 / 0.45));
+}
+
+.valentine-hang__ribbon {
+    width: 1px;
+    height: var(--len);
+    background: linear-gradient(to bottom, rgb(230 201 143 / 0.35), var(--valentine-gold));
+}
+
+/* The rings hang on a ribbon tied in a small bow, the ribbon meeting the solitaire */
+.valentine-hang[data-kind='rings'] .valentine-hang__ribbon {
+    width: 2px;
+    margin-bottom: -15%;
+    background: linear-gradient(to bottom, rgb(199 119 140 / 0.3), #c7778c);
+}
+
+.valentine-stone,
+.valentine-rings {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.valentine-petals {
+    position: absolute;
+    top: 14%;
+    right: 0;
+    bottom: 0;
+    width: 36%;
+    color: #f3d79e;
+}
+
+.valentine-petal {
+    position: absolute;
+    display: block;
+    filter: drop-shadow(0 2px 3px rgb(20 4 10 / 0.35));
+}
+
+.valentine-petal > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.valentine-glint {
+    position: absolute;
+    overflow: visible;
+    filter: drop-shadow(0 0 4px rgb(255 214 170 / 0.85));
+}
+
+@media (max-width: 639px) {
+    .valentine-chain--hero {
+        top: -10px;
+    }
+
+    .valentine-hang {
+        width: calc(var(--size) * 0.66);
+    }
+
+    .valentine-hang__ribbon {
+        height: calc(var(--len) * 0.55);
+    }
+
+    .valentine-hang[data-on='wide'] {
+        display: none;
+    }
+
+    /* The rings stay small and tucked in the top right, clear of the eyebrow and countdown */
+    .valentine-hang[data-kind='rings'] {
+        right: 3%;
+        width: 100px;
+    }
+
+    /* Two petals and one heart, inside the photo band above the words */
+    .valentine-petals {
+        --valentine-fall: 70px;
+        top: 64px;
+        bottom: auto;
+        width: 44%;
+        height: 60px;
+    }
+
+    .valentine-petal[data-on='wide'],
+    .valentine-glint[data-on='wide'] {
+        display: none;
+    }
+}
+
+/* --- The campaign band --- */
+main > section.season-campaign:not(.hero):is([data-season='valentine'] *) {
+    padding: calc(var(--s-8) + 44px) 0 var(--s-8);
+    background:
+        radial-gradient(ellipse 55% 120% at 100% 100%, rgb(199 119 140 / 0.24), transparent 70%),
+        radial-gradient(ellipse 50% 100% at 0% 0%, rgb(230 201 143 / 0.1), transparent 70%), var(--valentine-wine);
+    border-bottom: 1px solid rgb(230 201 143 / 0.3);
+}
+
+[data-season='valentine'] .season-campaign h2 {
+    font-size: clamp(34px, 2.4vw + 22px, 56px);
+    font-style: italic;
+}
+
+.valentine-chain--band {
+    top: -8px;
+}
+
+/* The rings, faint and large, behind the button at the right */
+.valentine-band-rings {
+    position: absolute;
+    right: 12%;
+    bottom: -18%;
+    width: 300px;
+    height: auto;
+    opacity: 0.16;
+}
+
+.valentine-hang--band {
+    top: 0;
+}
+
+@media (max-width: 899px) {
+    .valentine-hang--band {
+        display: none;
+    }
+
+    .valentine-band-rings {
+        right: -60px;
+        bottom: -40px;
+        width: 220px;
+        opacity: 0.12;
+    }
+}
+
+/* The footer opens under a taut, still chain of roses */
+.valentine-footer-chain {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: max(100%, 1100px);
+    max-width: none;
+    height: auto;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 3px 4px rgb(20 4 10 / 0.45));
+}
+
+[data-season='valentine'] .season-footer {
+    padding-top: var(--s-2);
+}

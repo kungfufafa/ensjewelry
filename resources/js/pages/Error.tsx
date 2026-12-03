@@ -49,7 +49,7 @@ export default function Error({ error }: Props) {
                         href="/#showroom"
                         className="inline-flex h-11 items-center rounded-full border border-[#231a14]/15 px-5 text-[15px] font-medium text-[#231a14] no-underline transition duration-150 hover:border-[#231a14]/40"
                     >
-                        Lihat showroom
+                        Lihat store
                     </a>
                 </div>
 

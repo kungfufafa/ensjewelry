@@ -1,0 +1,277 @@
+/* Lebaran (Idulfitri): deep emerald and gold. A frieze of eight-point stars hangs across the top like a
+   textile valance; brass lanterns and woven ketupat hang from it beside a gold crescent. Gold is only a line,
+   a light or text on emerald (about 7.3:1); on white the accent is a darker bronze (6:1 on white). */
+[data-season='lebaran'] {
+    --p-accent: #7a5f24;
+    --p-accent-ink: #ffffff;
+    --p-action: #0f4a3b;
+    --p-action-ink: #ffffff;
+    --p-inv-bg: #0b3229;
+    --p-inv-surface: #123f34;
+    --p-inv-ink: #ffffff;
+    --p-inv-muted: #b9ccc5;
+    --p-inv-accent: #d9b872;
+    --p-inv-accent-ink: #0b3229;
+    --p-inv-action: #d9b872;
+    --p-inv-action-ink: #0b3229;
+
+    --lebaran-gold: #d9b872;
+    --lebaran-deep: #0a2e25;
+
+    --season-bar-bg: var(--lebaran-deep);
+    --season-bar-ink: rgb(255 255 255 / 0.92);
+    --season-bar-link: var(--lebaran-gold);
+    --season-eyebrow: var(--lebaran-gold);
+    --season-eyebrow-line: var(--lebaran-gold);
+    --season-hero-shade: 7 38 31;
+    --season-gold: var(--lebaran-gold);
+    --season-campaign-bg: var(--lebaran-deep);
+    --season-ornament: #8a6a28;
+}
+
+[data-season='lebaran'] .season-bar {
+    border-bottom: 1px solid rgb(217 184 114 / 0.35);
+}
+
+/* A small gold crescent before the bar's line */
+[data-season='lebaran'] .season-bar__text::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    vertical-align: -1px;
+    background: var(--lebaran-gold);
+    -webkit-mask: radial-gradient(circle at 70% 36%, transparent 4.3px, #000 4.8px) center / 100% 100%;
+    mask: radial-gradient(circle at 70% 36%, transparent 4.3px, #000 4.8px) center / 100% 100%;
+    border-radius: 50%;
+}
+
+/* In the hero the main button turns gold on emerald ink, like the bar's link */
+[data-season='lebaran'] .ens-hero {
+    --action: var(--lebaran-gold);
+    --action-ink: var(--lebaran-deep);
+}
+
+[data-season='lebaran'] .ens-hero .btn--primary {
+    box-shadow:
+        0 0 0 1px rgb(255 240 200 / 0.35) inset,
+        0 10px 30px -10px rgb(217 184 114 / 0.6);
+}
+
+/* --- The hero: on a wide screen the gold chain lies on the right, the left is emerald under the words --- */
+@media (min-width: 640px) {
+    [data-season='lebaran'] .ens-hero__photo {
+        left: auto;
+        right: 0;
+        width: 66%;
+        object-position: 58% 50%;
+        mask-image: linear-gradient(to right, transparent, #000 30%);
+    }
+
+    [data-season='lebaran'] .ens-hero::after {
+        background:
+            radial-gradient(ellipse 34% 46% at 80% 26%, rgb(255 210 120 / 0.14), transparent 70%),
+            radial-gradient(ellipse 55% 70% at 18% 62%, rgb(24 92 70 / 0.5), transparent 75%),
+            linear-gradient(to bottom, rgb(7 38 31 / 0.78), rgb(7 38 31 / 0) 30%),
+            linear-gradient(to right, rgb(7 38 31 / 0.6), rgb(7 38 31 / 0.25) 45%, rgb(7 38 31 / 0) 62%),
+            linear-gradient(to top, rgb(7 38 31 / 0.7), rgb(7 38 31 / 0) 45%);
+    }
+}
+
+/* On a phone the photo becomes a band across the top that fades into emerald, and the words sit below it */
+@media (max-width: 639px) {
+    [data-season='lebaran'] .ens-hero__photo {
+        height: var(--season-photo-band);
+        object-position: 62% 50%;
+    }
+
+    [data-season='lebaran'] .ens-hero::after {
+        background:
+            linear-gradient(to bottom, rgb(7 38 31 / 0.7), rgb(7 38 31 / 0) 120px),
+            linear-gradient(
+                to bottom,
+                rgb(11 50 41 / 0) 110px,
+                rgb(11 50 41 / 0.92) var(--season-hero-top),
+                #0b3229 var(--season-photo-band)
+            );
+    }
+}
+
+/* --- The scene --- */
+.lebaran-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.lebaran-frieze {
+    position: absolute;
+    left: 0;
+    display: block;
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
+}
+
+.lebaran-frieze--hero {
+    top: 0;
+}
+
+.lebaran-hang {
+    position: absolute;
+    top: 48px;
+    right: var(--right);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--size);
+    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.35));
+}
+
+.lebaran-hang__cord {
+    width: 1px;
+    height: var(--len);
+    background: linear-gradient(to bottom, rgb(217 184 114 / 0.5), #d9b872);
+}
+
+.lebaran-lantern,
+.lebaran-ketupat,
+.lebaran-crescent {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+/* The lantern's ring and the ketupat's cord meet the cord without a gap */
+.lebaran-hang > svg {
+    margin-top: -1px;
+}
+
+/* The crescent hangs from the frieze like the lanterns: its cord meets the upper horn (the top centre of
+   the crescent's box, 34 of its 140 units down) */
+.lebaran-moon {
+    position: absolute;
+    top: 48px;
+    right: 27%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 176px;
+    filter: drop-shadow(0 0 12px rgb(255 214 130 / 0.35));
+}
+
+.lebaran-moon__cord {
+    width: 1px;
+    height: var(--moon-cord, 36px);
+    margin-bottom: -24.3%;
+    background: linear-gradient(to bottom, rgb(217 184 114 / 0.5), #d9b872);
+}
+
+/* Sparkles rise through a box at the right of the hero, clear of the words on the left */
+.lebaran-sparkles {
+    position: absolute;
+    top: 30%;
+    right: 0;
+    bottom: 0;
+    width: 32%;
+    color: #f6dc9a;
+}
+
+.lebaran-sparkle {
+    position: absolute;
+    overflow: visible;
+    filter: drop-shadow(0 0 4px rgb(255 221 150 / 0.8));
+}
+
+@media (max-width: 1023px) {
+    .lebaran-moon {
+        right: 30%;
+        width: 120px;
+    }
+
+    .lebaran-hang[data-on='large'] {
+        display: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .lebaran-hang {
+        right: var(--right-sm);
+        width: calc(var(--size) * 0.72);
+    }
+
+    .lebaran-hang__cord {
+        height: calc(var(--len) * 0.45);
+    }
+
+    .lebaran-hang:not([data-on='all']) {
+        display: none;
+    }
+
+    .lebaran-moon {
+        --moon-cord: 14px;
+        right: auto;
+        left: 6px;
+        width: 104px;
+    }
+
+    /* Only the photo band above the words */
+    .lebaran-sparkles {
+        top: 96px;
+        bottom: auto;
+        width: 56%;
+        height: 70px;
+    }
+}
+
+/* --- Section headings, footer --- */
+[data-season='lebaran'] .season-heading-mark {
+    width: 24px;
+    height: 24px;
+}
+
+/* --- The campaign band --- */
+main > section.season-campaign:not(.hero):is([data-season='lebaran'] *) {
+    padding: calc(var(--s-8) + 58px) 0 var(--s-8);
+    background:
+        radial-gradient(ellipse 45% 110% at 88% 10%, rgb(217 184 114 / 0.18), transparent 70%),
+        radial-gradient(ellipse 50% 100% at 0% 100%, rgb(47 122 82 / 0.35), transparent 70%), var(--lebaran-deep);
+    border-bottom: 1px solid rgb(217 184 114 / 0.3);
+}
+
+.lebaran-frieze--band {
+    top: 0;
+}
+
+.lebaran-moon--band {
+    --moon-cord: 20px;
+    right: 13%;
+    width: 120px;
+    opacity: 0.9;
+}
+
+/* The footer opens under the same frieze, still */
+.lebaran-frieze--footer {
+    top: 0;
+}
+
+[data-season='lebaran'] .season-footer {
+    padding-top: var(--s-2);
+}
+
+.lebaran-band-hangs .lebaran-hang {
+    top: 48px;
+}
+
+@media (max-width: 639px) {
+    main > section.season-campaign:not(.hero):is([data-season='lebaran'] *) {
+        padding-top: calc(var(--s-6) + 58px);
+    }
+}
+
+@media (max-width: 899px) {
+    .lebaran-moon--band,
+    .lebaran-band-hangs {
+        display: none;
+    }
+}

@@ -2,9 +2,9 @@
 
 # En's Collections
 
-Website toko emas dan berlian **En's Collections** di Cirebon dan Bandung: cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga showroom.
+Website toko emas dan berlian **En's Collections** di Cirebon dan Bandung: cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store.
 
-Website ini sengaja **tidak menampilkan harga dan tidak punya keranjang atau checkout**. Setiap koleksi dan model cincin mengarah ke chat WhatsApp dengan pesan yang sudah terisi, atau ke kunjungan langsung ke showroom.
+Website ini sengaja **tidak menampilkan harga dan tidak punya keranjang atau checkout**. Setiap koleksi dan model cincin mengarah ke chat WhatsApp dengan pesan yang sudah terisi, atau ke kunjungan langsung ke store.
 
 ## Isi beranda
 
@@ -13,7 +13,7 @@ Website ini sengaja **tidak menampilkan harga dan tidak punya keranjang atau che
 3. Cincin nikah: silver berlian, palladium, emas berlian
 4. Tentang kami
 5. En's Gold: emas untuk tabungan keluarga
-6. Tiga showroom beserta alamat, jam tutup, dan WhatsApp masing-masing
+6. Tiga store beserta alamat, hari dan jam buka, dan WhatsApp masing-masing
 7. Feed Instagram
 8. Layanan: resize dan grafir nama, box eksklusif, cuci berlian selamanya
 9. Footer dengan kontak dan jam tutup
@@ -52,7 +52,7 @@ Database SQLite dibuat di `storage/app/database.sqlite` dan tidak ikut ter-commi
 
 | Yang diubah | Lokasi |
 | --- | --- |
-| Teks, kategori, model cincin, showroom, nomor WhatsApp, Instagram | `resources/js/pages/Home.tsx` (data di bagian atas file) |
+| Teks, kategori, model cincin, store, nomor WhatsApp, Instagram | `resources/js/pages/Home.tsx` (data di bagian atas file) |
 | Foto | objek `photos` di `resources/js/pages/Home.tsx` |
 | Tampilan dan tata letak beranda | `resources/css/home.css` |
 | Judul halaman dan deskripsi SEO | `src/routes/web.rs` |
@@ -82,7 +82,6 @@ GitHub Actions menjalankan semua pengecekan di atas di setiap push ke `main` dan
 - Pastikan `APP_ENV=production` dan `APP_DEBUG=false`.
 - **Wajib**: pasang cron scheduler (lihat [Deploy produksi](#deploy-produksi)). Ringkasan analitik (setiap 5 menit), `analytics:prune` (menghapus data kunjungan rinci setelah sekitar 13 bulan, sesuai janji di halaman Privasi), dan `db:backup` (setiap hari) hanya berjalan lewat `schedule:run`. Tanpa cron, dashboard tidak terisi, data lama tidak pernah dihapus, dan tidak ada cadangan.
 - Buat akun admin pertama dengan `users:create` (lihat [Akun admin](#akun-admin)). Jangan jalankan `db:seed` di produksi.
-- Cek ulang jam tutup tiap showroom di `Home.tsx` (Karanggetas 17.00, CSB Mall dan Paris Van Java 22.00).
 - Jalankan `npm run build:ssr` sebelum deploy, lalu jalankan `node bootstrap/ssr/app.js` di samping binary Rust (lewat process manager). Dengan `INERTIA_SSR=true`, Google langsung menerima isi halaman tanpa harus menjalankan JavaScript. Kalau server SSR mati, halaman otomatis kembali dirender di browser.
 - Setelah online, daftarkan `https://DOMAIN/sitemap.xml` di Google Search Console dan Bing Webmaster Tools.
 
@@ -191,10 +190,10 @@ Memulihkan dari cadangan:
 3. Salin cadangan: `cp storage/backups/database-....sqlite storage/app/database.sqlite`.
 4. Jalankan `./rustravel migrate --force`, lalu nyalakan lagi server dan cron.
 
-## Showroom
+## Store
 
-- **Karanggetas**: Jl. Karanggetas No. 216, Pekalipan, Cirebon
-- **CSB Mall**: Cirebon Super Block, lantai LG, Kesambi, Cirebon
-- **Paris Van Java**: RLB II, Sukajadi, Bandung
+- **Karanggetas**: Jl. Karanggetas No. 216, Pekalipan, Cirebon (Senin–Sabtu 09.00–16.45, Minggu tutup)
+- **CSB Mall**: Cirebon Super Block, lantai LG, Kesambi, Cirebon (setiap hari 10.00–22.00)
+- **Paris Van Java**: RLB II, Sukajadi, Bandung (setiap hari 10.00–22.00)
 
 Instagram: [@enscollections](https://www.instagram.com/enscollections/)

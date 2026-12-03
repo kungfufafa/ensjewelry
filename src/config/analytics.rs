@@ -70,13 +70,13 @@ pub const GOALS: &[Goal] = &[
     Goal {
         key: "directions",
         event: "map_click",
-        label: "Petunjuk arah showroom",
+        label: "Petunjuk arah store",
         primary: false,
     },
     Goal {
         key: "phone",
         event: "phone_click",
-        label: "Telepon showroom",
+        label: "Telepon store",
         primary: false,
     },
     Goal {

@@ -485,6 +485,8 @@ main > .hero.ens-hero {
 }
 
 .ens-visit__hours {
+    display: grid;
+    gap: var(--s-1);
     color: var(--muted);
     font-size: var(--t-small);
     font-variant-numeric: tabular-nums;
@@ -663,6 +665,11 @@ main > section.ens-services:not(.hero) {
 
 .ens-footer__cols .hours {
     row-gap: var(--s-3);
+}
+
+.ens-footer__cols .hours dd {
+    display: grid;
+    gap: var(--s-1);
 }
 
 .ens-footer__cols .t-label {

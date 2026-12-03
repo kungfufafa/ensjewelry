@@ -14,7 +14,6 @@ export const DEFINITIONS = {
         'Rasio pentalan: sesi tanpa interaksi (satu halaman, tanpa klik, aktif kurang dari 10 detik, tanpa konversi) dibagi jumlah sesi. Makin rendah makin baik.',
     engagementRate:
         'Rasio interaksi: sesi dengan interaksi (aktif minimal 10 detik, lebih dari satu halaman, atau ada konversi) dibagi jumlah sesi.',
-    conversions:
-        'Jumlah konversi, yaitu kejadian sasaran: Chat WhatsApp, petunjuk arah showroom, dan Kunjungi Instagram.',
+    conversions: 'Jumlah konversi, yaitu kejadian sasaran: Chat WhatsApp, petunjuk arah store, dan Kunjungi Instagram.',
     conversionRate: 'Tingkat konversi: sesi yang berkonversi dibagi jumlah sesi.',
 } as const;

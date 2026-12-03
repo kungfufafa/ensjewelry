@@ -8,7 +8,7 @@ import { instagram, newTab, threads, whatsapp } from '../lib/site';
 
 const collected = [
     'Halaman yang dibuka, judul halaman, dan berapa lama halaman itu benar-benar dibaca.',
-    'Klik pada tombol dan tautan penting, misalnya tombol WhatsApp, peta showroom, dan Instagram, beserta nama tombolnya.',
+    'Klik pada tombol dan tautan penting, misalnya tombol WhatsApp, peta store, dan Instagram, beserta nama tombolnya.',
     'Bagian halaman yang terlihat dan seberapa jauh halaman digulir.',
     'Jenis perangkat, browser, sistem operasi, lebar layar, bahasa, dan zona waktu browser.',
     'Perkiraan lokasi sampai tingkat negara, provinsi, atau kota, diturunkan dari alamat IP atau zona waktu tanpa menyimpan alamat IP itu.',
@@ -148,7 +148,7 @@ export default function Privacy() {
                             >
                                 WhatsApp
                             </a>{' '}
-                            atau datang langsung ke showroom kami di Cirebon dan Bandung.
+                            atau datang langsung ke store kami di Cirebon dan Bandung.
                         </p>
                     </section>
                 </div>

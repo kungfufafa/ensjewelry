@@ -9,8 +9,8 @@ import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
 import { stagger, useReveal } from '../lib/reveal';
 import { instagram, newTab, threads, whatsapp } from '../lib/site';
-
-type Row = [string, string];
+import { countdown, findSeason, SeasonContext, useSeason } from '../seasons';
+import type { Season } from '../seasons';
 
 interface Category {
     name: string;
@@ -29,7 +29,13 @@ interface Service {
     icon: ReactNode;
 }
 
-interface Showroom {
+/** One line of a store's opening hours, e.g. Senin–Sabtu 09.00–16.45, or Minggu with no time when it is closed. */
+interface OpeningDays {
+    days: string;
+    time?: string;
+}
+
+interface Store {
     /** Matches the store's slug in src/http/handlers/home.rs, whose structured data links to #showroom-{slug}. */
     slug: string;
     name: string;
@@ -37,7 +43,7 @@ interface Showroom {
     street: string;
     area: string;
     mapQuery: string;
-    closes: string;
+    hours: OpeningDays[];
     whatsapp: string;
     phone: string;
     tag?: string;
@@ -69,7 +75,7 @@ const navLinks = [
     { href: '#koleksi', label: 'Koleksi' },
     { href: '#cincin-nikah', label: 'Cincin nikah' },
     { href: '#ens-gold', label: "En's Gold" },
-    { href: '#showroom', label: 'Showroom' },
+    { href: '#showroom', label: 'Store' },
 ];
 
 const categories: Category[] = [
@@ -87,7 +93,7 @@ const rings: Ring[] = [
 
 const goldPromises = ['Tanpa ongkos pembuatan', 'Tidak ada potongan di awal', 'Jual kembali dengan harga pasar'];
 
-const showrooms: Showroom[] = [
+const stores: Store[] = [
     {
         slug: 'karanggetas',
         name: 'Karanggetas',
@@ -95,10 +101,10 @@ const showrooms: Showroom[] = [
         street: 'Jl. Karanggetas No. 216',
         area: 'Pekalipan, Cirebon',
         mapQuery: "En's Collections, Jl. Karanggetas No. 216, Pekalipan, Cirebon",
-        closes: '17.00',
+        hours: [{ days: 'Senin–Sabtu', time: '09.00–16.45' }, { days: 'Minggu' }],
         whatsapp: '6285724534336',
         phone: '+6285724534336',
-        tag: 'Showroom pusat',
+        tag: 'Store pusat',
     },
     {
         slug: 'csb-mall',
@@ -107,7 +113,7 @@ const showrooms: Showroom[] = [
         street: 'Cirebon Super Block, lantai LG',
         area: 'Kesambi, Cirebon',
         mapQuery: "En's Collections, Cirebon Super Block, Kesambi, Cirebon",
-        closes: '22.00',
+        hours: [{ days: 'Setiap hari', time: '10.00–22.00' }],
         whatsapp: '628112436363',
         phone: '+628112436363',
     },
@@ -118,18 +124,18 @@ const showrooms: Showroom[] = [
         street: 'Paris Van Java, RLB II',
         area: 'Sukajadi, Bandung',
         mapQuery: "En's Collections, Paris Van Java, Sukajadi, Bandung",
-        closes: '22.00',
+        hours: [{ days: 'Setiap hari', time: '10.00–22.00' }],
         whatsapp: '6287809560536',
         phone: '+6287809560536',
     },
 ];
 
-const headquarters = showrooms[0];
+const headquarters = stores[0];
 
 const services: Service[] = [
     {
         title: 'Resize dan grafir nama',
-        text: 'Gratis untuk setiap cincin nikah.',
+        text: 'Resize gratis untuk semua perhiasan. Grafir nama gratis untuk setiap cincin nikah.',
         icon: (
             <>
                 <circle pathLength={1} cx="12" cy="14.5" r="6" />
@@ -151,8 +157,8 @@ const services: Service[] = [
         ),
     },
     {
-        title: 'Cuci berlian selamanya',
-        text: 'Bawa cincin nikah berlian ke showroom kapan saja untuk dicuci, gratis.',
+        title: 'Cuci perhiasan selamanya',
+        text: "Bawa perhiasan dari En's Collections ke store kapan saja untuk dicuci, gratis.",
         icon: (
             <path
                 pathLength={1}
@@ -161,7 +167,7 @@ const services: Service[] = [
         ),
     },
     {
-        title: 'Tiga showroom',
+        title: 'Tiga store',
         text: 'Karanggetas dan CSB Mall di Cirebon, Paris Van Java di Bandung.',
         icon: (
             <>
@@ -185,8 +191,18 @@ const feed: FeedPost[] = [
     { post: 'DeDh838T51Q', alt: "Something Special is Coming: logo 25 tahun En's Collections tertutup kain satin" },
 ];
 
-export default function Home() {
+/**
+ * A seasonal preview's key from `/?tema=<key>`, set only when the server knows it, with today's date in
+ * Asia/Jakarta for the season's countdown (src/http/handlers/home.rs).
+ */
+interface HomeProps {
+    season?: string;
+    today?: string;
+}
+
+export default function Home({ season: seasonKey, today }: HomeProps) {
     const mounted = useMounted();
+    const season = findSeason(seasonKey);
     useAnalytics();
     useReveal();
 
@@ -194,28 +210,121 @@ export default function Home() {
         if (mounted) void loadDesignSystem();
     }, [mounted]);
 
-    return (
+    const page = (
         <>
             <Header />
+            {/* After the header in the DOM, so the skip link stays first in keyboard order; the bar is fixed
+                above the header on screen. */}
+            {season && <SeasonBar season={season.season} today={today} />}
 
             <main id="top">
-                <Hero />
+                <Hero season={season?.season} today={today} />
+                {season && <SeasonCampaign season={season.season} />}
                 <Categories />
                 <WeddingRings />
                 <Story />
                 <EnsGold />
-                <Showrooms />
+                <Stores />
                 <Feed />
                 <Services />
             </main>
 
             <Footer />
-
-            {/* system.js only wires the phone action bar as a direct child of <body>... */}
-            {mounted && createPortal(<ActionBar />, document.body)}
             <ConsentBanner />
         </>
     );
+
+    return (
+        <>
+            {season ? (
+                <SeasonContext value={season.season}>
+                    <div className="season-root" data-season={season.key}>
+                        {page}
+                    </div>
+                </SeasonContext>
+            ) : (
+                page
+            )}
+
+            {/* system.js only wires the phone action bar as a direct child of <body>... */}
+            {mounted && createPortal(<ActionBar season={season?.key} />, document.body)}
+        </>
+    );
+}
+
+/** The strip above the header; on the day itself its line becomes the season's greeting. */
+function SeasonBar({ season, today }: { season: Season; today?: string }) {
+    const onTheDay = countdown(season.event, today)?.kind === 'today';
+
+    return (
+        <aside className="season-bar" aria-label={`Pengumuman ${season.name}`}>
+            <div className="wrap season-bar__inner">
+                <span className="season-bar__text">{onTheDay ? season.event.greeting : season.bar.text}</span>
+                <span className="season-bar__sep" aria-hidden="true">
+                    ·
+                </span>
+                <a
+                    {...newTab}
+                    className="season-bar__link"
+                    href={whatsapp(season.bar.message)}
+                    data-track="whatsapp_click"
+                    data-track-label={`Chat WhatsApp (bar ${season.name})`}
+                >
+                    <span className="season-bar__link-full">{season.bar.link}</span>
+                    <span className="season-bar__link-short">WhatsApp</span>
+                </a>
+            </div>
+        </aside>
+    );
+}
+
+/** The season's band below the hero: a headline, one sentence and a WhatsApp button with the season's message. */
+function SeasonCampaign({ season }: { season: Season }) {
+    const { Art } = season.campaign;
+
+    return (
+        <section className="season-campaign" aria-labelledby="season-campaign-h">
+            {Art && (
+                <div className="season-campaign__art" aria-hidden="true">
+                    <Art />
+                </div>
+            )}
+            <div className="wrap season-campaign__inner">
+                <SeasonOrnament className="season-campaign__emblem" />
+                <div className="season-campaign__text">
+                    <p className="t-label season-campaign__label">{season.campaign.label}</p>
+                    <h2 id="season-campaign-h">{season.campaign.headline}</h2>
+                    <p>{season.campaign.text}</p>
+                </div>
+                <a
+                    {...newTab}
+                    className="btn btn--primary season-campaign__cta"
+                    href={whatsapp(season.campaign.message)}
+                    data-track="whatsapp_click"
+                    data-track-label={`Chat WhatsApp (kampanye ${season.name})`}
+                >
+                    {season.campaign.cta}
+                    <Arrow />
+                </a>
+            </div>
+        </section>
+    );
+}
+
+/** The season's emblem, decorative; nothing renders without a season or when the season has none. */
+function SeasonOrnament({ className }: { className: string }) {
+    const Ornament = useSeason()?.Ornament;
+
+    return Ornament ? (
+        <span className={`season-ornament ${className}`} aria-hidden="true">
+            <Ornament />
+        </span>
+    ) : null;
+}
+
+/** A small seasonal mark above a section heading. */
+function HeadingOrnament() {
+    return <SeasonOrnament className="season-heading-mark" />;
 }
 
 function Header() {
@@ -251,24 +360,70 @@ function Header() {
     );
 }
 
-function Hero() {
+function Hero({ season, today }: { season?: Season; today?: string }) {
+    const Scene = season?.Scene;
+    const count = season && countdown(season.event, today);
+
     return (
         <section className="hero ens-hero" data-enter="" aria-labelledby="hero-h">
-            <img
-                className="ens-hero__photo"
-                data-enter-media=""
-                src={photo(photos.hero, 2000, 1250)}
-                alt="Sepasang tangan dengan cincin nikah di atas buket bunga"
-                width={2000}
-                height={1250}
-                fetchPriority="high"
-            />
+            {season?.photo ? (
+                <img
+                    className="ens-hero__photo"
+                    data-enter-media=""
+                    src={season.photo.src}
+                    alt={season.photo.alt}
+                    width={season.photo.width}
+                    height={season.photo.height}
+                    fetchPriority="high"
+                />
+            ) : (
+                <img
+                    className="ens-hero__photo"
+                    data-enter-media=""
+                    src={photo(photos.hero, 2000, 1250)}
+                    alt="Sepasang tangan dengan cincin nikah di atas buket bunga"
+                    width={2000}
+                    height={1250}
+                    fetchPriority="high"
+                />
+            )}
+            {Scene && (
+                <div className="season-scene" aria-hidden="true">
+                    <Scene />
+                </div>
+            )}
             <div className="wrap">
                 <div className="ens-hero__text">
+                    {season && (
+                        <div className="season-eyebrow-row">
+                            <p className="season-eyebrow">{season.eyebrow}</p>
+                            {count && (
+                                <p className="season-countdown" data-kind={count.kind}>
+                                    <SeasonOrnament className="season-countdown__mark" />
+                                    {count.kind === 'days' && (
+                                        <span>
+                                            {`${season.event.name} tinggal `}
+                                            <strong className="season-countdown__n">{count.days}</strong>
+                                            {' hari'}
+                                        </span>
+                                    )}
+                                    {count.kind === 'date' && (
+                                        <span>
+                                            {`${season.event.name} · `}
+                                            <strong className="season-countdown__date">{count.text}</strong>
+                                        </span>
+                                    )}
+                                    {count.kind === 'today' && (
+                                        <strong className="season-countdown__greeting">{count.text}</strong>
+                                    )}
+                                </p>
+                            )}
+                        </div>
+                    )}
                     <h1 id="hero-h">Toko emas dan berlian di Cirebon dan Bandung</h1>
                     <p className="hero__lead">
-                        Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga showroom En's
-                        Collections.
+                        {season?.lead ??
+                            "Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store En's Collections."}
                     </p>
                     <div className="btn-row">
                         <WhatsAppButton placement="banner utama" />
@@ -292,6 +447,7 @@ function Categories() {
         <section className="section ens-section" id="koleksi" aria-labelledby="koleksi-h">
             <div className="wrap">
                 <div className="ens-head" data-rv="up">
+                    <HeadingOrnament />
                     <h2 id="koleksi-h">Jelajahi koleksi</h2>
                 </div>
                 <div className="ens-categories">
@@ -337,6 +493,7 @@ function WeddingRings() {
         <section className="section ens-section" id="cincin-nikah" aria-labelledby="cincin-nikah-h">
             <div className="wrap">
                 <div className="ens-head ens-head--centre" data-rv="up">
+                    <HeadingOrnament />
                     <h2 id="cincin-nikah-h">Cincin nikah</h2>
                     <p>Silver, palladium, atau emas, dengan berlian di setiap pasangan cincin.</p>
                 </div>
@@ -383,8 +540,8 @@ function WeddingRings() {
                             ))}
                         </ul>
                         <p className="ens-feature__note" data-rv="up">
-                            Resize, grafir nama, box eksklusif, dan cuci berlian selamanya, gratis untuk setiap cincin
-                            nikah.
+                            Grafir nama dan box eksklusif gratis untuk setiap cincin nikah. Resize dan cuci selamanya
+                            gratis untuk semua perhiasan.
                         </p>
                         <a
                             {...newTab}
@@ -420,8 +577,8 @@ function Story() {
                         </h2>
                         <p className="mo-wh__text">
                             Lebih dari 25 tahun En's Collections membuat perhiasan emas dan berlian untuk lamaran,
-                            pernikahan, dan tabungan keluarga di Cirebon dan Bandung. Setiap cincin nikah berlian kami{' '}
-                            <strong>cuci gratis selamanya</strong>.
+                            pernikahan, dan tabungan keluarga di Cirebon dan Bandung. Semua perhiasan kami{' '}
+                            <strong>resize gratis dan cuci gratis selamanya</strong>.
                         </p>
                         <a
                             className="btn btn--secondary"
@@ -429,7 +586,7 @@ function Story() {
                             data-track="cta_click"
                             data-track-label="Kunjungi showroom"
                         >
-                            Kunjungi showroom
+                            Kunjungi store
                         </a>
                     </div>
                     <img
@@ -494,70 +651,67 @@ function EnsGold() {
     );
 }
 
-function Showrooms() {
+function Stores() {
     return (
         <section className="section ens-section" id="showroom" aria-labelledby="showroom-h">
             <div className="wrap">
                 <div className="ens-head" data-rv="up">
-                    <h2 id="showroom-h">Kunjungi showroom kami di Cirebon dan Bandung</h2>
-                    <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga showroom.</p>
+                    <HeadingOrnament />
+                    <h2 id="showroom-h">Kunjungi store kami di Cirebon dan Bandung</h2>
+                    <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga store.</p>
                 </div>
                 <div className="ens-visit">
                     <img
                         className="ens-visit__photo"
                         data-rv="media"
                         src={photo(photos.showroom, 1000, 1200)}
-                        alt="Etalase perhiasan emas di showroom yang terang"
+                        alt="Etalase perhiasan emas di store yang terang"
                         width={1000}
                         height={1200}
                         loading="lazy"
                         decoding="async"
                     />
                     <ul className="ens-visit__list">
-                        {showrooms.map((showroom, index) => (
+                        {stores.map((store, index) => (
                             <li
                                 className="ens-visit__item"
-                                id={`showroom-${showroom.slug}`}
-                                key={showroom.slug}
+                                id={`showroom-${store.slug}`}
+                                key={store.slug}
                                 data-rv="up"
                                 style={stagger(index + 1)}
                             >
-                                <p className="t-label">
-                                    {showroom.tag ? `${showroom.city} · ${showroom.tag}` : showroom.city}
-                                </p>
+                                <p className="t-label">{store.tag ? `${store.city} · ${store.tag}` : store.city}</p>
                                 <div className="ens-visit__head">
-                                    <h3>{showroom.name}</h3>
-                                    <p className="ens-visit__hours" data-assumed="">
-                                        {`Tutup ${showroom.closes} WIB`}
-                                    </p>
+                                    <h3>{store.name}</h3>
+                                    <OpeningHours store={store} />
                                 </div>
-                                <address>{`${showroom.street}, ${showroom.area}`}</address>
+                                <address>{`${store.street}, ${store.area}`}</address>
                                 <div className="ens-visit__links">
                                     <a
                                         {...newTab}
                                         className="link"
-                                        href={`https://wa.me/${showroom.whatsapp}`}
+                                        href={`https://wa.me/${store.whatsapp}`}
                                         data-track="whatsapp_click"
-                                        data-track-label={`WhatsApp showroom ${showroom.name}`}
+                                        data-track-label={`WhatsApp showroom ${store.name}`}
                                     >
                                         Chat WhatsApp
                                     </a>
                                     <a
                                         {...newTab}
                                         className="link"
-                                        href={mapUrl(showroom.mapQuery)}
+                                        href={mapUrl(store.mapQuery)}
                                         data-track="map_click"
-                                        data-track-label={`Google Maps showroom ${showroom.name}`}
+                                        data-track-label={`Google Maps showroom ${store.name}`}
                                     >
                                         Petunjuk arah
                                     </a>
                                     <a
                                         className="link"
-                                        href={`tel:${showroom.phone}`}
+                                        href={`tel:${store.phone}`}
                                         data-track="phone_click"
-                                        data-track-label={`Telepon showroom ${showroom.name}`}
+                                        data-track-label={`Telepon showroom ${store.name}`}
                                     >
-                                        {`Telepon ${localNumber(showroom.phone)}`}
+                                        {`Telepon ${localNumber(store.phone)}`}
                                     </a>
                                 </div>
                             </li>
@@ -574,6 +728,7 @@ function Feed() {
         <section className="section ens-section" aria-labelledby="feed-h">
             <div className="wrap">
                 <div className="ens-head ens-head--centre" data-rv="up">
+                    <HeadingOrnament />
                     <h2 id="feed-h">Ikuti kami di Instagram</h2>
                     <p>
                         <a {...newTab} className="link" href={instagram}>
@@ -634,13 +789,21 @@ function Services() {
 }
 
 function Footer() {
+    const season = useSeason();
+    const FooterArt = season?.FooterArt;
+
     return (
         <footer className="ens-footer" id="contact" aria-labelledby="close-h">
+            {FooterArt && (
+                <div className="season-footer-art" aria-hidden="true">
+                    <FooterArt />
+                </div>
+            )}
             <div className="wrap">
                 <div className="ens-footer__cta" data-rv="up">
                     <div>
                         <h2 id="close-h">Konsultasi cincin dan perhiasan</h2>
-                        <p>Sebutkan showroom terdekat dan ukuran jari saat menulis pesan.</p>
+                        <p>Sebutkan store terdekat dan ukuran jari saat menulis pesan.</p>
                     </div>
                     <WhatsAppButton placement="penutup" />
                 </div>
@@ -657,17 +820,17 @@ function Footer() {
                         </ul>
                     </div>
                     <div>
-                        <p className="t-label">Showroom pusat</p>
+                        <p className="t-label">Store pusat</p>
                         <address className="footer__address">
                             {`${headquarters.street},`}
                             <br />
                             {headquarters.area}
                         </address>
-                        <p className="ens-footer__muted">Dua showroom lain ada di CSB Mall dan Paris Van Java.</p>
+                        <p className="ens-footer__muted">Dua store lain ada di CSB Mall dan Paris Van Java.</p>
                     </div>
                     <div>
-                        <p className="t-label">Jam tutup showroom</p>
-                        <Hours rows={showrooms.map((showroom): Row => [showroom.name, showroom.closes])} />
+                        <p className="t-label">Jam buka store</p>
+                        <Hours />
                     </div>
                     <div>
                         <p className="t-label">Ikuti kami</p>
@@ -691,6 +854,13 @@ function Footer() {
                     </div>
                 </div>
 
+                {season && (
+                    <p className="season-footer">
+                        <SeasonOrnament className="season-footer__mark" />
+                        <span>{season.footer}</span>
+                    </p>
+                )}
+
                 <p className="ens-footer__word" aria-hidden="true">
                     En's Collections
                 </p>
@@ -711,9 +881,9 @@ function Footer() {
     );
 }
 
-function ActionBar() {
+function ActionBar({ season }: { season?: string }) {
     return (
-        <nav className="actionbar" aria-label="Aksi cepat">
+        <nav className="actionbar" aria-label="Aksi cepat" data-season={season}>
             <a
                 {...newTab}
                 className="btn btn--primary"
@@ -751,14 +921,28 @@ function Arrow() {
     );
 }
 
-/** Closing times are not confirmed by the client yet, so they stay marked as assumed. */
-function Hours({ rows }: { rows: Row[] }) {
+/** Shops and malls keep different hours, so every store lists its days with the opening and closing time. */
+function OpeningHours({ store }: { store: Store }) {
     return (
-        <dl className="hours" data-assumed="">
-            {rows.map(([label, time]) => (
-                <Fragment key={label}>
-                    <dt>{label}</dt>
-                    <dd>{time}</dd>
+        <p className="ens-visit__hours">
+            {store.hours.map(({ days, time }) => (
+                <span key={days}>{time ? `${days} ${time} WIB` : `${days} tutup`}</span>
+            ))}
+        </p>
+    );
+}
+
+function Hours() {
+    return (
+        <dl className="hours">
+            {stores.map((store) => (
+                <Fragment key={store.slug}>
+                    <dt>{store.name}</dt>
+                    <dd>
+                        {store.hours.map(({ days, time }) => (
+                            <span key={days}>{time ? `${days} ${time}` : `${days} tutup`}</span>
+                        ))}
+                    </dd>
                 </Fragment>
             ))}
         </dl>
