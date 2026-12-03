@@ -100,7 +100,11 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
             anonymous: true,
         };
 
-        db::transaction_with_attempts(3, async |_| record(hit, context, &visitor, &clock, &config).await).await?;
+        db::transaction_with_attempts(3, async |_| {
+            take_write_lock().await?;
+            record(hit, context, &visitor, &clock, &config).await
+        })
+        .await?;
 
         return Ok(cookie);
     }
@@ -125,6 +129,7 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
     };
 
     let refresh = db::transaction_with_attempts(3, async |_| {
+        take_write_lock().await?;
         if let Some(anonymous_id) = &anonymous_id {
             merge(anonymous_id, &visitor.id, clock.now).await?;
         }
@@ -146,6 +151,17 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
     } else {
         CookieAction::Keep
     })
+}
+
+/// SQLite begins a transaction as a reader, and a reader that writes after another connection's
+/// commit fails at once with SQLITE_BUSY instead of waiting. Writing first takes the write lock up
+/// front, so concurrent beacons queue on the busy timeout rather than failing.
+async fn take_write_lock() -> laravel::Result<()> {
+    db::query!("UPDATE analytics_salts SET day = day WHERE 1 = 0")
+        .update()
+        .await?;
+
+    Ok(())
 }
 
 /// GA4-style engaged session.
