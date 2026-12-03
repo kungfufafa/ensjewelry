@@ -6,14 +6,22 @@
 
         <link rel="preload" href="/ens/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="preload" href="/ens/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-        <link rel="stylesheet" href="/ens/assets/system.css">
-        <link rel="stylesheet" href="/ens/assets/motion/motion.css">
-        <link rel="stylesheet" href="/ens/assets/layout/layout.css">
+        <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+        <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.classList.add('rv-on');setTimeout(function(){if(!d.classList.contains('rv-ready'))d.classList.remove('rv-on')},3000)}</script>
+        <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+        <link rel="modulepreload" href="/ens/assets/system.js">
+        <link rel="modulepreload" href="/ens/assets/motion/motion.js">
+        <link rel="modulepreload" href="/ens/assets/layout/layout.js">
+
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {# The brand tokens override the design system's :root defaults. html:root outranks :root, so they win
+           even where Vite's dev server injects the CSS after this block. #}
         <style>
             @font-face { font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/ens/fonts/fraunces.woff2") format("woff2-variations"); }
             @font-face { font-family: "Figtree"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/ens/fonts/figtree.woff2") format("woff2-variations"); }
 
-            :root {
+            html:root {
                 --p-bg: #ffffff; --p-surface: #f7f2ec; --p-ink: #231a14; --p-muted: #6f6863;
                 --p-accent: #ff6600; --p-accent-ink: #111111; --p-action: #c84500; --p-action-ink: #ffffff;
                 --p-inv-bg: #231a14; --p-inv-surface: #302721; --p-inv-ink: #ffffff; --p-inv-muted: #a49f9c;
@@ -25,18 +33,6 @@
                 --display-axes: 'SOFT' 30, 'WONK' 0;
             }
         </style>
-        <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-        <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.classList.add('rv-on');setTimeout(function(){if(!d.classList.contains('rv-ready'))d.classList.remove('rv-on')},3000)}</script>
-        <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-        <link rel="modulepreload" href="/ens/assets/system.js">
-        <link rel="modulepreload" href="/ens/assets/motion/motion.js">
-        <link rel="modulepreload" href="/ens/assets/layout/layout.js">
-        <link rel="modulepreload" href="/ens/assets/moments/moments.js">
-        <link rel="modulepreload" href="/ens/assets/moments/lib.js">
-        <link rel="modulepreload" href="/ens/assets/moments/word-highlight/moment.js">
-
-        {{ vite_react_refresh() }}
-        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
     </head>
     <body>

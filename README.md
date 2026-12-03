@@ -85,6 +85,21 @@ GitHub Actions menjalankan semua pengecekan di atas di setiap push ke `main` dan
 - Jalankan `npm run build:ssr` sebelum deploy, lalu jalankan `node bootstrap/ssr/app.js` di samping binary Rust (lewat process manager). Dengan `INERTIA_SSR=true`, Google langsung menerima isi halaman tanpa harus menjalankan JavaScript. Kalau server SSR mati, halaman otomatis kembali dirender di browser.
 - Setelah online, daftarkan `https://DOMAIN/sitemap.xml` di Google Search Console dan Bing Webmaster Tools.
 
+## Setelah online: SEO lokal
+
+Bagian ini dikerjakan pemilik bisnis, di luar kode:
+
+- **Google Search Console**: tambahkan `ensjewelry.com` sebagai Domain property (verifikasi lewat DNS TXT), kirim `https://ensjewelry.com/sitemap.xml`, lalu Request indexing untuk beranda dan ketiga halaman store.
+- **Google Business Profile**: kolom Website tiap lokasi diarahkan ke halaman store-nya:
+    - Karanggetas: `https://ensjewelry.com/store/karanggetas`
+    - CSB Mall: `https://ensjewelry.com/store/csb-mall`
+    - Paris Van Java: `https://ensjewelry.com/store/paris-van-java`
+
+    Listing CSB Mall masih mengarah ke `enscollections.com`, yang tidak lagi bisa dibuka.
+- **Nama, alamat, telepon, jam**: samakan di website dan di Google Maps. Jam tutup Karanggetas di Maps masih 17.00, padahal seharusnya 16.45. Nomor telepon Karanggetas dan Paris Van Java di Maps juga masih berbeda dengan di website.
+- **Domain lama `enscollections.com`** (aktif sampai 2027): arahkan DNS-nya ke server, lalu redirect 301 ke `https://ensjewelry.com`.
+- **Foto**: unggah foto asli tiap store ke Google Business Profile, dan ganti foto Unsplash di situs. Petunjuknya ada di bagian Mengubah konten.
+
 ## Deploy produksi
 
 Contoh di bawah memakai `/srv/ens` di server: kode tiap rilis di `/srv/ens/current`, dan `storage/` permanen di `/srv/ens/storage` yang di-symlink ke `/srv/ens/current/storage`. Binary bernama `rustravel` (nama package di `Cargo.toml`).
@@ -150,6 +165,21 @@ Contoh di bawah memakai `/srv/ens` di server: kode tiap rilis di `/srv/ens/curre
     Cek daftar jadwal dengan `./rustravel schedule:list`.
 
 7. Arahkan uptime monitor atau health check load balancer ke `https://DOMAIN/up`. Alamat ini menjawab `200` selama aplikasi berjalan.
+
+8. Atur cache dan kompresi di reverse proxy (Nginx/OpenResty). File di `public/build/assets/` punya hash di namanya, jadi aman di-cache setahun. File lain di `/ens/` tidak ber-hash, jadi cukup seminggu:
+
+    ```nginx
+    location ^~ /build/assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri =404; }
+    location ^~ /ens/fonts/    { add_header Cache-Control "public, max-age=31536000"; try_files $uri =404; }
+    location ^~ /ens/          { add_header Cache-Control "public, max-age=604800"; try_files $uri =404; }
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml application/xml;
+    # Kalau modul brotli tersedia:
+    # brotli on; brotli_types text/css application/javascript image/svg+xml application/xml;
+    ```
+
+    Arahkan `root` ke folder `public/` rilis, atau teruskan blok di atas ke aplikasi dengan `proxy_pass` kalau file statis dilayani aplikasi. Aplikasi sudah mengirim `Strict-Transport-Security`, jadi jangan tambahkan header itu lagi di proxy, supaya tidak dobel.
 
 Worker antrean (`queue:work`) belum dibutuhkan: aplikasi ini belum mengirim job ke antrean. Kalau nanti ada job, jalankan `./rustravel queue:work` sebagai proses ketiga dan restart setiap deploy.
 

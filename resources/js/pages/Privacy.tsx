@@ -34,7 +34,7 @@ export default function Privacy() {
                         Lewati ke isi
                     </a>
                     <a className="nav__logo" href="/">
-                        <img src="/ens/logo-ring.png" alt="" width={31} height={40} />
+                        <img src="/ens/logo-ring.webp" alt="" width={31} height={40} />
                         En's Collections
                     </a>
                     <div className="nav__actions">

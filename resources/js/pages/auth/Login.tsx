@@ -17,7 +17,7 @@ export default function Login({ status }: { status?: string | null }) {
                     aria-label="En's Collections, kembali ke situs"
                     className="flex w-fit items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
                 >
-                    <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9 w-auto" />
+                    <img src="/ens/logo-ring.webp" alt="" width={28} height={36} className="h-9 w-auto" />
                     <span className="text-sm font-medium">En&apos;s Collections</span>
                 </a>
 

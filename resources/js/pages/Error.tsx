@@ -26,7 +26,7 @@ export default function Error({ error }: Props) {
         <main className="flex min-h-dvh flex-col bg-white font-sans text-[#231a14]">
             <div className="px-5 py-6 sm:px-10 sm:py-8">
                 <a href="/" className="flex w-fit items-center gap-2.5 rounded-lg text-[#231a14] no-underline">
-                    <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9! w-7! max-w-none!" />
+                    <img src="/ens/logo-ring.webp" alt="" width={28} height={36} className="h-9! w-7! max-w-none!" />
                     <span className="text-sm font-medium">En's Collections</span>
                 </a>
             </div>

@@ -76,7 +76,7 @@ function Brand({ home }: { home: string }) {
             href={home}
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ink"
         >
-            <img src="/ens/logo-ring.png" alt="" width={28} height={36} className="h-9 w-auto" />
+            <img src="/ens/logo-ring.webp" alt="" width={28} height={36} className="h-9 w-auto" />
             <span className="flex flex-col leading-tight">
                 <span className="text-sm font-medium text-ink">En&apos;s Collections</span>
                 <span className="text-xs text-neutral-500">Analitik</span>

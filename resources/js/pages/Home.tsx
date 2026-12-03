@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
 import { stagger, useReveal } from '../lib/reveal';
-import { instagram, newTab, photo, threads, whatsapp } from '../lib/site';
+import { instagram, newTab, photo, responsivePhoto, threads, whatsapp } from '../lib/site';
 import { localNumber, storeLabel, storePath, storePhoto, storeWhatsapp } from '../lib/stores';
 import type { Store } from '../lib/stores';
 import { countdown, findSeason, SeasonContext, useSeason } from '../seasons';
@@ -31,7 +31,7 @@ interface Service {
     icon: ReactNode;
 }
 
-/** A post on @enscollections; its first image, in the post's own 4:5 shape, is saved as public/ens/feed/{post}.jpg. */
+/** A post on @enscollections; its first image, in the post's own 4:5 shape, is saved as public/ens/feed/{post}.webp. */
 interface FeedPost {
     post: string;
     alt: string;
@@ -309,7 +309,7 @@ function Header() {
                     Lewati ke isi
                 </a>
                 <a className="nav__logo" href="#top">
-                    <img src="/ens/logo-ring.png" alt="" width={31} height={40} />
+                    <img src="/ens/logo-ring.webp" alt="" width={31} height={40} />
                     En's Collections
                 </a>
                 <nav className="nav__links" aria-label="Utama">
@@ -440,10 +440,8 @@ function Categories() {
                         >
                             <div className="tile__media">
                                 <img
-                                    src={photo(category.photo, 800, 1000)}
+                                    {...responsivePhoto(category.photo, 800, 1000, '(max-width: 1023px) 50vw, 25vw')}
                                     alt=""
-                                    width={800}
-                                    height={1000}
                                     loading="lazy"
                                 />
                             </div>
@@ -478,10 +476,8 @@ function WeddingRings() {
                     <img
                         className="ens-feature__photo"
                         data-rv="media"
-                        src={photo(photos.weddingCouple, 1000, 1250)}
+                        {...responsivePhoto(photos.weddingCouple, 1000, 1250, '(max-width: 1199px) 100vw, 55vw')}
                         alt="Pasangan pengantin memperlihatkan cincin nikah mereka"
-                        width={1000}
-                        height={1250}
                         loading="lazy"
                     />
                     <div className="ens-feature__side">
@@ -499,10 +495,13 @@ function WeddingRings() {
                                     >
                                         <span className="ens-product__media">
                                             <img
-                                                src={photo(ring.photo, 600, 750)}
+                                                {...responsivePhoto(
+                                                    ring.photo,
+                                                    600,
+                                                    750,
+                                                    '(max-width: 639px) 88px, (max-width: 1199px) 33vw, 15vw',
+                                                )}
                                                 alt=""
-                                                width={600}
-                                                height={750}
                                                 loading="lazy"
                                             />
                                         </span>
@@ -569,10 +568,8 @@ function Story() {
                     <img
                         className="ens-story__photo"
                         data-rv="media"
-                        src={photo(photos.solitaire, 900, 900)}
+                        {...responsivePhoto(photos.solitaire, 900, 900, '(max-width: 1023px) 100vw, 45vw')}
                         alt="Cincin emas dengan berlian solitaire"
-                        width={900}
-                        height={900}
                         loading="lazy"
                     />
                 </div>
@@ -589,10 +586,8 @@ function EnsGold() {
                     <img
                         className="ens-gold__photo"
                         data-rv="media"
-                        src={photo(photos.goldChain, 1000, 1000)}
+                        {...responsivePhoto(photos.goldChain, 1000, 1000, '(max-width: 1023px) 100vw, 50vw')}
                         alt="Gelang rantai emas di atas majalah"
-                        width={1000}
-                        height={1000}
                         loading="lazy"
                     />
                     <div className="ens-gold__text">
@@ -641,10 +636,8 @@ function Stores({ stores }: { stores: Store[] }) {
                     <img
                         className="ens-visit__photo"
                         data-rv="media"
-                        src={photo(photos.showroom, 1000, 1200)}
+                        {...responsivePhoto(photos.showroom, 1000, 1200, '(max-width: 1023px) 100vw, 40vw')}
                         alt="Etalase perhiasan emas di store yang terang"
-                        width={1000}
-                        height={1200}
                         loading="lazy"
                         decoding="async"
                     />
@@ -681,7 +674,7 @@ function Stores({ stores }: { stores: Store[] }) {
                                         data-track="whatsapp_click"
                                         data-track-label={`WhatsApp showroom ${store.name}`}
                                     >
-                                        Chat WhatsApp
+                                        Chat WhatsApp<span className="sr-only">{` ${store.name}`}</span>
                                     </a>
                                     <a
                                         {...newTab}
@@ -690,7 +683,7 @@ function Stores({ stores }: { stores: Store[] }) {
                                         data-track="map_click"
                                         data-track-label={`Google Maps showroom ${store.name}`}
                                     >
-                                        Petunjuk arah
+                                        Petunjuk arah<span className="sr-only">{` ke ${store.name}`}</span>
                                     </a>
                                     <a
                                         className="link"
@@ -728,7 +721,7 @@ function Feed() {
                         <li key={item.post} data-rv="tile" style={stagger(index)}>
                             <a {...newTab} href={`https://www.instagram.com/p/${item.post}/`}>
                                 <img
-                                    src={`/ens/feed/${item.post}.jpg`}
+                                    src={`/ens/feed/${item.post}.webp`}
                                     alt={item.alt}
                                     width={600}
                                     height={750}

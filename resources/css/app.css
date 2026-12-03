@@ -1,5 +1,10 @@
 /* No preflight: the En's Collections design system (public/ens/assets/system.css) brings its own reset... */
 @layer theme, base, components, utilities;
+/* The design system ships in the same minified file as the page CSS: one render-blocking request
+   instead of four. Unlayered, in the order the head used to link them, so it still beats the utilities. */
+@import '../../public/ens/assets/system.css';
+@import '../../public/ens/assets/motion/motion.css';
+@import '../../public/ens/assets/layout/layout.css';
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 

@@ -25,7 +25,8 @@
                        visible page. Nothing waits for ever. Returns { destroy }.
   split(el, unit)      wraps the words ('words') or letters ('chars') of el in spans
                        (.mo-w, .mo-c, each with an inner .mo-i that moves) and keeps the text readable:
-                       the host gets aria-label, the spans aria-hidden. Returns the inner spans.
+                       a link, button, heading or role host gets aria-label, any other host a visually
+                       hidden copy of its text; the spans are aria-hidden. Returns the inner spans.
   lines(words)         groups word spans into lines by their offsetTop; returns an array of arrays.
   fontsReady(ms)       resolves when the fonts are loaded, or after ms.
   clamp, lerp, ease    the maths.
@@ -98,7 +99,11 @@ export function once(el, fn, { threshold = 0.35, margin = '0px', rescue = 3000 }
 }
 
 export function split(el, unit = 'words') {
-  if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+  const text = el.textContent.replace(/\s+/g, ' ').trim();
+  // aria-label is prohibited on a paragraph or plain span (axe: aria-prohibited-attr), so those keep
+  // their words readable through a visually hidden copy instead; named roles still take the label.
+  const nameable = el.matches('a[href], button, h1, h2, h3, h4, h5, h6, [role]');
+  if (nameable && !el.getAttribute('aria-label')) el.setAttribute('aria-label', text);
   const inners = [];
   const wrap = (text, cls) => {
     const s = document.createElement('span');
@@ -134,6 +139,12 @@ export function split(el, unit = 'words') {
   };
   walk(el);
   el.querySelectorAll('.mo-w').forEach(w => w.setAttribute('aria-hidden', 'true'));
+  if (!nameable && !el.getAttribute('aria-label') && !el.querySelector(':scope > .mo-sr')) {
+    const copy = document.createElement('span');
+    copy.className = 'sr-only mo-sr';
+    copy.textContent = text;
+    el.prepend(copy);
+  }
   return inners;
 }
 

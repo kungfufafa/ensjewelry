@@ -5,7 +5,7 @@ import { Fragment } from 'react';
 
 import ConsentBanner, { LegalLinks } from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
-import { instagram, newTab, photo, threads, whatsapp } from '../lib/site';
+import { instagram, newTab, responsivePhoto, threads, whatsapp } from '../lib/site';
 import { localNumber, storeLabel, storePath, storePhoto, storeWhatsapp } from '../lib/stores';
 import type { Store } from '../lib/stores';
 
@@ -36,7 +36,7 @@ export default function StorePage({ store, others }: StoreProps) {
                         Lewati ke isi
                     </a>
                     <a className="nav__logo" href="/">
-                        <img src="/ens/logo-ring.png" alt="" width={31} height={40} />
+                        <img src="/ens/logo-ring.webp" alt="" width={31} height={40} />
                         En's Collections
                     </a>
                     <div className="nav__actions">
@@ -95,10 +95,8 @@ export default function StorePage({ store, others }: StoreProps) {
 
                         <img
                             className="ens-store__photo"
-                            src={photo(storePhoto, 1000, 750)}
+                            {...responsivePhoto(storePhoto, 1000, 750, '(max-width: 1023px) 100vw, 50vw')}
                             alt="Etalase perhiasan emas di store yang terang"
-                            width={1000}
-                            height={750}
                             fetchPriority="high"
                         />
                     </div>

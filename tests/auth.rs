@@ -49,7 +49,7 @@ async fn viewers_see_the_overview_privately(app: Application) -> laravel::Result
 
 #[laravel::test]
 async fn the_public_page_shares_a_guest_auth_prop(app: Application) {
-    let page = app.get("/").await.assert_see("/ens/assets/system.css").assert_inertia();
+    let page = app.get("/").await.assert_see("/ens/assets/system.js").assert_inertia();
     page.equals("auth.user", json!(null))
         .equals("auth.permissions", json!([]));
     assert!(!page.page().encrypt_history);
