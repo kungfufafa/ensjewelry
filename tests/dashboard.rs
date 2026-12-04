@@ -56,6 +56,28 @@ async fn the_overview_defers_its_blocks_and_echoes_the_filters(app: Application)
 }
 
 #[laravel::test]
+async fn filter_options_list_the_range_values_ignoring_the_segment(app: Application) -> laravel::Result<()> {
+    setup(&app).await?;
+    let viewer = User::factory().viewer().create().await?;
+
+    app.get(format!("/analytics?{RANGE}&channel=paid"))
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .has_count("options.channels", 4)
+        .equals("options.channels.0.value", "paid")
+        .equals("options.channels.0.label", "Iklan berbayar")
+        .equals("options.channels.3.value", "direct")
+        .has_count("options.sources", 3)
+        .equals("options.sources.0.value", "google")
+        .equals("options.sources.1.value", "(direct)")
+        .equals("options.sources.2.value", "instagram")
+        .has_count("options.campaigns", 1)
+        .equals("options.campaigns.0.value", "desember");
+    Ok(())
+}
+
+#[laravel::test]
 async fn invalid_filters_fall_back_to_defaults(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().viewer().create().await?;
     app.travel_to(report_now());
