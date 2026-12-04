@@ -308,25 +308,37 @@ pub(crate) async fn grouped(
         .collect();
     let unrolled = plan.as_ref().map(|_| today.as_str());
 
-    let mut totals: BTreeMap<Vec<String>, DailyStat> = BTreeMap::new();
-    if let Some(plan) = &plan {
-        for (keys, stat) in rollup_rows(filters, plan, by_date, &today).await? {
-            add(totals.entry(keys).or_default(), &stat);
+    let rollup = async {
+        match &plan {
+            Some(plan) => rollup_rows(filters, plan, by_date, &today).await,
+            None => Ok(Vec::new()),
         }
-    }
-    for (keys, stat) in raw_sessions(filters, &all_keys, unrolled).await? {
-        add(totals.entry(keys).or_default(), &stat);
-    }
-    for (keys, stat) in raw_events(filters, &all_keys, unrolled).await? {
+    };
+    let distinct = async {
+        if plan.is_some() && !by_date {
+            raw_sessions(filters, &all_keys, None).await.map(Some)
+        } else {
+            Ok(None)
+        }
+    };
+    let (rollup, sessions, events, distinct) = tokio::try_join!(
+        rollup,
+        raw_sessions(filters, &all_keys, unrolled),
+        raw_events(filters, &all_keys, unrolled),
+        distinct,
+    )?;
+
+    let mut totals: BTreeMap<Vec<String>, DailyStat> = BTreeMap::new();
+    for (keys, stat) in rollup.into_iter().chain(sessions).chain(events) {
         add(totals.entry(keys).or_default(), &stat);
     }
 
-    if plan.is_some() && !by_date {
+    if let Some(distinct) = distinct {
         for stat in totals.values_mut() {
             stat.visitors = 0;
             stat.new_visitors = 0;
         }
-        for (keys, stat) in raw_sessions(filters, &all_keys, None).await? {
+        for (keys, stat) in distinct {
             let total = totals.entry(keys).or_default();
             total.visitors = stat.visitors;
             total.new_visitors = stat.new_visitors;
@@ -602,12 +614,35 @@ struct DistinctRow {
     anonymous_sessions: i64,
 }
 
-async fn totals(filters: &ReportFilters) -> laravel::Result<Totals> {
-    let mut stat = DailyStat::default();
-    for group in grouped(filters, &[], true, Some("total")).await? {
-        add(&mut stat, &group.stat);
-    }
+impl Totals {
+    fn new(groups: &[Group], distinct: Option<DistinctRow>) -> Self {
+        let mut stat = DailyStat::default();
+        for group in groups {
+            add(&mut stat, &group.stat);
+        }
 
+        match distinct {
+            Some(row) => Self {
+                stat,
+                unique_visitors: row.unique_visitors,
+                new_visitors: row.new_visitors,
+                returning_visitors: row.returning_visitors,
+                anonymous_sessions: row.anonymous_sessions,
+            },
+            None => Self {
+                stat,
+                ..Self::default()
+            },
+        }
+    }
+}
+
+/// Per-date groups of the whole range, the shape both `totals` and daily-or-coarser buckets sum.
+async fn daily_groups(filters: &ReportFilters) -> laravel::Result<Vec<Group>> {
+    grouped(filters, &[], true, Some("total")).await
+}
+
+async fn distinct_totals(filters: &ReportFilters) -> laravel::Result<Option<DistinctRow>> {
     let mut sql = Sql::new(
         "SELECT COUNT(DISTINCT s.visitor_id) AS unique_visitors,
                 COUNT(DISTINCT CASE WHEN s.session_number = 1 THEN s.visitor_id END) AS new_visitors,
@@ -616,21 +651,13 @@ async fn totals(filters: &ReportFilters) -> laravel::Result<Totals> {
          FROM analytics_sessions s",
     );
     push_session_scope(&mut sql, filters);
-    let distinct = sql.fetch_one::<DistinctRow>().await?;
+    sql.fetch_one::<DistinctRow>().await
+}
 
-    Ok(match distinct {
-        Some(row) => Totals {
-            stat,
-            unique_visitors: row.unique_visitors,
-            new_visitors: row.new_visitors,
-            returning_visitors: row.returning_visitors,
-            anonymous_sessions: row.anonymous_sessions,
-        },
-        None => Totals {
-            stat,
-            ..Totals::default()
-        },
-    })
+async fn totals(filters: &ReportFilters) -> laravel::Result<Totals> {
+    let (groups, distinct) = tokio::try_join!(daily_groups(filters), distinct_totals(filters))?;
+
+    Ok(Totals::new(&groups, distinct))
 }
 
 /// One trend bucket: summed daily stats plus summed daily distinct returning visitors.
@@ -665,8 +692,29 @@ fn bucket_key(filters: &ReportFilters, keys: &[String]) -> Option<String> {
     Some(bucket_of(date.parse().ok()?, &filters.granularity))
 }
 
+fn returning_keys(filters: &ReportFilters) -> &'static [&'static str] {
+    if filters.granularity == "hour" {
+        &["s.local_date", "s.local_hour"]
+    } else {
+        &["s.local_date"]
+    }
+}
+
 /// Zero-filled buckets over the filter range at its granularity.
 pub(crate) async fn bucketed(filters: &ReportFilters) -> laravel::Result<Vec<Bucket>> {
+    let groups = async {
+        if filters.granularity == "hour" {
+            grouped(filters, &[HOUR], true, None).await
+        } else {
+            daily_groups(filters).await
+        }
+    };
+    let (groups, returning) = tokio::try_join!(groups, returning_by(filters, returning_keys(filters)))?;
+
+    Ok(fill_buckets(filters, &groups, returning))
+}
+
+fn fill_buckets(filters: &ReportFilters, groups: &[Group], returning: Vec<(Vec<String>, i64)>) -> Vec<Bucket> {
     let mut map: BTreeMap<String, Bucket> = buckets(filters.from, filters.to, &filters.granularity)
         .into_iter()
         .map(|key| {
@@ -680,30 +728,38 @@ pub(crate) async fn bucketed(filters: &ReportFilters) -> laravel::Result<Vec<Buc
         })
         .collect();
 
-    let hourly = filters.granularity == "hour";
-    let groups = if hourly {
-        grouped(filters, &[HOUR], true, None).await?
-    } else {
-        grouped(filters, &[], true, Some("total")).await?
-    };
     for group in groups {
         if let Some(bucket) = bucket_key(filters, &group.keys).and_then(|key| map.get_mut(&key)) {
             add(&mut bucket.stat, &group.stat);
         }
     }
-
-    let keys: &[&str] = if hourly {
-        &["s.local_date", "s.local_hour"]
-    } else {
-        &["s.local_date"]
-    };
-    for (keys, returning) in returning_by(filters, keys).await? {
+    for (keys, returning) in returning {
         if let Some(bucket) = bucket_key(filters, &keys).and_then(|key| map.get_mut(&key)) {
             bucket.returning_visitors += returning;
         }
     }
 
-    Ok(map.into_values().collect())
+    map.into_values().collect()
+}
+
+/// Range totals with the trend buckets. Daily-or-coarser buckets sum the same per-date groups as
+/// the totals, so those groups are fetched once; hourly buckets have per-hour distinct visitors and
+/// need their own query.
+async fn totals_and_buckets(filters: &ReportFilters) -> laravel::Result<(Totals, Vec<Bucket>)> {
+    if filters.granularity == "hour" {
+        return tokio::try_join!(totals(filters), bucketed(filters));
+    }
+
+    let (groups, distinct, returning) = tokio::try_join!(
+        daily_groups(filters),
+        distinct_totals(filters),
+        returning_by(filters, returning_keys(filters)),
+    )?;
+
+    Ok((
+        Totals::new(&groups, distinct),
+        fill_buckets(filters, &groups, returning),
+    ))
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -753,13 +809,14 @@ fn values(stat: &DailyStat, unique: i64, new: i64, returning: i64) -> [f64; 11] 
 }
 
 pub async fn kpis(filters: &ReportFilters) -> laravel::Result<Kpis> {
-    let current = totals(filters).await?;
-    let previous = match filters.comparison() {
-        Some(comparison) => Some(totals(&comparison).await?),
-        None => None,
+    let previous = async {
+        match filters.comparison() {
+            Some(comparison) => totals(&comparison).await.map(Some),
+            None => Ok(None),
+        }
     };
-    let series: Vec<[f64; 11]> = bucketed(filters)
-        .await?
+    let ((current, buckets), previous) = tokio::try_join!(totals_and_buckets(filters), previous)?;
+    let series: Vec<[f64; 11]> = buckets
         .iter()
         .map(|bucket| {
             values(
@@ -843,15 +900,18 @@ fn points(buckets: Vec<Bucket>) -> Vec<TrendPoint> {
 }
 
 pub async fn trend(filters: &ReportFilters) -> laravel::Result<Trend> {
-    let comparison = match filters.comparison() {
-        Some(comparison) => points(bucketed(&comparison).await?),
-        None => Vec::new(),
+    let comparison = async {
+        match filters.comparison() {
+            Some(comparison) => bucketed(&comparison).await,
+            None => Ok(Vec::new()),
+        }
     };
+    let (current, comparison) = tokio::try_join!(bucketed(filters), comparison)?;
 
     Ok(Trend {
         granularity: filters.granularity.clone(),
-        points: points(bucketed(filters).await?),
-        comparison,
+        points: points(current),
+        comparison: points(comparison),
     })
 }
 
