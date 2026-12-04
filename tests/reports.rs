@@ -85,6 +85,40 @@ async fn kpis_count_the_range_and_compare_with_the_previous_window(app: Applicat
 }
 
 #[laravel::test]
+async fn hourly_kpis_total_the_same_as_daily_kpis(app: Application) -> laravel::Result<()> {
+    setup(&app).await?;
+
+    let yesterday = |granularity: &str| {
+        ReportFilters::resolve(
+            &FilterQuery {
+                period: Some("yesterday".to_owned()),
+                granularity: Some(granularity.to_owned()),
+                ..FilterQuery::default()
+            },
+            today(),
+        )
+    };
+    let hourly = stats::kpis(&yesterday("hour")?).await?;
+    let daily = stats::kpis(&yesterday("day")?).await?;
+
+    assert_eq!(hourly.sessions.series.len(), 24);
+    assert_eq!(daily.sessions.series.len(), 1);
+    let totals = |kpis: &stats::Kpis| {
+        [
+            &kpis.total_visitors,
+            &kpis.unique_visitors,
+            &kpis.sessions,
+            &kpis.pageviews,
+            &kpis.conversions,
+        ]
+        .map(|kpi| (kpi.value, kpi.previous))
+    };
+    assert_eq!(totals(&hourly), totals(&daily));
+    assert_eq!(hourly.sessions.value, 2.0);
+    Ok(())
+}
+
+#[laravel::test]
 async fn trends_bucket_by_hour_day_week_and_month(app: Application) -> laravel::Result<()> {
     setup(&app).await?;
 
