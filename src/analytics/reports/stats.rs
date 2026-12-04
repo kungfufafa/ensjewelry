@@ -6,8 +6,10 @@
 
 use std::collections::BTreeMap;
 
+use laravel::cache;
 use laravel::db::AnyRow;
 use laravel::db::FromRow;
+use laravel::time::ToSpan;
 use serde::{Deserialize, Serialize};
 
 use super::filters::{RollupFit, bucket_of, buckets, hour_bucket};
@@ -1051,41 +1053,64 @@ pub struct Options {
     pub goals: Vec<Choice>,
 }
 
+const OPTION_DIMENSIONS: [&str; 8] = [
+    "channel", "source", "medium", "campaign", "device", "browser", "os", "country",
+];
+
 /// Filter dropdown values present in the range (ignoring the segment), most sessions first.
+/// Cached briefly on the range alone: the dropdowns tolerate slight staleness, even for today.
 pub async fn options(filters: &ReportFilters) -> laravel::Result<Options> {
-    let present = async |dimension: &'static str, column: &'static str| -> laravel::Result<Vec<Choice>> {
-        let mut sql = Sql::new(format!(
-            "SELECT CAST({column} AS TEXT), COUNT(*) FROM analytics_sessions s"
+    let key = format!("analytics:options:{}:{}", filters.from, filters.to);
+
+    cache::remember(&key, 5.minutes(), || present_options(filters)).await
+}
+
+/// The top 100 values per dimension, from one pass over the range's sessions.
+async fn present_options(filters: &ReportFilters) -> laravel::Result<Options> {
+    let columns = OPTION_DIMENSIONS.map(|dimension| format!("s.{dimension}")).join(", ");
+    let present = OPTION_DIMENSIONS
+        .map(|dimension| {
+            format!(
+                "SELECT '{dimension}' AS dimension, CAST({dimension} AS TEXT) AS value, SUM(n) AS n \
+                 FROM counts WHERE {dimension} <> '' GROUP BY 2"
+            )
+        })
+        .join(" UNION ALL ");
+    let mut sql = Sql::new(format!(
+        "WITH counts AS MATERIALIZED (SELECT {columns}, COUNT(*) AS n FROM analytics_sessions s"
+    ));
+    sql.push(" WHERE s.local_date >= ")
+        .bind(filters.from.to_string())
+        .push(" AND s.local_date <= ")
+        .bind(filters.to.to_string())
+        .push(&format!(
+            " GROUP BY {columns}), present AS ({present}), \
+             ranked AS (SELECT dimension, value, \
+                ROW_NUMBER() OVER (PARTITION BY dimension ORDER BY n DESC, value) AS position FROM present) \
+             SELECT dimension, value FROM ranked WHERE position <= 100 ORDER BY dimension, position"
         ));
-        sql.push(" WHERE s.local_date >= ")
-            .bind(filters.from.to_string())
-            .push(" AND s.local_date <= ")
-            .bind(filters.to.to_string())
-            .push(&format!(" AND {column} <> '' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 100"));
 
-        Ok(sql
-            .fetch::<(String, i64)>()
-            .await?
-            .into_iter()
-            .map(|(value, _)| Choice {
-                label: label(dimension, &value),
-                value,
-            })
-            .collect())
-    };
+    let mut choices: BTreeMap<String, Vec<Choice>> = BTreeMap::new();
+    for (dimension, value) in sql.fetch::<(String, String)>().await? {
+        choices.entry(dimension.clone()).or_default().push(Choice {
+            label: label(&dimension, &value),
+            value,
+        });
+    }
+    let mut take = |dimension: &str| choices.remove(dimension).unwrap_or_default();
 
-    let mut channels = present("channel", "s.channel").await?;
+    let mut channels = take("channel");
     channels.sort_by_key(|choice| CHANNELS.iter().position(|(key, _)| *key == choice.value));
 
     Ok(Options {
         channels,
-        sources: present("source", "s.source").await?,
-        mediums: present("medium", "s.medium").await?,
-        campaigns: present("campaign", "s.campaign").await?,
-        devices: present("device", "s.device").await?,
-        browsers: present("browser", "s.browser").await?,
-        os: present("os", "s.os").await?,
-        countries: present("country", "s.country").await?,
+        sources: take("source"),
+        mediums: take("medium"),
+        campaigns: take("campaign"),
+        devices: take("device"),
+        browsers: take("browser"),
+        os: take("os"),
+        countries: take("country"),
         goals: GOALS
             .iter()
             .map(|goal| Choice {
