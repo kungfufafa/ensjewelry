@@ -3,6 +3,8 @@ import '../../css/seasons/lebaran.css';
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
 
+import { responsivePhoto, seasonHeroPhotoSizes } from '../lib/site';
+
 import type { Season } from './types';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -449,9 +451,7 @@ const lebaran: Season = {
     eyebrow: 'Edisi Idulfitri 1448 H',
     lead: "Perhiasan emas dan berlian untuk berkumpul di hari raya bersama keluarga, di tiga store En's Collections.",
     photo: {
-        src: 'https://images.unsplash.com/photo-1602173574767-37ac01994b2a?auto=format&fit=crop&w=2000&h=1250&q=80',
-        width: 2000,
-        height: 1250,
+        ...responsivePhoto('1602173574767-37ac01994b2a', 2000, 1250, seasonHeroPhotoSizes, 80),
         alt: 'Gelang rantai emas di atas halaman majalah',
     },
     // Idulfitri 1448 H is not confirmed by the government yet: add `date` (YYYY-MM-DD) once it is.

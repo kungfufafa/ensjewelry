@@ -3,6 +3,8 @@ import '../../css/seasons/imlek.css';
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
 
+import { responsivePhoto, seasonHeroPhotoSizes } from '../lib/site';
+
 import type { Season } from './types';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -428,9 +430,7 @@ const imlek: Season = {
     eyebrow: 'Edisi Imlek 2578',
     lead: "Gong Xi Fa Cai. Sambut tahun yang baru dengan kilau emas dan berlian, di tiga store En's Collections.",
     photo: {
-        src: 'https://images.unsplash.com/photo-1616837874254-8d5aaa63e273?auto=format&fit=crop&w=2000&h=1250&q=80',
-        width: 2000,
-        height: 1250,
+        ...responsivePhoto('1616837874254-8d5aaa63e273', 2000, 1250, seasonHeroPhotoSizes, 80),
         alt: 'Kalung emas pipih di leher seorang perempuan berbusana hitam',
     },
     event: {

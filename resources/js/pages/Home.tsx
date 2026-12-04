@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
 import { stagger, useReveal } from '../lib/reveal';
-import { instagram, newTab, photo, responsivePhoto, threads, whatsapp } from '../lib/site';
+import { heroPhotoSizes, instagram, newTab, responsivePhoto, threads, whatsapp } from '../lib/site';
 import { localNumber, storeLabel, storePath, storePhoto, storeWhatsapp } from '../lib/stores';
 import type { Store } from '../lib/stores';
 import { countdown, findSeason, SeasonContext, useSeason } from '../seasons';
@@ -345,6 +345,8 @@ function Hero({ season, today }: { season?: Season; today?: string }) {
                     className="ens-hero__photo"
                     data-enter-media=""
                     src={season.photo.src}
+                    srcSet={season.photo.srcSet}
+                    sizes={season.photo.sizes}
                     alt={season.photo.alt}
                     width={season.photo.width}
                     height={season.photo.height}
@@ -354,10 +356,8 @@ function Hero({ season, today }: { season?: Season; today?: string }) {
                 <img
                     className="ens-hero__photo"
                     data-enter-media=""
-                    src={photo(photos.hero, 2000, 1250)}
+                    {...responsivePhoto(photos.hero, 2000, 1250, heroPhotoSizes)}
                     alt="Sepasang tangan dengan cincin nikah di atas buket bunga"
-                    width={2000}
-                    height={1250}
                     fetchPriority="high"
                 />
             )}

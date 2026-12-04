@@ -81,6 +81,9 @@ export interface SeasonCampaign {
 
 export interface SeasonPhoto {
     src: string;
+    /** Smaller crops of the same photo, for a phone (see responsivePhoto in lib/site.ts). */
+    srcSet?: string;
+    sizes?: string;
     width: number;
     height: number;
     alt: string;
