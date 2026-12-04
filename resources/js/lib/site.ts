@@ -37,7 +37,8 @@ export function responsivePhoto(id: string, width: number, height: number, sizes
  * or 88svh on a phone (resources/css/home.css), so on a phone or a tall screen its height sets the width:
  * up to 1.6 × 780 = 1248px, wider than the screen.
  */
-export const heroPhotoSizes = '(max-width: 639px) 1250px, (max-aspect-ratio: 8/5) 1250px, 100vw';
+export const heroPhotoSizes =
+    '(max-width: 639px) 1250px, (max-width: 1249px) and (max-aspect-ratio: 8/5) 1250px, 100vw';
 
 /**
  * A season's hero photo: a 270px band on a phone (1.6 × 270 = 432px wide at least), and the right two thirds
