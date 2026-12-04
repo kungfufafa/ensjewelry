@@ -3,6 +3,8 @@ import '../../css/seasons/valentine.css';
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
 
+import { responsivePhoto, seasonHeroPhotoSizes } from '../lib/site';
+
 import type { Season } from './types';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -478,9 +480,7 @@ const valentine: Season = {
     eyebrow: 'Edisi Valentine 2027',
     lead: "Cincin lamaran dan cincin nikah berlian untuk momen Valentine, di tiga store En's Collections.",
     photo: {
-        src: 'https://images.unsplash.com/photo-1529519195486-16945f0fb37f?auto=format&fit=crop&w=2000&h=1250&q=80',
-        width: 2000,
-        height: 1250,
+        ...responsivePhoto('1529519195486-16945f0fb37f', 2000, 1250, seasonHeroPhotoSizes, 80),
         alt: 'Tangan menggenggam tangan pasangannya yang memakai cincin lamaran berlian',
     },
     event: {
