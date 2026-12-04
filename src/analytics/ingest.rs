@@ -102,7 +102,7 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
 
         db::transaction_with_attempts(3, async |_| {
             take_write_lock().await?;
-            record(hit, context, &visitor, &clock, &config).await
+            record(hit, context, &visitor, None, &clock, &config).await
         })
         .await?;
 
@@ -140,7 +140,7 @@ pub async fn ingest(hit: &Hit, context: &HitContext) -> laravel::Result<CookieAc
             None => false,
         };
 
-        record(hit, context, &visitor, &clock, &config).await?;
+        record(hit, context, &visitor, Some(existing), &clock, &config).await?;
 
         Ok(cookie_id.is_none() || !seen_today)
     })
@@ -250,18 +250,21 @@ struct Clock {
     local: LocalTime,
 }
 
+/// `known` is the visitor row already loaded in this transaction (`Some(None)` when it does not
+/// exist yet), so the pageview path can skip looking it up again.
 async fn record(
     hit: &Hit,
     context: &HitContext,
     visitor: &Visitor,
+    known: Option<Option<AnalyticsVisitor>>,
     clock: &Clock,
     config: &Analytics,
 ) -> laravel::Result<()> {
     match hit.kind.as_str() {
-        "pageview" => pageview(hit, context, visitor, clock, config).await,
+        "pageview" => pageview(hit, context, visitor, known, clock, config).await,
         "engagement" => engagement(hit, visitor, clock, config).await,
         "click" | "section" => interaction(hit, visitor, clock, config).await,
-        "consent" => consent(hit, context, visitor, clock, config).await,
+        "consent" => consent(hit, context, visitor, known, clock, config).await,
         _ => Ok(()),
     }
 }
@@ -273,6 +276,7 @@ async fn consent(
     hit: &Hit,
     context: &HitContext,
     visitor: &Visitor,
+    known: Option<Option<AnalyticsVisitor>>,
     clock: &Clock,
     config: &Analytics,
 ) -> laravel::Result<()> {
@@ -280,13 +284,14 @@ async fn consent(
         return Ok(());
     }
 
-    pageview(hit, context, visitor, clock, config).await
+    pageview(hit, context, visitor, known, clock, config).await
 }
 
 async fn pageview(
     hit: &Hit,
     context: &HitContext,
     visitor: &Visitor,
+    known: Option<Option<AnalyticsVisitor>>,
     clock: &Clock,
     config: &Analytics,
 ) -> laravel::Result<()> {
@@ -298,7 +303,11 @@ async fn pageview(
     let agent = user_agent::parse(&context.user_agent, hit.screen_width);
     let geo = &context.geo;
 
-    let profile = match AnalyticsVisitor::find(visitor.id.as_str()).await? {
+    let existing = match known {
+        Some(existing) => existing,
+        None => AnalyticsVisitor::find(visitor.id.as_str()).await?,
+    };
+    let profile = match existing {
         Some(profile) => profile,
         None => {
             create!(AnalyticsVisitor {
