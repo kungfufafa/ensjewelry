@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use laravel::db::sqlx::AssertSqlSafe;
 use laravel::db::{self, Values, col};
@@ -37,26 +37,6 @@ pub struct DailyStat {
     pub converted_sessions: i64,
 }
 
-#[derive(db::FromRow)]
-struct SessionRow {
-    value: String,
-    visitors: i64,
-    new_visitors: i64,
-    sessions: i64,
-    engaged_sessions: i64,
-    bounces: i64,
-    duration_ms: i64,
-    engaged_ms: i64,
-    converted_sessions: i64,
-}
-
-#[derive(db::FromRow)]
-struct EventRow {
-    value: String,
-    pageviews: i64,
-    conversions: i64,
-}
-
 /// Recomputes today's and yesterday's rollups (the scheduled run).
 pub async fn rollup_recent() -> laravel::Result<usize> {
     let today = local_today(&Analytics::current().timezone)?;
@@ -79,66 +59,119 @@ pub async fn rollup(from: civil::Date, to: civil::Date) -> laravel::Result<usize
 }
 
 /// Rollup metrics for one local date, keyed by (dimension, value), computed from raw tables.
+///
+/// Reads the date's sessions and contributing events once each and folds every row into all
+/// dimensions in memory, tracking visitor ids per key so visitor counts stay distinct.
 pub async fn compute(date: civil::Date) -> laravel::Result<BTreeMap<(String, String), DailyStat>> {
     let date = date.to_string();
     let connection = db::default_connection()?;
-    let mut stats: BTreeMap<(String, String), DailyStat> = BTreeMap::new();
+    let dimensions = dimension_columns();
+    let mut groups: Vec<HashMap<String, Group>> = DIMENSIONS.iter().map(|_| HashMap::new()).collect();
+    let mut visitor_ids: HashMap<String, usize> = HashMap::new();
 
-    for (dimension, expression) in DIMENSIONS {
-        let sessions = connection
-            .query(AssertSqlSafe(format!(
-                "SELECT CAST({expression} AS TEXT) AS value,
-                        COUNT(DISTINCT s.visitor_id) AS visitors,
-                        COUNT(DISTINCT CASE WHEN s.session_number = 1 THEN s.visitor_id END) AS new_visitors,
-                        COUNT(*) AS sessions,
-                        CAST(COALESCE(SUM(s.is_engaged), 0) AS INTEGER) AS engaged_sessions,
-                        CAST(COALESCE(SUM(s.is_bounce), 0) AS INTEGER) AS bounces,
-                        CAST(COALESCE(SUM(CASE WHEN s.pageviews <= 1 AND s.engaged_ms > s.duration_ms
-                                               THEN s.engaged_ms ELSE s.duration_ms END), 0) AS INTEGER) AS duration_ms,
-                        CAST(COALESCE(SUM(s.engaged_ms), 0) AS INTEGER) AS engaged_ms,
-                        CAST(COALESCE(SUM(s.converted), 0) AS INTEGER) AS converted_sessions
-                 FROM analytics_sessions s
-                 WHERE s.local_date = ?
-                 GROUP BY 1"
-            )))
-            .bind(date.as_str())
-            .select_as::<SessionRow>()
-            .await?;
+    let sessions = connection
+        .query(AssertSqlSafe(format!(
+            "SELECT {dimensions},
+                    s.visitor_id,
+                    s.session_number,
+                    CAST(s.is_engaged AS INTEGER),
+                    CAST(s.is_bounce AS INTEGER),
+                    CASE WHEN s.pageviews <= 1 AND s.engaged_ms > s.duration_ms
+                         THEN s.engaged_ms ELSE s.duration_ms END,
+                    s.engaged_ms,
+                    CAST(s.converted AS INTEGER)
+             FROM analytics_sessions s
+             WHERE s.local_date = ?"
+        )))
+        .bind(date.as_str())
+        .select()
+        .await?;
 
-        for row in sessions {
-            let stat = stats.entry(((*dimension).to_owned(), row.value)).or_default();
-            stat.visitors = row.visitors;
-            stat.new_visitors = row.new_visitors;
-            stat.sessions = row.sessions;
-            stat.engaged_sessions = row.engaged_sessions;
-            stat.bounces = row.bounces;
-            stat.duration_ms = row.duration_ms;
-            stat.engaged_ms = row.engaged_ms;
-            stat.converted_sessions = row.converted_sessions;
-        }
+    let at = DIMENSIONS.len();
+    for row in sessions {
+        let next_id = visitor_ids.len();
+        let visitor = *visitor_ids.entry(row.try_get(at)?).or_insert(next_id);
+        let is_new = row.try_get::<i64>(at + 1)? == 1;
+        let engaged: i64 = row.try_get(at + 2)?;
+        let bounce: i64 = row.try_get(at + 3)?;
+        let duration_ms: i64 = row.try_get(at + 4)?;
+        let engaged_ms: i64 = row.try_get(at + 5)?;
+        let converted: i64 = row.try_get(at + 6)?;
 
-        let events = connection
-            .query(AssertSqlSafe(format!(
-                "SELECT CAST({expression} AS TEXT) AS value,
-                        CAST(COALESCE(SUM(e.kind = 'pageview'), 0) AS INTEGER) AS pageviews,
-                        CAST(COALESCE(SUM(e.goal <> ''), 0) AS INTEGER) AS conversions
-                 FROM analytics_events e
-                 JOIN analytics_sessions s ON s.id = e.session_id
-                 WHERE e.local_date = ?
-                 GROUP BY 1"
-            )))
-            .bind(date.as_str())
-            .select_as::<EventRow>()
-            .await?;
-
-        for row in events {
-            let stat = stats.entry(((*dimension).to_owned(), row.value)).or_default();
-            stat.pageviews = row.pageviews;
-            stat.conversions = row.conversions;
+        for (index, values) in groups.iter_mut().enumerate() {
+            let group = values.entry(row.try_get(index)?).or_default();
+            group.visitors.insert(visitor);
+            if is_new {
+                group.new_visitors.insert(visitor);
+            }
+            group.stat.sessions += 1;
+            group.stat.engaged_sessions += engaged;
+            group.stat.bounces += bounce;
+            group.stat.duration_ms += duration_ms;
+            group.stat.engaged_ms += engaged_ms;
+            group.stat.converted_sessions += converted;
         }
     }
 
-    Ok(stats)
+    // Section views, plain clicks and engagement beacons add nothing to either sum; skip them
+    // before the join. Events after midnight can belong to the previous date's session.
+    let events = connection
+        .query(AssertSqlSafe(format!(
+            "SELECT {dimensions}, c.pageviews, c.conversions
+             FROM (SELECT e.session_id,
+                          CAST(COALESCE(SUM(e.kind = 'pageview'), 0) AS INTEGER) AS pageviews,
+                          CAST(COALESCE(SUM(e.goal <> ''), 0) AS INTEGER) AS conversions
+                   FROM analytics_events e
+                   WHERE e.local_date = ? AND (e.kind = 'pageview' OR e.goal <> '')
+                   GROUP BY e.session_id) c
+             JOIN analytics_sessions s ON s.id = c.session_id"
+        )))
+        .bind(date.as_str())
+        .select()
+        .await?;
+
+    for row in events {
+        let pageviews: i64 = row.try_get(at)?;
+        let conversions: i64 = row.try_get(at + 1)?;
+
+        for (index, values) in groups.iter_mut().enumerate() {
+            let group = values.entry(row.try_get(index)?).or_default();
+            group.stat.pageviews += pageviews;
+            group.stat.conversions += conversions;
+        }
+    }
+
+    Ok(DIMENSIONS
+        .iter()
+        .zip(groups)
+        .flat_map(|((dimension, _), values)| {
+            values.into_iter().map(|(value, group)| {
+                let stat = DailyStat {
+                    visitors: group.visitors.len() as i64,
+                    new_visitors: group.new_visitors.len() as i64,
+                    ..group.stat
+                };
+                (((*dimension).to_owned(), value), stat)
+            })
+        })
+        .collect())
+}
+
+/// One rollup row being folded, with the visitors seen so far so the counts stay distinct.
+#[derive(Default)]
+struct Group {
+    stat: DailyStat,
+    visitors: HashSet<usize>,
+    new_visitors: HashSet<usize>,
+}
+
+/// Every dimension expression as a text column, in `DIMENSIONS` order.
+fn dimension_columns() -> String {
+    DIMENSIONS
+        .iter()
+        .map(|(_, expression)| format!("CAST({expression} AS TEXT)"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 async fn rollup_date(date: civil::Date) -> laravel::Result<usize> {
