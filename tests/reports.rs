@@ -452,6 +452,37 @@ async fn the_visitor_list_searches_sorts_filters_and_pages(app: Application) -> 
 }
 
 #[laravel::test]
+async fn visitor_stats_span_the_whole_history(app: Application) -> laravel::Result<()> {
+    setup(&app).await?;
+    let visitor = AnalyticsVisitor::factory().create().await?;
+    for (started, duration, pageviews, engaged) in [
+        ("2026-11-25T03:00:00Z", 30_000, 1, 0),
+        ("2026-11-30T03:00:00Z", 10_000, 1, 40_000),
+        ("2026-12-02T03:00:00Z", 50_000, 3, 80_000),
+    ] {
+        AnalyticsSession::factory()
+            .started_at(dataset::at(started), duration)
+            .create()
+            .visitor_id(&visitor.id)
+            .pageviews(pageviews)
+            .engaged_ms(engaged)
+            .await?;
+    }
+
+    let stats = visitors::stats(&visitor).await?;
+    assert_eq!(stats.active_weeks, 2);
+    assert_eq!(stats.frequency, 1.5);
+    assert_eq!(stats.avg_session_duration_ms, 40_000.0);
+
+    let newcomer = AnalyticsVisitor::factory().create().await?;
+    let stats = visitors::stats(&newcomer).await?;
+    assert_eq!(stats.active_weeks, 0);
+    assert_eq!(stats.frequency, 0.0);
+    assert_eq!(stats.avg_session_duration_ms, 0.0);
+    Ok(())
+}
+
+#[laravel::test]
 async fn navigation_flows_skip_repeated_views_of_the_same_page(app: Application) -> laravel::Result<()> {
     setup(&app).await?;
     // A reload of /koleksi in S1 and of / in S3: a page followed by itself is not a transition.
