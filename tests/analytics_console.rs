@@ -171,6 +171,53 @@ async fn rollup_matches_the_raw_tables_and_is_idempotent(app: Application) -> la
 }
 
 #[laravel::test]
+async fn rollup_counts_visitors_once_and_events_after_midnight_by_their_session(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to(noon());
+    let before_midnight: Timestamp = "2026-11-30T16:50:00Z".parse().expect("valid timestamp");
+    let after_midnight: Timestamp = "2026-11-30T17:10:00Z".parse().expect("valid timestamp");
+
+    let visitor = AnalyticsVisitor::factory().create().await?;
+    for session_number in [1, 2] {
+        create!(AnalyticsSession::factory() { visitor_id: &visitor.id, session_number: session_number, channel: "paid" })
+            .await?;
+    }
+    let late = AnalyticsSession::factory()
+        .started_at(before_midnight, 0)
+        .create()
+        .channel("social")
+        .await?;
+    AnalyticsEvent::factory()
+        .occurred_at(after_midnight)
+        .create()
+        .session_id(&late.id)
+        .await?;
+    AnalyticsEvent::factory()
+        .click("product_click")
+        .occurred_at(after_midnight)
+        .create()
+        .session_id(&late.id)
+        .await?;
+
+    let raw = rollup::compute(civil::date(2026, 12, 1)).await?;
+
+    let paid = &raw[&("channel".to_owned(), "paid".to_owned())];
+    assert_eq!(
+        (paid.visitors, paid.new_visitors, paid.sessions, paid.pageviews),
+        (1, 1, 2, 0)
+    );
+    let social = &raw[&("channel".to_owned(), "social".to_owned())];
+    assert_eq!((social.visitors, social.sessions, social.pageviews), (0, 0, 1));
+    let total = &raw[&("total".to_owned(), String::new())];
+    assert_eq!(
+        (total.visitors, total.sessions, total.pageviews, total.conversions),
+        (1, 2, 1, 0)
+    );
+    Ok(())
+}
+
+#[laravel::test]
 async fn backfilling_past_the_retention_window_keeps_the_old_rollups(app: Application) -> laravel::Result<()> {
     app.travel_to(noon());
     db::table("analytics_daily_stats")
