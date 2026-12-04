@@ -230,24 +230,36 @@ fn session_duration(session: &AnalyticsSession) -> i64 {
     }
 }
 
+#[derive(Clone, Debug, Default, FromRow)]
+struct SessionTotals {
+    sessions: i64,
+    duration_ms: i64,
+}
+
 pub async fn stats(visitor: &AnalyticsVisitor) -> laravel::Result<VisitorStats> {
-    let sessions = AnalyticsSession::query()
-        .filter(AnalyticsSession::visitor_id.eq(visitor.id.as_str()))
-        .get()
-        .await?;
-    let weeks: BTreeSet<civil::Date> = sessions
+    // Same rule as `session_duration`, summed in SQL so the visitor's whole history is never loaded.
+    let mut totals = Sql::new(
+        "SELECT COUNT(*) AS sessions, COALESCE(SUM(CASE WHEN pageviews <= 1 AND engaged_ms > duration_ms \
+         THEN engaged_ms ELSE duration_ms END), 0) AS duration_ms FROM analytics_sessions WHERE visitor_id = ",
+    );
+    totals.bind(visitor.id.clone());
+    let totals = totals.fetch_one::<SessionTotals>().await?.unwrap_or_default();
+
+    let mut dates = Sql::new("SELECT DISTINCT local_date FROM analytics_sessions WHERE visitor_id = ");
+    dates.bind(visitor.id.clone());
+    let weeks: BTreeSet<civil::Date> = dates
+        .fetch::<String>()
+        .await?
         .iter()
-        .filter_map(|session| session.local_date.parse().ok())
+        .filter_map(|date| date.parse().ok())
         .map(week_start)
         .collect();
-    let duration: i64 = sessions.iter().map(session_duration).sum();
-    let count = i64::try_from(sessions.len()).unwrap_or(0);
     let active_weeks = i64::try_from(weeks.len()).unwrap_or(0);
 
     Ok(VisitorStats {
         active_weeks,
-        frequency: ratio(count, active_weeks),
-        avg_session_duration_ms: ratio(duration, count),
+        frequency: ratio(totals.sessions, active_weeks),
+        avg_session_duration_ms: ratio(totals.duration_ms, totals.sessions),
     })
 }
 
