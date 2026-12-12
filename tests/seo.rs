@@ -117,17 +117,17 @@ async fn each_store_page_has_its_own_title_description_and_canonical_link(app: A
         (
             "karanggetas",
             "Toko emas dan berlian Karanggetas Cirebon · En's Collections",
-            "Store pusat En's Collections di Jl. Karanggetas No. 216, Pekalipan, Cirebon",
+            "Store pusat En's Collections di Jl. Karanggetas No. 216, Cirebon",
         ),
         (
             "csb-mall",
             "En's Collections CSB Mall Cirebon: toko emas dan berlian",
-            "Cirebon Super Block (CSB Mall) lantai LG, Kesambi, Cirebon",
+            "Cirebon Super Block (CSB Mall) lantai LG",
         ),
         (
             "paris-van-java",
-            "En's Collections Paris Van Java (PVJ) Bandung: toko emas dan berlian",
-            "Paris Van Java (PVJ) RLB II, Sukajadi, Bandung",
+            "En's Collections Paris Van Java Bandung: emas dan berlian",
+            "Paris Van Java (PVJ) Bandung",
         ),
     ] {
         let page = url::to(&format!("/store/{slug}"));
