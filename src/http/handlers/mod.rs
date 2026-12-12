@@ -1,7 +1,9 @@
+pub mod about;
 pub mod account;
 pub mod account_passwords;
 pub mod analytics;
 pub mod collect;
+pub mod guides;
 pub mod home;
 pub mod llms;
 pub mod robots;

@@ -26,6 +26,11 @@ async fn the_sitemap_lists_only_public_pages(app: Application) {
         .assert_header("content-type", "application/xml; charset=utf-8")
         .assert_see_html(&format!("<loc>{origin}/</loc>"))
         .assert_see_html(&format!("<loc>{origin}/privasi</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/tentang-kami</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/panduan</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/panduan/cara-memilih-cincin-nikah</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/panduan/cara-mengukur-ukuran-cincin</loc>"))
+        .assert_see_html(&format!("<loc>{origin}/panduan/memilih-cincin-lamaran-berlian</loc>"))
         .assert_see_html(&format!("<loc>{origin}/store/karanggetas</loc>"))
         .assert_see_html(&format!("<loc>{origin}/store/csb-mall</loc>"))
         .assert_see_html(&format!("<loc>{origin}/store/paris-van-java</loc>"))
@@ -35,10 +40,85 @@ async fn the_sitemap_lists_only_public_pages(app: Application) {
 
 #[laravel::test]
 async fn public_pages_have_a_canonical_link(app: Application) {
-    app.get("/privasi")
+    for path in [
+        "/privasi",
+        "/tentang-kami",
+        "/panduan",
+        "/panduan/cara-memilih-cincin-nikah",
+    ] {
+        app.get(path)
+            .await
+            .assert_head()
+            .link("canonical", &url::to(path))
+            .missing("robots");
+    }
+}
+
+#[laravel::test]
+async fn the_about_page_describes_the_organization_without_unconfirmed_facts(app: Application) {
+    let origin = url::to("/");
+    let page = url::to("/tentang-kami");
+
+    app.get("/tentang-kami")
         .await
         .assert_head()
-        .link("canonical", &url::to("/privasi"));
+        .title("Tentang En's Collections: toko emas dan berlian di Cirebon dan Bandung")
+        .meta("og:url", &page)
+        .schema("AboutPage")
+        .schema("BreadcrumbList");
+    app.get("/tentang-kami")
+        .await
+        .assert_ok()
+        .assert_see(&format!(r#""mainEntity":{{"@id":"{origin}/#organization"}}"#))
+        .assert_see("Jl. Karanggetas No. 216")
+        .assert_see("Paris Van Java")
+        .assert_dont_see("berdiri sejak")
+        .assert_dont_see("priceRange");
+}
+
+#[laravel::test]
+async fn each_guide_is_an_article_under_its_own_url(app: Application) {
+    let origin = url::to("/");
+
+    for slug in [
+        "cara-memilih-cincin-nikah",
+        "cara-mengukur-ukuran-cincin",
+        "memilih-cincin-lamaran-berlian",
+    ] {
+        let page = url::to(&format!("/panduan/{slug}"));
+
+        app.get(format!("/panduan/{slug}"))
+            .await
+            .assert_head()
+            .meta("og:url", &page)
+            .meta("og:type", "article")
+            .schema("Article")
+            .schema("BreadcrumbList");
+        app.get(format!("/panduan/{slug}"))
+            .await
+            .assert_ok()
+            .assert_see(&format!(r#""mainEntityOfPage":"{page}""#))
+            .assert_see(&format!(r#""publisher":{{"@id":"{origin}/#organization"}}"#));
+    }
+
+    app.get("/panduan/tidak-ada").await.assert_not_found();
+}
+
+#[laravel::test]
+async fn the_guide_index_lists_every_guide(app: Application) {
+    let origin = url::to("/");
+
+    app.get("/panduan")
+        .await
+        .assert_head()
+        .schema("CollectionPage")
+        .schema("BreadcrumbList");
+    app.get("/panduan")
+        .await
+        .assert_ok()
+        .assert_see(&format!("{origin}/panduan/cara-memilih-cincin-nikah"))
+        .assert_see(&format!("{origin}/panduan/cara-mengukur-ukuran-cincin"))
+        .assert_see(&format!("{origin}/panduan/memilih-cincin-lamaran-berlian"));
 }
 
 #[laravel::test]
@@ -194,6 +274,7 @@ async fn llms_txt_sums_up_the_business_from_the_same_data_as_the_pages(app: Appl
             "> Toko emas dan berlian di Cirebon dan Bandung",
             "## Store",
             "## Pertanyaan yang sering ditanyakan",
+            "## Panduan",
             "## Halaman lain",
         ])
         .assert_see(&format!(
@@ -205,5 +286,9 @@ async fn llms_txt_sums_up_the_business_from_the_same_data_as_the_pages(app: Appl
         .assert_see(&format!("[Paris Van Java Bandung]({origin}/store/paris-van-java)"))
         .assert_see("Jam buka: Setiap hari 10.00–22.00 WIB.")
         .assert_see("- Apakah resize perhiasan gratis? Ya. Resize gratis untuk semua perhiasan")
+        .assert_see(&format!(
+            "[Cara memilih cincin nikah: bahan, model, dan ukuran]({origin}/panduan/cara-memilih-cincin-nikah)"
+        ))
+        .assert_see(&format!("[Tentang kami]({origin}/tentang-kami)"))
         .assert_see(&format!("[Kebijakan privasi]({origin}/privasi)"));
 }

@@ -3,7 +3,8 @@ use laravel::head::{Head, Robots};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account, account_passwords, analytics, home, llms, robots, sessions, sitemap, stores, user_passwords, users,
+    about, account, account_passwords, analytics, guides, home, llms, robots, sessions, sitemap, stores,
+    user_passwords, users,
 };
 use crate::http::middleware::{ensure_permission, private_pages};
 use crate::models::Permission;
@@ -23,6 +24,9 @@ pub fn routes(route: &mut Router) {
     );
 
     route.get("/store/{store}", stores::show);
+    route.get(about::PATH, about::show);
+    route.get(guides::INDEX_PATH, guides::index);
+    route.get("/panduan/{guide}", guides::show);
 
     route
         .inertia("/privasi", "Privacy")

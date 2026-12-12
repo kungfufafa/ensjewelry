@@ -1,5 +1,5 @@
 /**
- * Renders the home page and a store page with the built SSR bundle (`npm run build:ssr`) and fails when the HTML
+ * Renders the home page, a store page, the about page and a guide with the built SSR bundle (`npm run build:ssr`) and fails when the HTML
  * lacks their main text. Crawlers that don't run JavaScript, AI crawlers included, only ever see this HTML.
  *
  * Run with `npm run ssr:check`. Importing the bundle also starts its SSR server, so the check ends the process.
@@ -7,6 +7,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { GuideCard } from './lib/guides';
 import type { Store } from './lib/stores';
 
 interface RenderedPage {
@@ -40,6 +41,12 @@ const karanggetas: Store = {
     ],
 };
 
+const guideCard: GuideCard = {
+    slug: 'cara-memilih-cincin-nikah',
+    title: 'Cara memilih cincin nikah: bahan, model, dan ukuran',
+    description: 'Panduan memilih cincin nikah.',
+};
+
 const pages = [
     {
         page: {
@@ -67,6 +74,39 @@ const pages = [
             version: null,
         },
         expected: ['<h1', 'Toko emas dan berlian Karanggetas Cirebon', 'Jl. Karanggetas No. 216'],
+    },
+    {
+        page: {
+            component: 'About',
+            props: { errors: {}, stores: [karanggetas], guides: [guideCard] },
+            url: '/tentang-kami',
+            version: null,
+        },
+        expected: ['<h1', 'Tentang En&#x27;s Collections', 'Resize gratis untuk semua perhiasan.', guideCard.title],
+    },
+    {
+        page: {
+            component: 'Guide',
+            props: {
+                errors: {},
+                guide: {
+                    ...guideCard,
+                    updated: '2026-12-12',
+                    sections: [
+                        {
+                            heading: 'Pilih bahan cincin',
+                            paragraphs: ['Emas, silver, atau palladium.'],
+                            points: [],
+                            ordered: false,
+                        },
+                    ],
+                },
+                others: [],
+            },
+            url: '/panduan/cara-memilih-cincin-nikah',
+            version: null,
+        },
+        expected: ['<h1', guideCard.title, 'Pilih bahan cincin', '12 Desember 2026'],
     },
 ];
 

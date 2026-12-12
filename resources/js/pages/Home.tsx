@@ -495,7 +495,10 @@ function WeddingRings() {
                         </ul>
                         <p className="ens-feature__note" data-rv="up">
                             Grafir nama dan box eksklusif gratis untuk setiap cincin nikah. Resize dan cuci selamanya
-                            gratis untuk semua perhiasan.
+                            gratis untuk semua perhiasan.{' '}
+                            <a className="link" href="/panduan/cara-memilih-cincin-nikah">
+                                Baca panduan memilih cincin nikah
+                            </a>
                         </p>
                         <a
                             {...newTab}
@@ -541,6 +544,9 @@ function Story() {
                             data-track-label="Kunjungi showroom"
                         >
                             Kunjungi store
+                        </a>
+                        <a className="link" href="/tentang-kami">
+                            Selengkapnya tentang kami
                         </a>
                     </div>
                     <img
@@ -797,6 +803,12 @@ function Footer({ stores }: { stores: Store[] }) {
                                     <a href={link.href}>{link.label}</a>
                                 </li>
                             ))}
+                            <li>
+                                <a href="/tentang-kami">Tentang kami</a>
+                            </li>
+                            <li>
+                                <a href="/panduan">Panduan</a>
+                            </li>
                         </ul>
                     </div>
                     <div>

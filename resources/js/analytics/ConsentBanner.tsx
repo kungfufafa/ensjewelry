@@ -116,6 +116,8 @@ export default function ConsentBanner() {
 export function LegalLinks() {
     return (
         <span className="ens-footer__legal-links">
+            <a href="/tentang-kami">Tentang kami</a>
+            <a href="/panduan">Panduan</a>
             <a href="/privasi">Kebijakan privasi</a>
             <button type="button" className="ens-link-button" onClick={openConsentSettings}>
                 Pengaturan cookie
