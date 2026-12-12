@@ -1,0 +1,44 @@
+use laravel::prelude::*;
+
+use crate::http::handlers::home::{DESCRIPTION, FAQS};
+use crate::http::handlers::stores::STORES;
+use crate::http::site_origin;
+
+/// A plain summary of the business for AI assistants (llmstxt.org), built from the same store and FAQ data
+/// as the pages, so it never says more than the site does.
+pub async fn show() -> Response {
+    let origin = site_origin();
+    let name = laravel::config().app.name.clone();
+
+    let stores: Vec<_> = STORES.iter().map(|store| store.llms_entry(&origin)).collect();
+    let faqs: Vec<_> = FAQS
+        .iter()
+        .map(|faq| format!("- {} {}", faq.question, faq.answer))
+        .collect();
+
+    let body = format!(
+        "# {name}\n\
+         \n\
+         > {DESCRIPTION}\n\
+         \n\
+         Tiga store: dua di Cirebon dan satu di Bandung. Untuk tanya model, ukuran, atau harga, pelanggan chat \
+         lewat WhatsApp store terdekat atau datang langsung ke store.\n\
+         \n\
+         ## Store\n\
+         \n\
+         {stores}\n\
+         \n\
+         ## Pertanyaan yang sering ditanyakan\n\
+         \n\
+         {faqs}\n\
+         \n\
+         ## Halaman lain\n\
+         \n\
+         - [Beranda]({origin}/): koleksi, cincin nikah, En's Gold, layanan, dan ketiga store.\n\
+         - [Kebijakan privasi]({origin}/privasi)\n",
+        stores = stores.join("\n"),
+        faqs = faqs.join("\n"),
+    );
+
+    body.with_header("content-type", "text/plain; charset=utf-8")
+}

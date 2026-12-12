@@ -69,6 +69,44 @@ async fn the_home_page_gets_its_store_cards_from_the_server(app: Application) {
 }
 
 #[laravel::test]
+async fn the_home_page_gets_its_faq_from_the_server(app: Application) {
+    app.get("/")
+        .await
+        .assert_inertia()
+        .component("Home")
+        .equals("faqs.0.question", "Apakah resize perhiasan gratis?")
+        .equals(
+            "faqs.3.answer",
+            "Emas dan silver dengan mata berlian, atau palladium tanpa berlian.",
+        )
+        .has_count("faqs", 7);
+}
+
+#[laravel::test]
+async fn the_home_page_publishes_its_faq_as_structured_data(app: Application) {
+    let origin = url::to("/");
+
+    app.get("/").await.assert_head().schema("FAQPage");
+
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see(&format!(r#""@id":"{origin}/#faq""#))
+        .assert_see(r#""@type":"Question""#)
+        .assert_see(r#""name":"Apakah resize perhiasan gratis?""#)
+        .assert_see(r#""text":"Emas dan silver dengan mata berlian, atau palladium tanpa berlian.""#);
+}
+
+#[laravel::test]
+async fn the_business_names_its_other_spellings_and_the_cities_it_serves(app: Application) {
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see(r#""alternateName":["En's Collection","Ens Collections"]"#)
+        .assert_see(r#""areaServed":[{"@type":"City","name":"Cirebon"},{"@type":"City","name":"Bandung"}]"#);
+}
+
+#[laravel::test]
 async fn a_known_season_is_passed_to_the_page_for_preview(app: Application) {
     app.get("/?tema=natal")
         .await

@@ -1,4 +1,4 @@
-use laravel::head::schema::{Organization, WebSite};
+use laravel::head::schema::{Organization, Thing, WebSite};
 use laravel::head::{self, Head, Meta};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -10,6 +10,55 @@ use crate::http::site_origin;
 
 const INSTAGRAM: &str = "https://www.instagram.com/enscollections/";
 const THREADS: &str = "https://www.threads.com/@enscollections";
+
+pub const DESCRIPTION: &str = "Toko emas dan berlian di Cirebon dan Bandung: cincin lamaran, cincin nikah, \
+                               perhiasan berlian, dan emas En's Gold.";
+
+/// Spellings of the name that local press and old directories use, so search engines and AI answers
+/// tie them to this business.
+const ALTERNATE_NAMES: [&str; 2] = ["En's Collection", "Ens Collections"];
+
+/// A question on the home page and in its FAQPage schema.
+#[derive(Serialize)]
+pub struct Faq {
+    pub question: &'static str,
+    pub answer: &'static str,
+}
+
+/// Every answer repeats a fact the page already states; add a question only when its answer is confirmed too.
+pub const FAQS: [Faq; 7] = [
+    Faq {
+        question: "Apakah resize perhiasan gratis?",
+        answer: "Ya. Resize gratis untuk semua perhiasan En's Collections.",
+    },
+    Faq {
+        question: "Berapa lama perhiasan bisa dicuci gratis?",
+        answer: "Selamanya. Bawa perhiasan dari En's Collections ke store kapan saja untuk dicuci gratis.",
+    },
+    Faq {
+        question: "Apa saja yang gratis saat membeli cincin nikah?",
+        answer: "Grafir nama dan box eksklusif gratis untuk setiap cincin nikah, ditambah resize dan cuci gratis \
+                 selamanya.",
+    },
+    Faq {
+        question: "Cincin nikah tersedia dalam bahan apa saja?",
+        answer: "Emas dan silver dengan mata berlian, atau palladium tanpa berlian.",
+    },
+    Faq {
+        question: "Apa keuntungan menabung emas di En's Gold?",
+        answer: "Tanpa ongkos pembuatan, tidak ada potongan di awal, dan bisa dijual kembali dengan harga pasar.",
+    },
+    Faq {
+        question: "Jam berapa store En's Collections buka?",
+        answer: "Karanggetas Cirebon buka Senin–Sabtu 09.00–16.45 WIB dan tutup hari Minggu. CSB Mall Cirebon dan \
+                 Paris Van Java (PVJ) Bandung buka setiap hari 10.00–22.00 WIB.",
+    },
+    Faq {
+        question: "Bagaimana cara tanya model atau harga cincin lamaran dan cincin nikah?",
+        answer: "Chat lewat WhatsApp. Sebutkan store terdekat dan ukuran jari, atau datang langsung ke store untuk \
+                 mencoba cincinnya.",
+    },
+];
 
 /// A seasonal look the owner can preview with `/?tema=natal` before deciding to run it. Each one
 /// matches a module in resources/js/seasons; anything else in `tema` is ignored and the page stays as it is.
@@ -36,6 +85,7 @@ pub async fn show(Query(query): Query<HomeQuery>) -> Page {
         "Home",
         props! {
             stores,
+            faqs => FAQS,
             if let Some(season) = query.tema {
                 season => season,
                 today => jakarta_today(),
@@ -84,12 +134,10 @@ fn structured_data(origin: &str) -> Head {
                 .logo(url("/ens/logo-alt.png"))
                 .same_as([INSTAGRAM, THREADS])
                 .set("@id", &organization_id)
+                .set("alternateName", ALTERNATE_NAMES)
                 .set("location", stores)
-                .set(
-                    "description",
-                    "Toko emas dan berlian di Cirebon dan Bandung: cincin lamaran, cincin nikah, \
-                     perhiasan berlian, dan emas En's Gold.",
-                )
+                .set("areaServed", areas_served())
+                .set("description", DESCRIPTION)
                 .set(
                     "contactPoint",
                     json!({
@@ -100,4 +148,35 @@ fn structured_data(origin: &str) -> Head {
                     }),
                 ),
         )
+        .schema(
+            Thing::new("FAQPage")
+                .set("@id", url("/#faq"))
+                .set("inLanguage", "id")
+                .set("mainEntity", FAQS.iter().map(Faq::schema).collect::<Vec<_>>()),
+        )
+}
+
+/// The cities the stores are in, each once, in the order of the stores.
+fn areas_served() -> Vec<serde_json::Value> {
+    let mut cities: Vec<&str> = Vec::new();
+    for store in &STORES {
+        if !cities.contains(&store.city()) {
+            cities.push(store.city());
+        }
+    }
+
+    cities
+        .into_iter()
+        .map(|city| json!({ "@type": "City", "name": city }))
+        .collect()
+}
+
+impl Faq {
+    fn schema(&self) -> serde_json::Value {
+        json!({
+            "@type": "Question",
+            "name": self.question,
+            "acceptedAnswer": { "@type": "Answer", "text": self.answer },
+        })
+    }
 }

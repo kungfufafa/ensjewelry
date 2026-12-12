@@ -3,7 +3,7 @@ use laravel::head::{Head, Robots};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account, account_passwords, analytics, home, robots, sessions, sitemap, stores, user_passwords, users,
+    account, account_passwords, analytics, home, llms, robots, sessions, sitemap, stores, user_passwords, users,
 };
 use crate::http::middleware::{ensure_permission, private_pages};
 use crate::models::Permission;
@@ -32,6 +32,7 @@ pub fn routes(route: &mut Router) {
 
     route.get("/robots.txt", robots::show);
     route.get("/sitemap.xml", sitemap::show);
+    route.get("/llms.txt", llms::show);
 
     route
         .middleware(private_pages)

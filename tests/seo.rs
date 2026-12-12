@@ -181,3 +181,29 @@ async fn karanggetas_publishes_its_weekday_hours_and_closes_on_sunday(app: Appli
         .assert_see(r#""closes":"16:45""#)
         .assert_dont_see("Sunday");
 }
+
+#[laravel::test]
+async fn llms_txt_sums_up_the_business_from_the_same_data_as_the_pages(app: Application) {
+    let origin = url::to("/");
+
+    app.get("/llms.txt")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "text/plain; charset=utf-8")
+        .assert_see_in_order(&[
+            "> Toko emas dan berlian di Cirebon dan Bandung",
+            "## Store",
+            "## Pertanyaan yang sering ditanyakan",
+            "## Halaman lain",
+        ])
+        .assert_see(&format!(
+            "[Karanggetas Cirebon]({origin}/store/karanggetas): Store pusat."
+        ))
+        .assert_see("Jl. Karanggetas No. 216, Pekalipan, Cirebon 45118")
+        .assert_see("Jam buka: Senin–Sabtu 09.00–16.45 WIB, Minggu tutup.")
+        .assert_see("Telepon dan WhatsApp +6285724534336.")
+        .assert_see(&format!("[Paris Van Java Bandung]({origin}/store/paris-van-java)"))
+        .assert_see("Jam buka: Setiap hari 10.00–22.00 WIB.")
+        .assert_see("- Apakah resize perhiasan gratis? Ya. Resize gratis untuk semua perhiasan")
+        .assert_see(&format!("[Kebijakan privasi]({origin}/privasi)"));
+}

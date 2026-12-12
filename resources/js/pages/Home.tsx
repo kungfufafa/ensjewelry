@@ -75,35 +75,6 @@ const rings: Ring[] = [
 
 const goldPromises = ['Tanpa ongkos pembuatan', 'Tidak ada potongan di awal', 'Jual kembali dengan harga pasar'];
 
-/** Every answer repeats a fact the page already states; add a question only when its answer is confirmed too. */
-const faqs: [string, string][] = [
-    ['Apakah resize perhiasan gratis?', "Ya. Resize gratis untuk semua perhiasan En's Collections."],
-    [
-        'Berapa lama perhiasan bisa dicuci gratis?',
-        "Selamanya. Bawa perhiasan dari En's Collections ke store kapan saja untuk dicuci gratis.",
-    ],
-    [
-        'Apa saja yang gratis saat membeli cincin nikah?',
-        'Grafir nama dan box eksklusif gratis untuk setiap cincin nikah, ditambah resize dan cuci gratis selamanya.',
-    ],
-    [
-        'Cincin nikah tersedia dalam bahan apa saja?',
-        'Emas dan silver dengan mata berlian, atau palladium tanpa berlian.',
-    ],
-    [
-        "Apa keuntungan menabung emas di En's Gold?",
-        'Tanpa ongkos pembuatan, tidak ada potongan di awal, dan bisa dijual kembali dengan harga pasar.',
-    ],
-    [
-        "Jam berapa store En's Collections buka?",
-        'Karanggetas Cirebon buka Senin–Sabtu 09.00–16.45 WIB dan tutup hari Minggu. CSB Mall Cirebon dan Paris Van Java (PVJ) Bandung buka setiap hari 10.00–22.00 WIB.',
-    ],
-    [
-        'Bagaimana cara tanya model atau harga cincin lamaran dan cincin nikah?',
-        'Chat lewat WhatsApp. Sebutkan store terdekat dan ukuran jari, atau datang langsung ke store untuk mencoba cincinnya.',
-    ],
-];
-
 const services: Service[] = [
     {
         title: 'Resize dan grafir nama',
@@ -163,17 +134,24 @@ const feed: FeedPost[] = [
     { post: 'DeDh838T51Q', alt: "Something Special is Coming: logo 25 tahun En's Collections tertutup kain satin" },
 ];
 
+/** A question and its answer, from FAQS in src/http/handlers/home.rs, which also feeds the FAQPage schema. */
+interface Faq {
+    question: string;
+    answer: string;
+}
+
 /**
- * The stores (src/http/handlers/stores.rs), and a seasonal preview's key from `/?tema=<key>`, set only when the
- * server knows it, with today's date in Asia/Jakarta for the season's countdown (src/http/handlers/home.rs).
+ * The stores (src/http/handlers/stores.rs), the FAQ, and a seasonal preview's key from `/?tema=<key>`, set only
+ * when the server knows it, with today's date in Asia/Jakarta for the season's countdown (src/http/handlers/home.rs).
  */
 interface HomeProps {
     stores: Store[];
+    faqs: Faq[];
     season?: string;
     today?: string;
 }
 
-export default function Home({ stores, season: seasonKey, today }: HomeProps) {
+export default function Home({ stores, faqs, season: seasonKey, today }: HomeProps) {
     const mounted = useMounted();
     const season = findSeason(seasonKey);
     useAnalytics();
@@ -200,7 +178,7 @@ export default function Home({ stores, season: seasonKey, today }: HomeProps) {
                 <Stores stores={stores} />
                 <Feed />
                 <Services />
-                <Faq />
+                <Faqs faqs={faqs} />
             </main>
 
             <Footer stores={stores} />
@@ -736,7 +714,7 @@ function Feed() {
     );
 }
 
-function Faq() {
+function Faqs({ faqs }: { faqs: Faq[] }) {
     return (
         <section className="section ens-section" aria-labelledby="faq-h">
             <div className="wrap">
@@ -745,7 +723,7 @@ function Faq() {
                     <h2 id="faq-h">Pertanyaan yang sering ditanyakan</h2>
                 </div>
                 <div className="faq ens-faq" data-rv="up">
-                    {faqs.map(([question, answer]) => (
+                    {faqs.map(({ question, answer }) => (
                         <div className="faq__item" key={question}>
                             <h3>{question}</h3>
                             <p>{answer}</p>
