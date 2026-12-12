@@ -91,9 +91,8 @@ pub const STORES: [Store; 3] = [
         }],
         title: "Toko emas dan berlian Karanggetas Cirebon · En's Collections",
         heading: "Toko emas dan berlian Karanggetas Cirebon",
-        description: "Store pusat En's Collections di Jl. Karanggetas No. 216, Pekalipan, Cirebon: cincin \
-                      lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold. Buka Senin–Sabtu \
-                      09.00–16.45 WIB.",
+        description: "Store pusat En's Collections di Jl. Karanggetas No. 216, Cirebon: cincin lamaran, cincin \
+                      nikah, berlian, dan emas En's Gold. Buka Senin–Sabtu 09.00–16.45 WIB.",
     },
     Store {
         slug: "csb-mall",
@@ -110,9 +109,8 @@ pub const STORES: [Store; 3] = [
         hours: &[EVERY_DAY_IN_THE_MALL],
         title: "En's Collections CSB Mall Cirebon: toko emas dan berlian",
         heading: "En's Collections CSB Mall Cirebon",
-        description: "Toko emas dan berlian En's Collections di Cirebon Super Block (CSB Mall) lantai LG, \
-                      Kesambi, Cirebon: cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold. \
-                      Buka setiap hari 10.00–22.00 WIB.",
+        description: "En's Collections di Cirebon Super Block (CSB Mall) lantai LG: cincin lamaran, cincin \
+                      nikah, berlian, dan emas En's Gold. Buka setiap hari 10.00–22.00 WIB.",
     },
     Store {
         slug: "paris-van-java",
@@ -127,11 +125,10 @@ pub const STORES: [Store; 3] = [
         maps_cid: "17033463332381620021",
         telephone: "+6287809560536",
         hours: &[EVERY_DAY_IN_THE_MALL],
-        title: "En's Collections Paris Van Java (PVJ) Bandung: toko emas dan berlian",
+        title: "En's Collections Paris Van Java Bandung: emas dan berlian",
         heading: "En's Collections Paris Van Java (PVJ) Bandung",
-        description: "Toko emas dan berlian En's Collections di Paris Van Java (PVJ) RLB II, Sukajadi, \
-                      Bandung: cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold. Buka \
-                      setiap hari 10.00–22.00 WIB.",
+        description: "En's Collections di Paris Van Java (PVJ) Bandung: cincin lamaran, cincin nikah, \
+                      perhiasan berlian, dan emas En's Gold. Buka setiap hari 10.00–22.00 WIB.",
     },
 ];
 
