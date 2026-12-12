@@ -75,3 +75,7 @@ jobs:
             # Builds the client bundle and the SSR bundle the server renders with.
             - name: Build assets
               run: npm run build:ssr
+
+            # Crawlers that skip JavaScript, AI crawlers included, see only the server-rendered HTML.
+            - name: Check SSR renders page content
+              run: npm run ssr:check

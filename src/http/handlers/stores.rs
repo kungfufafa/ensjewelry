@@ -182,6 +182,37 @@ impl Store {
         format!("/store/{}", self.slug)
     }
 
+    pub fn city(&self) -> &'static str {
+        self.city
+    }
+
+    /// One Markdown list item for llms.txt: the store page, then its address, hours and number in words.
+    pub fn llms_entry(&self, origin: &str) -> String {
+        let hours: Vec<_> = self
+            .grouped_hours()
+            .into_iter()
+            .map(|opening| match opening.time {
+                Some(time) => format!("{} {time} WIB", opening.days),
+                None => format!("{} tutup", opening.days),
+            })
+            .collect();
+        let tag = self.tag.map(|tag| format!("{tag}. ")).unwrap_or_default();
+
+        format!(
+            "- [{} {}]({origin}{}): {tag}{}, {}, {} {}. Jam buka: {}. Telepon dan WhatsApp {}. Google Maps: {}",
+            self.name,
+            self.city,
+            self.path(),
+            self.street,
+            self.district,
+            self.city,
+            self.postal_code,
+            hours.join(", "),
+            self.telephone,
+            self.maps_url(),
+        )
+    }
+
     pub fn card(&self) -> StoreCard {
         StoreCard {
             slug: self.slug,
