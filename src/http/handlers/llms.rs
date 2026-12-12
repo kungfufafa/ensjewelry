@@ -1,5 +1,6 @@
 use laravel::prelude::*;
 
+use crate::http::handlers::guides::GUIDES;
 use crate::http::handlers::home::{DESCRIPTION, FAQS};
 use crate::http::handlers::stores::STORES;
 use crate::http::site_origin;
@@ -15,6 +16,7 @@ pub async fn show() -> Response {
         .iter()
         .map(|faq| format!("- {} {}", faq.question, faq.answer))
         .collect();
+    let guides: Vec<_> = GUIDES.iter().map(|guide| guide.llms_entry(&origin)).collect();
 
     let body = format!(
         "# {name}\n\
@@ -32,12 +34,18 @@ pub async fn show() -> Response {
          \n\
          {faqs}\n\
          \n\
+         ## Panduan\n\
+         \n\
+         {guides}\n\
+         \n\
          ## Halaman lain\n\
          \n\
          - [Beranda]({origin}/): koleksi, cincin nikah, En's Gold, layanan, dan ketiga store.\n\
+         - [Tentang kami]({origin}/tentang-kami): apa yang dijual, layanan gratis, En's Gold, dan ketiga store.\n\
          - [Kebijakan privasi]({origin}/privasi)\n",
         stores = stores.join("\n"),
         faqs = faqs.join("\n"),
+        guides = guides.join("\n"),
     );
 
     body.with_header("content-type", "text/plain; charset=utf-8")
