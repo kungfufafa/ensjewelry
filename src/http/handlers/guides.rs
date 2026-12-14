@@ -53,7 +53,7 @@ pub const GUIDES: [Guide; 3] = [
         seo_title: "Cara memilih cincin nikah: bahan, model, dan ukuran · En's Collections",
         description: "Panduan memilih cincin nikah: membandingkan emas, silver, dan palladium, memilih model dan \
                       lebar cincin, mengukur jari, dan apa yang perlu ditanyakan sebelum membeli.",
-        updated: "2026-12-12",
+        updated: "2026-12-14",
         sections: &[
             Section {
                 heading: "Mulai dari anggaran dan jadwal",
@@ -145,10 +145,12 @@ pub const GUIDES: [Guide; 3] = [
             Section {
                 heading: "Cincin nikah di En's Collections",
                 paragraphs: &[
-                    "Cincin nikah En's Collections tersedia dalam emas dan silver dengan mata berlian, atau \
+                    "Cincin nikah En's Collections tersedia dalam emas dan silver dengan mata berlian alami, atau \
                      palladium tanpa berlian. Grafir nama dan box eksklusif gratis untuk setiap cincin nikah, \
-                     ditambah resize dan cuci gratis selamanya. Konsultasi lewat WhatsApp atau datang langsung ke \
-                     store di Cirebon dan Bandung untuk mencoba cincinnya.",
+                     ditambah service seumur hidup (resize dan cuci gratis selamanya) dengan purna jual yang jelas.",
+                    "Ingin model yang lebih personal? Melalui program custom D'Yours (Design Your Own Style), Anda \
+                     dapat memilih desain sesuai selera dan berkonsultasi langsung dengan jewellery consultant kami \
+                     mengenai model serta budget yang diinginkan lewat WhatsApp atau di store Cirebon dan Bandung.",
                 ],
                 points: &[],
                 ordered: false,
@@ -241,7 +243,7 @@ pub const GUIDES: [Guide; 3] = [
         seo_title: "Cara memilih cincin lamaran berlian: 4C dan tips · En's Collections",
         description: "Panduan memilih cincin lamaran berlian: arti cut, color, clarity, dan carat, memilih bentuk \
                       dan model, menebak ukuran jari, dan apa yang perlu ditanyakan ke toko.",
-        updated: "2026-12-12",
+        updated: "2026-12-14",
         sections: &[
             Section {
                 heading: "Mulai dari seleranya",
@@ -316,9 +318,13 @@ pub const GUIDES: [Guide; 3] = [
             Section {
                 heading: "Cincin lamaran di En's Collections",
                 paragraphs: &[
-                    "En's Collections menjual cincin lamaran dan perhiasan berlian di tiga store, dua di Cirebon \
-                     dan satu di Bandung. Resize gratis untuk semua perhiasan dan cuci gratis selamanya. Tanyakan \
-                     model dan harga lewat WhatsApp, atau datang langsung untuk melihat berliannya.",
+                    "En's Collections menghadirkan cincin lamaran dan perhiasan berlian alami berkualitas tinggi di \
+                     tiga store, dua di Cirebon dan satu di Bandung. Tersedia pilihan sertifikat GIA sebagai jaminan \
+                     kualitas berlian, service seumur hidup (resize dan cuci gratis selamanya), serta purna jual yang \
+                     jelas.",
+                    "Melalui program custom D'Yours (Design Your Own Style), Anda juga dapat berkonsultasi dengan \
+                     jewellery consultant kami mengenai model dan budget lewat WhatsApp atau langsung di diamond \
+                     jewellery showroom kami.",
                 ],
                 points: &[],
                 ordered: false,

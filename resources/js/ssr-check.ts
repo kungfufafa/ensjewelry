@@ -54,6 +54,7 @@ const pages = [
             props: {
                 errors: {},
                 stores: [karanggetas],
+                reasons: [{ title: "D'Yours (Design Your Own Style)", body: 'Program desain perhiasan custom.' }],
                 faqs: [{ question: 'Apakah resize perhiasan gratis?', answer: 'Ya, gratis.' }],
             },
             url: '/',
@@ -62,6 +63,8 @@ const pages = [
         expected: [
             '<h1',
             'Toko emas dan berlian di Cirebon dan Bandung',
+            '7 alasan berbelanja di En&#x27;s Collections',
+            'Design Your Own Style',
             'Apakah resize perhiasan gratis?',
             'Jl. Karanggetas No. 216',
             '/ens/photos/hero.webp',
@@ -78,6 +81,7 @@ const pages = [
             '<h1',
             'Toko emas dan berlian Karanggetas Cirebon',
             'Jl. Karanggetas No. 216',
+            'sertifikat GIA',
             '/ens/photos/store-karanggetas.webp',
         ],
     },
@@ -88,7 +92,7 @@ const pages = [
             url: '/tentang-kami',
             version: null,
         },
-        expected: ['<h1', 'Tentang En&#x27;s Collections', 'Resize gratis untuk semua perhiasan.', guideCard.title],
+        expected: ['<h1', 'Tentang En&#x27;s Collections', 'sertifikat GIA', 'Design Your Own Style', guideCard.title],
     },
     {
         page: {

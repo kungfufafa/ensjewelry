@@ -72,6 +72,8 @@ async fn the_about_page_describes_the_organization_without_unconfirmed_facts(app
         .assert_see(&format!(r#""mainEntity":{{"@id":"{origin}/#organization"}}"#))
         .assert_see("Jl. Karanggetas No. 216")
         .assert_see("Paris Van Java")
+        .assert_see("sertifikat GIA")
+        .assert_see("D'Yours")
         .assert_dont_see("berdiri sejak")
         .assert_dont_see("priceRange");
 }
@@ -272,11 +274,14 @@ async fn llms_txt_sums_up_the_business_from_the_same_data_as_the_pages(app: Appl
         .assert_header("content-type", "text/plain; charset=utf-8")
         .assert_see_in_order(&[
             "> Toko emas dan berlian di Cirebon dan Bandung",
+            "## 7 Alasan berbelanja di En's Collections",
             "## Store",
             "## Pertanyaan yang sering ditanyakan",
             "## Panduan",
             "## Halaman lain",
         ])
+        .assert_see("D'Yours (Design Your Own Style)")
+        .assert_see("sertifikat GIA")
         .assert_see(&format!(
             "[Karanggetas Cirebon]({origin}/store/karanggetas): Store pusat."
         ))

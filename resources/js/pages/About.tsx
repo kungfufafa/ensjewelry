@@ -15,9 +15,9 @@ const products = [
 ];
 
 const services = [
-    'Resize gratis untuk semua perhiasan.',
-    "Cuci gratis selamanya: bawa perhiasan dari En's Collections ke store kapan saja.",
+    'Service seumur hidup (resize dan cuci gratis selamanya) dengan purna jual yang jelas.',
     'Grafir nama dan box eksklusif gratis untuk setiap cincin nikah.',
+    'Konsultasi desain, ukuran, dan budget bersama jewellery consultant kami.',
 ];
 
 const goldPromises = ['Tanpa ongkos pembuatan.', 'Tidak ada potongan di awal.', 'Jual kembali dengan harga pasar.'];
@@ -36,9 +36,9 @@ export default function About({ stores, guides }: AboutProps) {
             <p className="t-label">Tentang kami</p>
             <h1>Tentang En's Collections</h1>
             <p className="ens-reading__lead">
-                En's Collections adalah toko perhiasan emas dan berlian dengan tiga store, dua di Cirebon dan satu di
-                Bandung. Pelanggan datang kepada kami untuk cincin lamaran, cincin nikah, perhiasan berlian, dan
-                tabungan emas keluarga.
+                Lebih dari 25 tahun En's Collections menjadi toko perhiasan emas dan berlian alami berkualitas tinggi di
+                tiga store, dua di Cirebon dan satu di Bandung. Pelanggan datang kepada kami untuk cincin lamaran,
+                cincin nikah, perhiasan berlian bersertifikat GIA, desain custom D'Yours, dan tabungan emas keluarga.
             </p>
 
             <section aria-labelledby="koleksi-h">
@@ -61,6 +61,45 @@ export default function About({ stores, guides }: AboutProps) {
                         <li key={service}>{service}</li>
                     ))}
                 </ul>
+            </section>
+
+            <section aria-labelledby="jaminan-h">
+                <h2 id="jaminan-h">Jaminan mutu dan sertifikat GIA</h2>
+                <p>
+                    Seluruh perhiasan berlian alami di En's Collections terjamin berat, mutu, dan kondisinya. Tersedia
+                    sertifikat GIA sebagai jaminan kualitas berlian, dilengkapi service seumur hidup serta purna jual
+                    yang jelas. Pelajari dasar penilaian 4C di{' '}
+                    <a href="/panduan/memilih-cincin-lamaran-berlian">panduan memilih cincin lamaran berlian</a>.
+                </p>
+            </section>
+
+            <section aria-labelledby="dyours-h">
+                <h2 id="dyours-h">D'Yours (Design Your Own Style)</h2>
+                <p>
+                    Selain menghadirkan desain cantik dan eksklusif yang mengikuti tren fashion internasional, kami
+                    menyediakan program custom <strong>D'Yours (Design Your Own Style)</strong>. Anda bebas menuangkan
+                    ide, memilih model perhiasan sesuai selera, dan berkonsultasi langsung dengan jewellery consultant
+                    mengenai desain serta budget melalui{' '}
+                    <a
+                        {...newTab}
+                        href={whatsapp("Halo En's Collections, saya ingin konsultasi program custom D'Yours.")}
+                        data-track="whatsapp_click"
+                        data-track-label="WhatsApp D'Yours (tentang kami)"
+                    >
+                        WhatsApp
+                    </a>
+                    .
+                </p>
+            </section>
+
+            <section aria-labelledby="pengalaman-h">
+                <h2 id="pengalaman-h">Belanja di showroom maupun online</h2>
+                <p>
+                    Setiap store kami dirancang sebagai <em>diamond jewellery showroom</em> yang jelas, mudah,
+                    transparan, dan nyaman, dengan promo mingguan, bulanan, serta program menarik lainnya. Anda juga
+                    dapat melihat pilihan koleksi di website dan Instagram kami, lalu berbelanja atau berkonsultasi
+                    secara online bersama jewellery consultant lewat WhatsApp.
+                </p>
             </section>
 
             <section aria-labelledby="ens-gold-h">

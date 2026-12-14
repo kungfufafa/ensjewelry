@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::guides::GUIDES;
-use crate::http::handlers::home::{DESCRIPTION, FAQS};
+use crate::http::handlers::home::{DESCRIPTION, FAQS, REASONS};
 use crate::http::handlers::stores::STORES;
 use crate::http::site_origin;
 
@@ -12,6 +12,10 @@ pub async fn show() -> Response {
     let name = laravel::config().app.name.clone();
 
     let stores: Vec<_> = STORES.iter().map(|store| store.llms_entry(&origin)).collect();
+    let reasons: Vec<_> = REASONS
+        .iter()
+        .map(|reason| format!("- {}: {}", reason.title, reason.body))
+        .collect();
     let faqs: Vec<_> = FAQS
         .iter()
         .map(|faq| format!("- {} {}", faq.question, faq.answer))
@@ -25,6 +29,10 @@ pub async fn show() -> Response {
          \n\
          Tiga store: dua di Cirebon dan satu di Bandung. Untuk tanya model, ukuran, atau harga, pelanggan chat \
          lewat WhatsApp store terdekat atau datang langsung ke store.\n\
+         \n\
+         ## 7 Alasan berbelanja di En's Collections\n\
+         \n\
+         {reasons}\n\
          \n\
          ## Store\n\
          \n\
@@ -41,8 +49,9 @@ pub async fn show() -> Response {
          ## Halaman lain\n\
          \n\
          - [Beranda]({origin}/): koleksi, cincin nikah, En's Gold, layanan, dan ketiga store.\n\
-         - [Tentang kami]({origin}/tentang-kami): apa yang dijual, layanan gratis, En's Gold, dan ketiga store.\n\
+         - [Tentang kami]({origin}/tentang-kami): sertifikat GIA, program custom D'Yours, layanan, En's Gold, dan ketiga store.\n\
          - [Kebijakan privasi]({origin}/privasi)\n",
+        reasons = reasons.join("\n"),
         stores = stores.join("\n"),
         faqs = faqs.join("\n"),
         guides = guides.join("\n"),

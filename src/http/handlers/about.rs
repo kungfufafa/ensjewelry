@@ -11,13 +11,12 @@ pub const PATH: &str = "/tentang-kami";
 
 pub const TITLE: &str = "Tentang En's Collections: toko emas dan berlian di Cirebon dan Bandung";
 
-pub const DESCRIPTION: &str = "En's Collections menjual cincin lamaran, cincin nikah, perhiasan berlian, dan emas \
-                               En's Gold di tiga store: Karanggetas dan CSB Mall di Cirebon, Paris Van Java di \
-                               Bandung. Resize gratis dan cuci gratis selamanya.";
+pub const DESCRIPTION: &str = "Lebih dari 25 tahun menghadirkan berlian alami bersertifikat GIA, desain custom \
+                               D'Yours, cincin nikah, dan En's Gold di Cirebon dan Bandung. Service seumur hidup.";
 
-/// The about page says only what the rest of the site already states: what the stores sell, the free services,
-/// En's Gold and the three stores. No founding year, gold purity, certificate or buyback rule until the owner
-/// confirms one.
+/// The about page states only confirmed facts: what the stores sell, natural diamonds, GIA certification,
+/// D'Yours custom design, lifetime service, clear after-sales policy, showroom, online consultation, En's Gold,
+/// and the three stores. No exact founding year, gold purity, or buyback percentages until confirmed.
 pub async fn show() -> Page {
     head::merge(structured_data(&site_origin()));
 

@@ -14,8 +14,8 @@ pub fn routes(route: &mut Router) {
         Head::new()
             .exact_title("En's Collections: toko emas dan berlian di Cirebon dan Bandung")
             .description(
-                "Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store: \
-                 Karanggetas dan CSB Mall di Cirebon, Paris Van Java di Bandung.",
+                "Cincin lamaran, cincin nikah, berlian bersertifikat GIA, custom D'Yours, dan emas En's Gold di Cirebon \
+                 (Karanggetas, CSB Mall) dan Bandung (PVJ).",
             )
             .og_description(
                 "Cincin lamaran, cincin nikah, dan perhiasan berlian di Cirebon (Karanggetas, CSB Mall) dan Bandung \

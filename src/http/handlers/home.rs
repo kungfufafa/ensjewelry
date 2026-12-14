@@ -12,7 +12,8 @@ const INSTAGRAM: &str = "https://www.instagram.com/enscollections/";
 const THREADS: &str = "https://www.threads.com/@enscollections";
 
 pub const DESCRIPTION: &str = "Toko emas dan berlian di Cirebon dan Bandung: cincin lamaran, cincin nikah, \
-                               perhiasan berlian, dan emas En's Gold.";
+                               perhiasan berlian alami bersertifikat GIA, desain custom D'Yours, dan emas \
+                               En's Gold.";
 
 /// Spellings of the name that local press and old directories use, so search engines and AI answers
 /// tie them to this business.
@@ -25,8 +26,58 @@ pub struct Faq {
     pub answer: &'static str,
 }
 
+/// One of the seven reasons to shop at En's Collections, shared by the home page and llms.txt.
+#[derive(Serialize)]
+pub struct Reason {
+    pub title: &'static str,
+    pub body: &'static str,
+}
+
+pub const REASONS: [Reason; 7] = [
+    Reason {
+        title: "Berpengalaman sejak dulu, kini, dan nanti",
+        body: "Berlian menjadi salah satu identitas utama En's Collections. Lebih dari 25 tahun kami \
+               berpengalaman mewujudkan impian dan harapan pelanggan dengan kilau berlian alami berkualitas tinggi.",
+    },
+    Reason {
+        title: "Produk terbaik dengan inovasi terbaru",
+        body: "Dari waktu ke waktu, En's Collections selalu menyesuaikan minat pelanggan mengikuti perkembangan \
+               tren fashion dan gaya hidup, menghadirkan pilihan desain cantik dan eksklusif yang setara standar \
+               internasional.",
+    },
+    Reason {
+        title: "Jaminan produk dan layanan bermutu",
+        body: "Seluruh perhiasan berlian di En's Collections terjamin berat, mutu, dan kondisinya. Tersedia pula \
+               sertifikat GIA sebagai jaminan kualitas berlian, serta service seumur hidup (resize dan cuci gratis \
+               selamanya) dengan purna jual yang jelas.",
+    },
+    Reason {
+        title: "D'Yours (Design Your Own Style)",
+        body: "Keputusan pelanggan adalah prioritas utama kami. Melalui program custom D'Yours, Anda bebas \
+               menuangkan ide, memilih desain perhiasan sesuai selera, dan berkonsultasi langsung dengan jewellery \
+               consultant mengenai model serta budget yang diinginkan.",
+    },
+    Reason {
+        title: "Program dan promosi menarik",
+        body: "En's Collections menghadirkan berbagai program dan promosi menarik untuk kepuasan pelanggan, mulai \
+               dari promo mingguan, bulanan, hingga kejutan lainnya yang selalu dinantikan.",
+    },
+    Reason {
+        title: "Diamond Jewellery Showroom",
+        body: "Setiap pelanggan dapat melihat perhiasan berlian secara jelas, mudah, transparan, dan nyaman. Diamond \
+               jewellery showroom pada toko offline kami di Cirebon dan Bandung dirancang khusus untuk pengalaman \
+               berbelanja yang berkesan.",
+    },
+    Reason {
+        title: "Kemudahan berbelanja dengan Online Shopping",
+        body: "Memilih perhiasan kini tidak hanya dilakukan di toko offline, tetapi juga melalui online shopping. \
+               Jelajahi pilihan koleksi di website dan Instagram En's Collections, lalu diskusikan model, ukuran, \
+               dan pemesanan secara online bersama jewellery consultant kami lewat WhatsApp.",
+    },
+];
+
 /// Every answer repeats a fact the page already states; add a question only when its answer is confirmed too.
-pub const FAQS: [Faq; 7] = [
+pub const FAQS: [Faq; 10] = [
     Faq {
         question: "Apakah resize perhiasan gratis?",
         answer: "Ya. Resize gratis untuk semua perhiasan En's Collections.",
@@ -58,6 +109,23 @@ pub const FAQS: [Faq; 7] = [
         answer: "Chat lewat WhatsApp. Sebutkan store terdekat dan ukuran jari, atau datang langsung ke store untuk \
                  mencoba cincinnya.",
     },
+    Faq {
+        question: "Apakah berlian di En's Collections dilengkapi sertifikat GIA?",
+        answer: "Ya. Perhiasan berlian alami di En's Collections terjamin berat, mutu, dan kondisinya, serta tersedia \
+                 sertifikat GIA sebagai jaminan kualitas berlian, ditambah service seumur hidup dan purna jual yang \
+                 jelas.",
+    },
+    Faq {
+        question: "Apakah bisa pesan desain perhiasan custom di En's Collections?",
+        answer: "Bisa. Melalui program D'Yours (Design Your Own Style), Anda dapat memilih desain perhiasan sesuai \
+                 selera dan berkonsultasi dengan jewellery consultant mengenai model serta budget yang diinginkan.",
+    },
+    Faq {
+        question: "Apakah bisa berbelanja atau konsultasi secara online?",
+        answer: "Bisa. Selain berkunjung ke diamond jewellery showroom di Cirebon dan Bandung, Anda dapat melihat \
+                 pilihan koleksi di website lalu berkonsultasi dan berbelanja secara online bersama jewellery \
+                 consultant kami lewat WhatsApp.",
+    },
 ];
 
 /// A seasonal look the owner can preview with `/?tema=natal` before deciding to run it. Each one
@@ -85,6 +153,7 @@ pub async fn show(Query(query): Query<HomeQuery>) -> Page {
         "Home",
         props! {
             stores,
+            reasons => REASONS,
             faqs => FAQS,
             if let Some(season) = query.tema {
                 season => season,
@@ -135,6 +204,17 @@ fn structured_data(origin: &str) -> Head {
                 .set("alternateName", ALTERNATE_NAMES)
                 .set("location", stores)
                 .set("areaServed", areas_served())
+                .set(
+                    "knowsAbout",
+                    [
+                        "Berlian alami",
+                        "Perhiasan berlian bersertifikat GIA",
+                        "Cincin lamaran",
+                        "Cincin nikah",
+                        "Desain perhiasan custom (D'Yours)",
+                        "Emas tabungan En's Gold",
+                    ],
+                )
                 .set("description", DESCRIPTION)
                 .set(
                     "contactPoint",

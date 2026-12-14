@@ -141,6 +141,12 @@ const feed: FeedPost[] = [
     { post: 'DeDh838T51Q', alt: "Something Special is Coming: logo 25 tahun En's Collections tertutup kain satin" },
 ];
 
+/** One of the seven reasons to shop at En's Collections, from REASONS in src/http/handlers/home.rs. */
+interface Reason {
+    title: string;
+    body: string;
+}
+
 /** A question and its answer, from FAQS in src/http/handlers/home.rs, which also feeds the FAQPage schema. */
 interface Faq {
     question: string;
@@ -148,17 +154,18 @@ interface Faq {
 }
 
 /**
- * The stores (src/http/handlers/stores.rs), the FAQ, and a seasonal preview's key from `/?tema=<key>`, set only
- * when the server knows it, with today's date in Asia/Jakarta for the season's countdown (src/http/handlers/home.rs).
+ * The stores (src/http/handlers/stores.rs), the 7 reasons, the FAQ, and a seasonal preview's key from `/?tema=<key>`,
+ * set only when the server knows it, with today's date in Asia/Jakarta for the season's countdown.
  */
 interface HomeProps {
     stores: Store[];
+    reasons: Reason[];
     faqs: Faq[];
     season?: string;
     today?: string;
 }
 
-export default function Home({ stores, faqs, season: seasonKey, today }: HomeProps) {
+export default function Home({ stores, reasons, faqs, season: seasonKey, today }: HomeProps) {
     const mounted = useMounted();
     const season = findSeason(seasonKey);
     useAnalytics();
@@ -182,6 +189,7 @@ export default function Home({ stores, faqs, season: seasonKey, today }: HomePro
                 <WeddingRings />
                 <Story />
                 <EnsGold />
+                <Reasons reasons={reasons} />
                 <Stores stores={stores} />
                 <Feed />
                 <Services />
@@ -609,6 +617,51 @@ function EnsGold() {
                             <Arrow />
                         </a>
                     </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function Reasons({ reasons }: { reasons: Reason[] }) {
+    return (
+        <section className="section ens-section ens-reasons" id="keunggulan" aria-labelledby="keunggulan-h">
+            <div className="wrap">
+                <div className="ens-reasons__grid">
+                    <div className="ens-reasons__intro" data-rv="up">
+                        <HeadingOrnament />
+                        <p className="t-label">Keunggulan kami</p>
+                        <h2 id="keunggulan-h">7 alasan berbelanja di En's Collections</h2>
+                        <p className="ens-reasons__lead">
+                            Semua ini kami dedikasikan untuk kepuasan Anda, pelanggan setia kami.
+                        </p>
+                        <a
+                            {...newTab}
+                            className="btn btn--primary"
+                            href={whatsapp("Halo En's Collections, saya ingin konsultasi dengan jewellery consultant.")}
+                            data-track="whatsapp_click"
+                            data-track-label="Konsultasi jewellery consultant (keunggulan)"
+                        >
+                            Konsultasi perhiasan
+                            <Arrow />
+                        </a>
+                        <a className="link" href="/tentang-kami">
+                            Selengkapnya tentang kami
+                        </a>
+                    </div>
+                    <ol className="ens-reasons__list">
+                        {reasons.map((reason, index) => (
+                            <li key={reason.title} data-rv="up" style={stagger(Math.min(index, 3))}>
+                                <span className="ens-reasons__num" aria-hidden="true">
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
+                                <div className="ens-reasons__body">
+                                    <h3>{reason.title}</h3>
+                                    <p>{reason.body}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
                 </div>
             </div>
         </section>

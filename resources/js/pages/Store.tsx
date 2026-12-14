@@ -11,6 +11,8 @@ import type { Store } from '../lib/stores';
 
 /** Every line repeats a promise the home page already makes for all stores. */
 const services = [
+    'Berlian alami berkualitas dengan pilihan sertifikat GIA dan purna jual yang jelas.',
+    "Program custom D'Yours (Design Your Own Style): konsultasi desain dan budget bersama jewellery consultant.",
     'Resize gratis untuk semua perhiasan.',
     'Grafir nama dan box eksklusif gratis untuk setiap cincin nikah.',
     "Cuci gratis selamanya untuk perhiasan dari En's Collections.",
@@ -69,8 +71,9 @@ export default function StorePage({ store, others }: StoreProps) {
                             <p className="t-label">{storeLabel(store)}</p>
                             <h1>{store.heading}</h1>
                             <p className="ens-store__lead">
-                                Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold. Coba cincin
-                                langsung dan konsultasi dengan tim kami di store {store.name}, {store.city}.
+                                Cincin lamaran, cincin nikah, perhiasan berlian alami bersertifikat GIA, desain custom
+                                D'Yours, dan emas En's Gold. Coba cincin langsung di diamond jewellery showroom dan
+                                konsultasi bersama jewellery consultant di store {store.name}, {store.city}.
                             </p>
                             <div className="btn-row">
                                 <a

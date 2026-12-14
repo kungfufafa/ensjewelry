@@ -79,7 +79,32 @@ async fn the_home_page_gets_its_faq_from_the_server(app: Application) {
             "faqs.3.answer",
             "Emas dan silver dengan mata berlian, atau palladium tanpa berlian.",
         )
-        .has_count("faqs", 7);
+        .equals(
+            "faqs.7.question",
+            "Apakah berlian di En's Collections dilengkapi sertifikat GIA?",
+        )
+        .equals(
+            "faqs.8.question",
+            "Apakah bisa pesan desain perhiasan custom di En's Collections?",
+        )
+        .has_count("faqs", 10);
+}
+
+#[laravel::test]
+async fn the_home_page_gets_its_seven_reasons_from_the_server(app: Application) {
+    app.get("/")
+        .await
+        .assert_inertia()
+        .component("Home")
+        .equals("reasons.0.title", "Berpengalaman sejak dulu, kini, dan nanti")
+        .equals("reasons.3.title", "D'Yours (Design Your Own Style)")
+        .has_count("reasons", 7);
+
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see("sertifikat GIA")
+        .assert_dont_see("19 tahun");
 }
 
 #[laravel::test]
@@ -103,7 +128,9 @@ async fn the_business_names_its_other_spellings_and_the_cities_it_serves(app: Ap
         .await
         .assert_ok()
         .assert_see(r#""alternateName":["En's Collection","Ens Collections"]"#)
-        .assert_see(r#""areaServed":[{"@type":"City","name":"Cirebon"},{"@type":"City","name":"Bandung"}]"#);
+        .assert_see(r#""areaServed":[{"@type":"City","name":"Cirebon"},{"@type":"City","name":"Bandung"}]"#)
+        .assert_see("Perhiasan berlian bersertifikat GIA")
+        .assert_see("Desain perhiasan custom (D'Yours)");
 }
 
 #[laravel::test]

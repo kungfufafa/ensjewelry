@@ -433,6 +433,103 @@ main > .hero.ens-hero {
     }
 }
 
+/* 7 Reasons: sticky intro column beside a numbered editorial list on the surface ground */
+.ens-reasons {
+    background: var(--p-surface);
+    --bg: var(--p-surface);
+}
+
+.ens-reasons__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
+    align-items: start;
+}
+
+.ens-reasons__intro {
+    grid-column: 1 / span 4;
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+    position: sticky;
+    top: calc(var(--nav) + var(--season-bar-h, 0px) + var(--s-6));
+}
+
+.ens-reasons__intro .t-label {
+    color: var(--muted);
+}
+
+.ens-reasons__lead {
+    color: var(--muted);
+    font-size: var(--t-lead);
+    line-height: 1.5;
+}
+
+.ens-reasons__list {
+    grid-column: 6 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+}
+
+.ens-reasons__list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: baseline;
+    padding: var(--s-6) 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.ens-reasons__num {
+    color: var(--action);
+    font-family: var(--font-display);
+    font-size: var(--t-h3);
+    font-weight: var(--display-weight);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    min-width: 2ch;
+}
+
+.ens-reasons__body {
+    display: grid;
+    gap: var(--s-2);
+}
+
+.ens-reasons__body h3 {
+    font-family: var(--font-display);
+    font-size: var(--t-h3);
+    font-weight: var(--display-weight);
+    line-height: 1.25;
+}
+
+.ens-reasons__body p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+@media (max-width: 1023px) {
+    .ens-reasons__grid {
+        row-gap: var(--s-7);
+    }
+
+    .ens-reasons__intro,
+    .ens-reasons__list {
+        grid-column: 1 / -1;
+    }
+
+    .ens-reasons__intro {
+        position: static;
+    }
+}
+
+@media (max-width: 639px) {
+    .ens-reasons__list li {
+        gap: var(--s-4);
+    }
+}
+
 /* Showrooms: one photograph beside a hairline list, like the wedding-ring and En's Gold sections */
 .ens-visit {
     display: grid;
@@ -841,6 +938,7 @@ html[data-buttons='arrow'] .btn--secondary {
 /* Phones: every section's primary call to action is full width, and the legal row stacks */
 @media (max-width: 639px) {
     .ens-gold .btn--primary,
+    .ens-reasons .btn--primary,
     .ens-footer__cta .btn--primary {
         width: 100%;
         justify-content: center;
