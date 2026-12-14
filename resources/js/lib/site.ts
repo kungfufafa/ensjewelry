@@ -11,8 +11,19 @@ export function whatsapp(message?: string) {
 /** Links that leave the site open in a new tab, so the page (and the chosen store) stays open behind them. */
 export const newTab = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
+/** A photograph owned by En's Collections under public/ens/photos. */
+export interface LocalPhoto {
+    src: string;
+    srcSet?: string;
+    width: number;
+    height: number;
+}
+
+/** Either a local photograph in public/ens/photos or an Unsplash photo ID placeholder. */
+export type PhotoSource = LocalPhoto | string;
+
 /** Unsplash placeholders until En's Collections sends its own photographs (put those in public/ens/photos). */
-export function photo(id: string, width: number, height: number, quality = 75) {
+export function photo(id: string, width: number, height: number, quality = 82) {
     return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&h=${height}&q=${quality}`;
 }
 
@@ -20,12 +31,31 @@ export function photo(id: string, width: number, height: number, quality = 75) {
  * The same crop at a few widths, so a phone downloads a 400px tile rather than the 1000px desktop one.
  * `sizes` says how wide the image is shown on each screen; spread the result onto an <img>.
  */
-export function responsivePhoto(id: string, width: number, height: number, sizes: string, quality?: number) {
-    const widths = [0.4, 0.6, 0.8, 1].map((share) => Math.round(width * share));
+export function responsivePhoto(
+    source: PhotoSource,
+    width: number,
+    height: number,
+    sizes: string,
+    quality?: number,
+): { src: string; srcSet?: string; sizes?: string; width: number; height: number } {
+    if (typeof source !== 'string') {
+        return {
+            src: source.src,
+            ...(source.srcSet ? { srcSet: source.srcSet, sizes } : {}),
+            width: source.width,
+            height: source.height,
+        };
+    }
+
+    const widths = Array.from(
+        new Set(
+            [0.4, 0.6, 0.8, 1, 1.5, 2].map((share) => Math.min(2400, Math.round(width * share))).filter((w) => w > 0),
+        ),
+    );
 
     return {
-        src: photo(id, width, height, quality),
-        srcSet: widths.map((w) => `${photo(id, w, Math.round((height * w) / width), quality)} ${w}w`).join(', '),
+        src: photo(source, width, height, quality),
+        srcSet: widths.map((w) => `${photo(source, w, Math.round((height * w) / width), quality)} ${w}w`).join(', '),
         sizes,
         width,
         height,

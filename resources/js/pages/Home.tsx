@@ -9,20 +9,22 @@ import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
 import { stagger, useReveal } from '../lib/reveal';
 import { heroPhotoSizes, instagram, newTab, responsivePhoto, threads, whatsapp } from '../lib/site';
-import { localNumber, storeLabel, storePath, storePhoto, storeWhatsapp } from '../lib/stores';
+import type { PhotoSource } from '../lib/site';
+import { localNumber, storeLabel, storePath, storeWhatsapp } from '../lib/stores';
 import type { Store } from '../lib/stores';
 import { countdown, findSeason, SeasonContext, useSeason } from '../seasons';
 import type { Season } from '../seasons';
 
 interface Category {
     name: string;
-    photo: string;
+    photo: PhotoSource;
+    position?: string;
 }
 
 interface Ring {
     material: string;
     name: string;
-    photo: string;
+    photo: PhotoSource;
 }
 
 interface Service {
@@ -37,12 +39,17 @@ interface FeedPost {
     alt: string;
 }
 
-/** Unsplash placeholders until En's Collections sends its own photographs (put those in public/ens/photos). */
+/** Own photographs under public/ens/photos, with Unsplash placeholders for the slots not yet sent. */
 const photos = {
-    hero: '1465495976277-4387d4b0b4c6',
+    hero: {
+        src: '/ens/photos/hero.webp',
+        srcSet: '/ens/photos/hero-1200.webp 1200w, /ens/photos/hero.webp 2000w',
+        width: 2000,
+        height: 1250,
+    },
     proposal: '1529519195486-16945f0fb37f',
-    weddingBands: '1622398925373-3f91b1e275f5',
-    diamonds: '1762505464446-c0760d740aee',
+    weddingBands: { src: '/ens/photos/wedding-bands.webp', width: 1000, height: 800 },
+    diamonds: { src: '/ens/photos/diamonds.webp', width: 1000, height: 800 },
     gold: '1616837874254-8d5aaa63e273',
     weddingCouple: '1529634806980-85c3dd6d34ac',
     silverRings: '1562249004-1f7289c19c49',
@@ -50,8 +57,8 @@ const photos = {
     goldRings: '1606800052052-a08af7148866',
     solitaire: '1598560917807-1bae44bd2be8',
     goldChain: '1602173574767-37ac01994b2a',
-    showroom: storePhoto,
-};
+    showroom: { src: '/ens/photos/store-karanggetas.webp', width: 1000, height: 750 },
+} satisfies Record<string, PhotoSource>;
 
 const navLinks = [
     { href: '#koleksi', label: 'Koleksi' },
@@ -63,7 +70,7 @@ const navLinks = [
 const categories: Category[] = [
     { name: 'Cincin lamaran', photo: photos.proposal },
     { name: 'Cincin nikah', photo: photos.weddingBands },
-    { name: 'Perhiasan berlian', photo: photos.diamonds },
+    { name: 'Perhiasan berlian', photo: photos.diamonds, position: '58% 50%' },
     { name: "Emas En's Gold", photo: photos.gold },
 ];
 
@@ -335,7 +342,7 @@ function Hero({ season, today }: { season?: Season; today?: string }) {
                     className="ens-hero__photo"
                     data-enter-media=""
                     {...responsivePhoto(photos.hero, 2000, 1250, heroPhotoSizes)}
-                    alt="Sepasang tangan dengan cincin nikah di atas buket bunga"
+                    alt="Pengantin mengenakan kalung, anting, dan cincin berlian"
                     fetchPriority="high"
                 />
             )}
@@ -419,6 +426,7 @@ function Categories() {
                             <div className="tile__media">
                                 <img
                                     {...responsivePhoto(category.photo, 800, 1000, '(max-width: 1023px) 50vw, 25vw')}
+                                    style={category.position ? { objectPosition: category.position } : undefined}
                                     alt=""
                                     loading="lazy"
                                 />
@@ -621,7 +629,7 @@ function Stores({ stores }: { stores: Store[] }) {
                         className="ens-visit__photo"
                         data-rv="media"
                         {...responsivePhoto(photos.showroom, 1000, 1200, '(max-width: 1023px) 100vw, 40vw')}
-                        alt="Etalase perhiasan emas di store yang terang"
+                        alt="Interior dan etalase perhiasan di store En's Collections Karanggetas, Cirebon"
                         loading="lazy"
                         decoding="async"
                     />

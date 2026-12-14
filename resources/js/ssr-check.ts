@@ -64,6 +64,7 @@ const pages = [
             'Toko emas dan berlian di Cirebon dan Bandung',
             'Apakah resize perhiasan gratis?',
             'Jl. Karanggetas No. 216',
+            '/ens/photos/hero.webp',
         ],
     },
     {
@@ -73,7 +74,12 @@ const pages = [
             url: '/store/karanggetas',
             version: null,
         },
-        expected: ['<h1', 'Toko emas dan berlian Karanggetas Cirebon', 'Jl. Karanggetas No. 216'],
+        expected: [
+            '<h1',
+            'Toko emas dan berlian Karanggetas Cirebon',
+            'Jl. Karanggetas No. 216',
+            '/ens/photos/store-karanggetas.webp',
+        ],
     },
     {
         page: {

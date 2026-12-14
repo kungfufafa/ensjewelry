@@ -27,6 +27,7 @@ export default function StorePage({ store, others }: StoreProps) {
 
     const address = `${store.street}, ${store.area} ${store.postalCode}`;
     const message = `Halo En's Collections ${store.name}, saya ingin tanya koleksi perhiasan.`;
+    const photo = storePhoto(store);
 
     return (
         <>
@@ -95,8 +96,9 @@ export default function StorePage({ store, others }: StoreProps) {
 
                         <img
                             className="ens-store__photo"
-                            {...responsivePhoto(storePhoto, 1000, 750, '(max-width: 1023px) 100vw, 50vw')}
-                            alt="Etalase perhiasan emas di store yang terang"
+                            {...responsivePhoto(photo.source, 1000, 750, '(max-width: 1023px) 100vw, 50vw')}
+                            style={photo.position ? { objectPosition: photo.position } : undefined}
+                            alt={photo.alt}
                             fetchPriority="high"
                         />
                     </div>

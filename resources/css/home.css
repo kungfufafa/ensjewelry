@@ -103,7 +103,7 @@ main > .hero.ens-hero {
     height: 100%;
     max-width: none;
     object-fit: cover;
-    object-position: 50% 45%;
+    object-position: 56% 12%;
 }
 
 .ens-hero::after {
@@ -447,6 +447,7 @@ main > .hero.ens-hero {
     height: 0;
     min-height: 100%;
     object-fit: cover;
+    object-position: 78% 50%;
     border-radius: var(--r-lg);
 }
 

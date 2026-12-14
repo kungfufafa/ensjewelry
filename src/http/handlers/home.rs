@@ -115,10 +115,8 @@ fn structured_data(origin: &str) -> Head {
         .map(|store| json!({ "@id": url(&store.path()) }))
         .collect();
 
-    // The hero photo comes from Unsplash, so open that connection while the HTML is still arriving.
     Head::new()
         .meta_tag(Meta::property("og:url", &home))
-        .preconnect("https://images.unsplash.com")
         .schema(
             WebSite::new()
                 .name(&name)
