@@ -646,8 +646,9 @@ async fn an_unknown_theme_is_not_found(app: Application) -> laravel::Result<()> 
     Ok(())
 }
 
-/// The public stylesheet's design system breaks the dashboard's grids and navigation, so this page loads the
-/// dashboard's own entry like every other screen behind the login.
+/// The public stylesheet's design system breaks the dashboard's grids and navigation, so this page renders in
+/// the dashboard's root view like every other screen behind the login. The root views are told apart by their
+/// own markup, since the entry each loads is a source path under `npm run dev` and a hashed file after a build.
 #[laravel::test]
 async fn the_themes_page_renders_in_the_dashboard_shell(app: Application) -> laravel::Result<()> {
     let editor = User::factory().editor().create().await?;
@@ -655,7 +656,7 @@ async fn the_themes_page_renders_in_the_dashboard_shell(app: Application) -> lar
     app.get("/seasons")
         .acting_as(&editor)
         .await
-        .assert_see("resources/js/dashboard.tsx")
-        .assert_dont_see("resources/js/app.tsx");
+        .assert_see_html(r#"<body class="bg-white text-neutral-900 antialiased">"#)
+        .assert_dont_see_html("/ens/assets/system.js");
     Ok(())
 }
