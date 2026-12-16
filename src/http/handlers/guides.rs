@@ -27,6 +27,11 @@ pub struct Guide {
     pub description: &'static str,
     /// When the text last changed, as `YYYY-MM-DD`.
     pub updated: &'static str,
+    /// The guide's own photograph under `public/`, the one across the top of its page (`guidePhotos` in
+    /// resources/js/lib/guides.ts). A guide still waiting for one shows a stand-in there, so its Article names no
+    /// image.
+    #[serde(skip)]
+    photo: Option<&'static str>,
     pub sections: &'static [Section],
 }
 
@@ -47,6 +52,24 @@ pub struct GuideCard {
     description: &'static str,
 }
 
+/// What the menu shows of a guide.
+#[derive(Serialize)]
+pub struct GuideLink {
+    slug: &'static str,
+    title: &'static str,
+}
+
+/// A title names its guide before the colon and lists what it covers after it; the menu has room for the name.
+pub fn links() -> Vec<GuideLink> {
+    GUIDES
+        .iter()
+        .map(|guide| GuideLink {
+            slug: guide.slug,
+            title: guide.title.split(':').next().unwrap_or(guide.title),
+        })
+        .collect()
+}
+
 pub const GUIDES: [Guide; 3] = [
     Guide {
         slug: "cara-memilih-cincin-nikah",
@@ -55,6 +78,7 @@ pub const GUIDES: [Guide; 3] = [
         description: "Panduan memilih cincin nikah: membandingkan emas, silver, dan palladium, memilih model dan \
                       lebar cincin, mengukur jari, dan apa yang perlu ditanyakan sebelum membeli.",
         updated: "2026-12-14",
+        photo: None,
         sections: &[
             Section {
                 heading: "Mulai dari anggaran dan jadwal",
@@ -165,6 +189,7 @@ pub const GUIDES: [Guide; 3] = [
         description: "Cara mengukur ukuran jari dengan kertas atau cincin yang sudah pas, cara menghitung keliling \
                       dari diameter, dan tips agar cincin lamaran atau cincin nikah tidak kesempitan.",
         updated: "2026-12-12",
+        photo: Some("/ens/photos/wedding-bands.webp"),
         sections: &[
             Section {
                 heading: "Kapan sebaiknya mengukur",
@@ -245,6 +270,7 @@ pub const GUIDES: [Guide; 3] = [
         description: "Panduan memilih cincin lamaran berlian: arti cut, color, clarity, dan carat, memilih bentuk \
                       dan model, menebak ukuran jari, dan apa yang perlu ditanyakan ke toko.",
         updated: "2026-12-14",
+        photo: Some("/ens/photos/diamonds.webp"),
         sections: &[
             Section {
                 heading: "Mulai dari seleranya",
@@ -356,26 +382,28 @@ impl Guide {
         let name = laravel::config().app.name.clone();
         let page = format!("{origin}{}", self.path());
         let organization = home::organization(origin);
+        let mut article = Thing::new("Article")
+            .set("@id", format!("{page}#article"))
+            .set("headline", self.title)
+            .set("description", self.description)
+            .set("url", &page)
+            .set("mainEntityOfPage", &page)
+            .set("inLanguage", "id")
+            .set("datePublished", self.updated)
+            .set("dateModified", self.updated)
+            .set("author", organization.clone())
+            .set("publisher", organization)
+            .set("isPartOf", json!({ "@id": format!("{origin}/#website") }));
+        if let Some(photo) = self.photo {
+            article = article.set("image", json!([format!("{origin}{photo}")]));
+        }
 
         Head::new()
             .exact_title(self.seo_title)
             .description(self.description)
             .meta_tag(Meta::property("og:url", &page))
             .og_type(OgType::Article)
-            .schema(
-                Thing::new("Article")
-                    .set("@id", format!("{page}#article"))
-                    .set("headline", self.title)
-                    .set("description", self.description)
-                    .set("url", &page)
-                    .set("mainEntityOfPage", &page)
-                    .set("inLanguage", "id")
-                    .set("datePublished", self.updated)
-                    .set("dateModified", self.updated)
-                    .set("author", organization.clone())
-                    .set("publisher", organization)
-                    .set("isPartOf", json!({ "@id": format!("{origin}/#website") })),
-            )
+            .schema(article)
             .schema(
                 Breadcrumbs::new()
                     .item(&name, format!("{origin}/"))

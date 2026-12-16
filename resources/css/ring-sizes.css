@@ -1,0 +1,517 @@
+/* The ring size finder (/ukuran-cincin): under the pages' opening band (page.css), a small tool beside a
+   photograph, above the size chart. */
+
+/* The design system names its error colour only inside .form, whose grid this page doesn't want. */
+.ens-sizes,
+.ens-sizer {
+    --error: color-mix(in oklab, #d92d20 72%, var(--p-ink));
+}
+
+/*
+ * The tool beside the stores' own photograph of what is being measured, a ring on a finger, on the home page's
+ * twelve columns: the photograph above the tool on a phone, beside it and as tall as it where there is room.
+ */
+.ens-sizes__lead {
+    display: grid;
+    gap: var(--s-6);
+    padding-block: var(--s-7) var(--s-8);
+}
+
+.ens-sizes__photo {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    border-radius: var(--r-lg);
+    object-fit: cover;
+    object-position: 70% 42%;
+}
+
+.ens-sizes__tool {
+    display: grid;
+    align-content: start;
+    gap: var(--s-6);
+}
+
+.ens-sizes__tool section {
+    display: grid;
+    gap: var(--s-4);
+}
+
+.ens-sizes h2 {
+    font-size: var(--t-h3);
+}
+
+@media (min-width: 720px) {
+    .ens-sizes__lead {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: var(--gutter);
+        padding-block: var(--s-8) var(--s-9);
+    }
+
+    .ens-sizes__tool {
+        grid-column: 1 / span 6;
+        grid-row: 1;
+    }
+
+    /* height: 0 + min-height: 100% lets the photo match the tool instead of setting the row's height */
+    .ens-sizes__photo {
+        grid-column: 7 / -1;
+        grid-row: 1;
+        height: 0;
+        min-height: 100%;
+        aspect-ratio: auto;
+        object-position: 78% 50%;
+    }
+}
+
+@media (min-width: 1024px) {
+    .ens-sizes__tool {
+        grid-column: 1 / span 5;
+    }
+}
+
+/* The drawings share one size per place; their lines take the text colour and one part takes the accent. */
+.ens-art {
+    display: block;
+    width: 64px;
+    height: auto;
+    color: var(--ink);
+}
+
+.ens-art__accent {
+    fill: var(--p-accent);
+}
+
+.ens-art__paper {
+    fill: var(--p-bg);
+}
+
+.ens-art__number {
+    fill: currentColor;
+    stroke: none;
+    font: 500 26px var(--font-display);
+}
+
+/* The one question and its two answers: two cards side by side, each a drawing and a word or two. */
+.ens-sizes__answers {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* A legend is laid out by the fieldset, not by a grid's gap, so it carries its own. */
+.ens-sizes__answers legend {
+    margin-bottom: var(--s-4);
+    padding: 0;
+}
+
+.ens-sizes__answers > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+}
+
+.ens-sizes__answers label {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    padding: var(--s-4) var(--s-3);
+    border-radius: var(--r-md);
+    background: var(--p-surface);
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    transition: box-shadow var(--dur) var(--ease);
+}
+
+.ens-sizes__answers .ens-art {
+    width: 72px;
+}
+
+.ens-sizes__answers input {
+    position: absolute;
+    opacity: 0;
+}
+
+.ens-sizes__answers label:has(:checked) {
+    box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ens-sizes__answers label:has(:focus-visible) {
+    outline: 2px solid var(--p-action);
+    outline-offset: 2px;
+}
+
+.ens-sizes__panel {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+}
+
+/* The button runs the width of the steps above it. */
+.ens-sizes__panel > .btn {
+    width: 100%;
+}
+
+.ens-sizes__panel[hidden] {
+    display: none;
+}
+
+/* The steps of one way of measuring: three drawings in a row, numbered, with a few words under each. */
+.ens-sizes__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.ens-sizes__steps li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--s-2);
+    font-size: var(--t-small);
+    line-height: 1.35;
+    text-align: center;
+    counter-increment: step;
+}
+
+.ens-sizes__steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.ens-sizes__note {
+    color: var(--muted);
+    font-size: var(--t-small);
+}
+
+a.ens-sizes__note {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+}
+
+.ens-sizes__form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: var(--s-3);
+    align-items: end;
+    width: 100%;
+}
+
+.ens-sizes__form .field__error {
+    grid-column: 1 / -1;
+}
+
+/* A button's label never wraps, so on a narrow phone it must not be what sets the column's width. */
+.ens-sizes__tool > *,
+.ens-sizes section > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ens-sizes__tool .ens-sizes__result {
+    justify-items: start;
+    padding: var(--s-5);
+    border-radius: var(--r-md);
+    background: var(--p-surface);
+}
+
+.ens-sizes__result:focus {
+    outline: none;
+}
+
+/* The ring is drawn with room round it, so it steps back to line up with the heading above. */
+.ens-sizes__result .ens-art {
+    width: 128px;
+    margin-left: -21px;
+}
+
+/* The chart is for looking a size up, so it stays folded until someone wants it, in the pages' reading column. */
+.ens-sizes__chart-wrap {
+    max-width: 768px;
+    padding-bottom: var(--s-9);
+}
+
+.ens-sizes__chart {
+    border-block: 1px solid var(--line);
+}
+
+.ens-sizes__chart[open] {
+    padding-bottom: var(--s-5);
+}
+
+.ens-sizes__chart > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    min-height: 72px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.ens-sizes__chart > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ens-sizes__chart > summary::after {
+    content: '+';
+    color: var(--muted);
+    font-size: var(--t-h3);
+    line-height: 1;
+}
+
+.ens-sizes__chart[open] > summary::after {
+    content: '−';
+}
+
+.ens-sizes__chart > p {
+    margin: var(--s-3) 0 var(--s-4);
+}
+
+.ens-sizes__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+.ens-sizes__table :is(th, td) {
+    padding: var(--s-2) var(--s-3);
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+}
+
+.ens-sizes__table thead th {
+    color: var(--muted);
+    font-size: var(--t-small);
+    font-weight: 500;
+}
+
+.ens-sizes__table tr[aria-current] :is(th, td) {
+    background: var(--p-surface);
+    font-weight: 600;
+}
+
+@media (max-width: 479px) {
+    .ens-sizes__form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/*
+ * The on-screen sizer fills the screen: a still stage the ring or the card lies on, and the controls under it.
+ * Only an up-and-down scroll is left to the browser, so two fingers steadying a card can't zoom the page.
+ */
+.ens-sizer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--p-bg);
+    color: var(--p-ink);
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+.ens-sizer[open] {
+    display: grid;
+    grid-template-rows: auto minmax(160px, 1fr) auto;
+}
+
+.ens-sizer__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-2) var(--s-4);
+    border-bottom: 1px solid var(--line);
+}
+
+.ens-sizer__head h2 {
+    font-size: var(--t-lead);
+}
+
+.ens-sizer__head button {
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* A ring or a card resting on the glass is a touch: here it scrolls and zooms nothing. */
+.ens-sizer__stage {
+    position: relative;
+    overflow: hidden;
+    border: 0 solid var(--p-ink);
+    background: var(--p-surface);
+    touch-action: none;
+}
+
+/* A card stands taller than the stage on a phone, so its top fades out rather than ending in a cut edge. */
+.ens-sizer__stage--card::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--s-7);
+    background: linear-gradient(var(--p-surface), transparent);
+    pointer-events: none;
+}
+
+.ens-sizer__card {
+    display: grid;
+    position: absolute;
+    bottom: var(--s-2);
+    left: 0;
+    align-content: end;
+    gap: var(--s-1);
+    padding: var(--s-4);
+    background: var(--p-accent);
+    color: var(--p-accent-ink);
+    font-size: var(--t-small);
+}
+
+.ens-sizer__card strong {
+    font-size: var(--t-body);
+    font-weight: 600;
+}
+
+.ens-sizer__disc {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 50%;
+    background: var(--p-accent);
+    transform: translate(-50%, -50%);
+}
+
+.ens-sizer__controls {
+    display: grid;
+    gap: var(--s-3);
+    justify-items: center;
+    padding: var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    text-align: center;
+}
+
+.ens-sizer__controls > * {
+    max-width: 30rem;
+}
+
+.ens-sizer__controls p {
+    line-height: 1.45;
+}
+
+.ens-sizer__controls .btn {
+    width: 100%;
+}
+
+.ens-sizer__controls .btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.ens-sizer__controls .ens-link-button {
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+}
+
+.ens-sizer__controls .ens-sizer__reading {
+    font-size: var(--t-h3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.ens-sizer__controls .ens-sizer__note {
+    color: var(--muted);
+    font-size: var(--t-small);
+}
+
+.ens-sizer__warning {
+    color: var(--error);
+    font-weight: 500;
+}
+
+.ens-sizer__slider {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: var(--s-2);
+    align-items: center;
+    width: 100%;
+}
+
+.ens-sizer__slider button {
+    height: 44px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: inherit;
+    font-size: var(--t-lead);
+    cursor: pointer;
+}
+
+.ens-sizer__slider input {
+    width: 100%;
+    height: 44px;
+    accent-color: var(--p-action);
+}
+
+/* On its side a phone is too short for the stage and the controls together, and scrolling would move the circle. */
+.ens-sizer__rotate {
+    display: none;
+    place-self: center;
+    padding: var(--s-5);
+    text-align: center;
+}
+
+/* A short phone screen, as under a browser's bars, gives the stage what the spacing round it can spare. */
+@media (max-height: 600px) {
+    .ens-sizer[open] {
+        grid-template-rows: auto minmax(140px, 1fr) auto;
+    }
+
+    .ens-sizer__head {
+        padding-block: 0;
+    }
+
+    .ens-sizer__controls {
+        gap: var(--s-2);
+        padding-block: var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));
+    }
+
+    .ens-sizer__controls .ens-sizer__note {
+        display: none;
+    }
+
+    .ens-sizer__controls .ens-link-button {
+        min-height: 36px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+    .ens-sizer__rotate {
+        display: block;
+    }
+
+    .ens-sizer :is(.ens-sizer__stage, .ens-sizer__controls) {
+        display: none;
+    }
+}

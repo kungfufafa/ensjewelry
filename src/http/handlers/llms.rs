@@ -68,6 +68,7 @@ pub async fn show() -> laravel::Result<Response> {
          \n\
          - [Beranda]({origin}/): koleksi, cincin nikah, En's Gold, layanan, dan ketiga store.\n\
          - [Berita]({origin}/berita): promo, acara, dan kabar terbaru dari ketiga store.\n\
+         - [Cek ukuran cincin]({origin}/ukuran-cincin): ukur cincin yang sudah pas di layar HP atau ukur keliling jari, dengan tabel ukuran dalam milimeter.\n\
          - [Tentang kami]({origin}/tentang-kami): sertifikat GIA, program custom D'Yours, layanan, En's Gold, dan ketiga store.\n\
          - [Kebijakan privasi]({origin}/privasi)\n",
         reasons = reasons.join("\n"),

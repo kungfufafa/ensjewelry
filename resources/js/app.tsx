@@ -1,7 +1,10 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { publicPageFile } from './lib/shells';
+
 void createInertiaApp({
+    pages: { path: './pages', transform: publicPageFile },
     serverHead: true,
     progress: {
         color: '#F53003',

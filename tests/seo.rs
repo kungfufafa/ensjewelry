@@ -1,5 +1,6 @@
 mod support;
 
+use app::http::handlers::guides::GUIDES;
 use laravel::testing::prelude::*;
 use laravel::url;
 use support::organization;
@@ -42,7 +43,7 @@ async fn the_sitemap_lists_only_public_pages(app: Application) {
 }
 
 #[laravel::test]
-async fn public_pages_have_a_canonical_link(app: Application) {
+async fn public_pages_have_a_canonical_link_and_a_share_url(app: Application) {
     for path in [
         "/privasi",
         "/tentang-kami",
@@ -53,7 +54,22 @@ async fn public_pages_have_a_canonical_link(app: Application) {
             .await
             .assert_head()
             .link("canonical", &url::to(path))
+            .meta("og:url", &url::to(path))
             .missing("robots");
+    }
+}
+
+#[laravel::test]
+async fn the_sitemap_dates_each_guide_by_its_last_change(app: Application) {
+    let origin = url::to("/");
+    let sitemap = app.get("/sitemap.xml").await;
+
+    for guide in &GUIDES {
+        sitemap.assert_see_html(&format!(
+            "<loc>{origin}{}</loc><lastmod>{}</lastmod>",
+            guide.path(),
+            guide.updated,
+        ));
     }
 }
 
@@ -64,7 +80,7 @@ async fn the_about_page_describes_the_organization_without_unconfirmed_facts(app
     app.get("/tentang-kami")
         .await
         .assert_head()
-        .title("Tentang En's Collections: toko emas dan berlian di Cirebon dan Bandung")
+        .title("Tentang En's Collections: emas dan berlian Cirebon, Bandung")
         .meta("og:url", &page)
         .schema("AboutPage")
         .schema("BreadcrumbList");
@@ -256,6 +272,24 @@ async fn each_store_page_describes_its_store_under_its_own_url(app: Application)
         .assert_see(r#""closes":"22:00""#)
         .assert_dont_see("aggregateRating")
         .assert_dont_see("priceRange");
+}
+
+#[laravel::test]
+async fn structured_data_names_only_the_stores_own_photographs(app: Application) {
+    let origin = url::to("/");
+
+    app.get("/store/csb-mall")
+        .await
+        .assert_see(&format!(r#""image":"{origin}/ens/photos/store-csb-mall.webp""#));
+    app.get("/panduan/cara-mengukur-ukuran-cincin")
+        .await
+        .assert_see(&format!(r#""image":["{origin}/ens/photos/wedding-bands.webp"]"#));
+
+    // These two still show a stand-in photograph, which their data does not pass off as their own.
+    app.get("/store/paris-van-java").await.assert_dont_see(r#""image":"#);
+    app.get("/panduan/cara-memilih-cincin-nikah")
+        .await
+        .assert_dont_see(r#""image":"#);
 }
 
 #[laravel::test]

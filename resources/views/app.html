@@ -15,7 +15,8 @@
         <link rel="modulepreload" href="/ens/assets/ui/ui.js">
 
         {{ vite_react_refresh() }}
-        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {# An error on the public site is shown by pages/PublicError.tsx (publicPageFile in resources/js/lib/shells.ts). #}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ ("PublicError" if page.component == "Error" else page.component) ~ ".tsx") }}
         {# The brand tokens override the design system's :root defaults. html:root outranks :root, so they win
            even where Vite's dev server injects the CSS after this block. #}
         <style>

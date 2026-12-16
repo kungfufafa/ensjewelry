@@ -1,3 +1,6 @@
+import { photos } from './photos';
+import type { PhotoSource } from './site';
+
 /** A buyer's guide as src/http/handlers/guides.rs sends it, the single source for its text and its head. */
 export interface GuideSection {
     heading: string;
@@ -21,6 +24,42 @@ export interface Guide extends GuideCard {
 
 export function guidePath(guide: GuideCard) {
     return `/panduan/${guide.slug}`;
+}
+
+export interface GuidePhoto {
+    source: PhotoSource;
+    alt: string;
+    position?: string;
+}
+
+const fallbackGuidePhoto: GuidePhoto = {
+    source: photos.diamonds,
+    alt: 'Model mengenakan anting dan cincin berlian',
+};
+
+const guidePhotos: Record<string, GuidePhoto> = {
+    'cara-memilih-cincin-nikah': {
+        source: photos.weddingCouple,
+        alt: 'Pasangan pengantin memperlihatkan cincin nikah mereka',
+    },
+    'cara-mengukur-ukuran-cincin': {
+        source: photos.weddingBands,
+        alt: 'Cincin berlian di jari dan sepasang cincin nikah di dalam kotaknya',
+        position: '70% 42%',
+    },
+    'memilih-cincin-lamaran-berlian': {
+        source: photos.diamonds,
+        alt: 'Model mengenakan anting dan cincin berlian',
+        position: '50% 78%',
+    },
+};
+
+/**
+ * A guide's photograph, on its card and across the top of its page. The stores' own photographs are also named in
+ * the guide's Article data (`photo` in src/http/handlers/guides.rs); keep the two in step.
+ */
+export function guidePhoto(guide: GuideCard): GuidePhoto {
+    return guidePhotos[guide.slug] ?? fallbackGuidePhoto;
 }
 
 const months = [

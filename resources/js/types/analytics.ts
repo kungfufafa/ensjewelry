@@ -10,11 +10,23 @@ export interface AuthProp {
     permissions: PermissionName[];
 }
 
-/** Shared props on every page: `name`, `status` (session flash), `auth`. */
+/** Shared props on every page: `name`, `status` (session flash), `auth`, and what the public menu lists. */
 export interface SharedProps {
     name: string;
     status: string | null;
     auth: AuthProp;
+    /** Missing on an error page when the shared props could not be resolved. */
+    menu?: {
+        stores: StoreLink[];
+        guides: { slug: string; title: string }[];
+    };
+}
+
+/** What the menu shows of a store: its name, under its city. */
+export interface StoreLink {
+    slug: string;
+    name: string;
+    city: string;
 }
 
 export type Period = 'today' | 'yesterday' | '7d' | '28d' | '30d' | '90d' | '12m' | 'mtd' | 'ytd' | 'custom';

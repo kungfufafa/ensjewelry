@@ -26,7 +26,7 @@ export interface Store {
     week: OpeningDays[];
 }
 
-export function storePath(store: Store) {
+export function storePath(store: Pick<Store, 'slug'>) {
     return `/store/${store.slug}`;
 }
 
@@ -58,6 +58,7 @@ const fallbackStorePhoto: StorePhoto = {
     alt: 'Etalase perhiasan emas di store yang terang',
 };
 
+/** The stores' own photographs, also named in each store's JSON-LD (`photo` in src/http/handlers/stores.rs). */
 const storePhotos: Record<string, StorePhoto> = {
     karanggetas: {
         source: { src: '/ens/photos/store-karanggetas.webp', width: 1000, height: 750 },

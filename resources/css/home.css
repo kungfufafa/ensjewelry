@@ -3,6 +3,112 @@
     width: auto;
 }
 
+/*
+ * The pages under a word of the menu. On a wide screen they open in a band below the bar, drawn like the design
+ * system's own .nav__menu (a hairline above and below, no shadow) and opened the same way, by hover or focus after
+ * a moment's intent. In the phone's sheet they are a list that unfolds under the word.
+ */
+.ens-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    padding: var(--s-6) 0 var(--s-7);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition:
+        opacity 120ms var(--ease),
+        transform 120ms var(--ease),
+        visibility 0s linear 120ms;
+}
+
+.ens-menu__columns {
+    display: flex;
+    gap: var(--s-8);
+}
+
+.ens-menu .t-label {
+    margin-bottom: var(--s-2);
+    color: var(--muted);
+}
+
+.ens-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ens-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    font-weight: 500;
+    transition: color var(--dur) var(--ease);
+}
+
+.ens-menu a:hover,
+.ens-menu a[aria-current='page'] {
+    color: var(--action);
+}
+
+@media (min-width: 1024px) {
+    .nav__item:hover > .ens-menu,
+    .nav__item:focus-within > .ens-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition-duration: 200ms, 200ms, 0s;
+        transition-delay: 150ms;
+    }
+
+    /* A link was followed or Escape pressed: the band goes at once, whatever still hovers its word. */
+    .nav.is-dismissed .nav__item > .ens-menu {
+        opacity: 0;
+        visibility: hidden;
+        transition: none;
+    }
+
+    .ens-nav__sheet-only {
+        display: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .nav.is-open .ens-menu {
+        display: none;
+        position: static;
+        grid-column: 1 / -1;
+        padding: 0 0 var(--s-4);
+        border: 0;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+    }
+
+    .nav.is-open .nav__item.is-expanded > .ens-menu {
+        display: block;
+    }
+
+    .nav.is-open .ens-menu__columns {
+        flex-direction: column;
+        gap: var(--s-4);
+        width: 100%;
+    }
+
+    .ens-menu a {
+        min-height: 44px;
+    }
+
+    .ens-menu__wide-only {
+        display: none;
+    }
+}
+
 /* Brand orange is only 2.9:1 on white, so focus rings use the ink colour... */
 :focus-visible {
     outline-color: var(--ink);
@@ -759,6 +865,13 @@ main > section.ens-services:not(.hero) {
     max-width: 30ch;
 }
 
+/* An error page's footer has three columns, and on a wide screen they still spread edge to edge. */
+@media (min-width: 1024px) {
+    .ens-footer__cols:has(> :nth-child(3):last-child) {
+        grid-template-columns: repeat(3, max-content);
+    }
+}
+
 /* One store per block, its name over its hours, so "Senin–Sabtu 09.00–16.45" never breaks in the narrow column. */
 .ens-footer__cols .hours {
     grid-template-columns: 1fr;
@@ -930,7 +1043,7 @@ html[data-buttons='arrow'] .btn--secondary {
         min-height: 40px;
     }
 
-    #showroom .link {
+    .ens-visit .link {
         min-height: 40px;
     }
 }

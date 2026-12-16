@@ -8,10 +8,11 @@ import laravel from 'laravel-vite-plugin';
 import type { Plugin } from 'vite';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+import { DASHBOARD_URLS } from './resources/js/lib/shells';
+
 // The same split as HandleInertiaRequests::root_view (src/http/middleware/handle_inertia_requests.rs): these pages
 // render in resources/views/analytics.html, whose entry (dashboard.tsx) brings only this stylesheet.
 const DASHBOARD_COMPONENTS = ['account/', 'analytics/', 'articles/', 'auth/', 'seasons/', 'users/'];
-const DASHBOARD_URLS = ['/account', '/analytics', '/articles', '/login', '/seasons', '/users'];
 const DASHBOARD_CSS = 'resources/css/analytics.css';
 
 const SSR_STYLESHEET = /^<link rel="stylesheet" href="([^"]+)" data-vite-dev-id="[^"]*">$/;

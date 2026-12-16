@@ -1,8 +1,10 @@
 import { useAnalytics } from '../analytics/useAnalytics';
-import ReadingPage from '../components/ReadingPage';
-import { guidePath, longDate } from '../lib/guides';
+import GuideCards from '../components/GuideCards';
+import PageHero, { PageCover } from '../components/PageHero';
+import { Arrow, SitePage } from '../components/SiteChrome';
+import { guidePhoto, longDate } from '../lib/guides';
 import type { Guide, GuideCard } from '../lib/guides';
-import { newTab, whatsapp } from '../lib/site';
+import { newTab, responsivePhoto, whatsapp } from '../lib/site';
 import type { Store } from '../lib/stores';
 
 interface GuideProps {
@@ -11,74 +13,93 @@ interface GuideProps {
     stores: Store[];
 }
 
-/** One buyer's guide (src/http/handlers/guides.rs), with the other guides below it. */
+/** One buyer's guide (src/http/handlers/guides.rs), laid out like a news post, with the other guides below it. */
 export default function GuidePage({ guide, others, stores }: GuideProps) {
     useAnalytics();
+    const photo = guidePhoto(guide);
 
     return (
-        <ReadingPage
-            crumbs={[{ label: 'Panduan', href: '/panduan' }, { label: guide.title }]}
-            place="panduan"
-            stores={stores}
-        >
-            <article className="ens-reading__wrap">
-                <p className="t-label">
-                    Panduan · diperbarui <time dateTime={guide.updated}>{longDate(guide.updated)}</time>
-                </p>
-                <h1>{guide.title}</h1>
-                <p className="ens-reading__lead">{guide.description}</p>
+        <SitePage stores={stores} place="panduan">
+            <article>
+                <PageHero
+                    crumbs={[{ label: 'Panduan', href: '/panduan' }, { label: guide.title }]}
+                    label={
+                        <>
+                            Panduan · diperbarui <time dateTime={guide.updated}>{longDate(guide.updated)}</time>
+                        </>
+                    }
+                    title={guide.title}
+                    lead={guide.description}
+                    cover
+                />
 
-                {guide.sections.map((section, index) => {
-                    const id = `bagian-${index + 1}`;
-                    const List = section.ordered ? 'ol' : 'ul';
+                <PageCover>
+                    <img
+                        {...responsivePhoto(photo.source, 1600, 900, '(max-width: 1023px) 100vw, 960px')}
+                        style={photo.position ? { objectPosition: photo.position } : undefined}
+                        alt={photo.alt}
+                        fetchPriority="high"
+                    />
+                </PageCover>
 
-                    return (
-                        <section key={section.heading} aria-labelledby={id}>
-                            <h2 id={id}>{section.heading}</h2>
-                            {section.paragraphs.map((paragraph) => (
-                                <p key={paragraph}>{paragraph}</p>
-                            ))}
-                            {section.points.length > 0 && (
-                                <List>
-                                    {section.points.map((point) => (
-                                        <li key={point}>{point}</li>
+                <div className="wrap ens-page-body">
+                    <div className="ens-prose">
+                        {guide.sections.map((section, index) => {
+                            const id = `bagian-${index + 1}`;
+                            const List = section.ordered ? 'ol' : 'ul';
+
+                            return (
+                                <section key={section.heading} aria-labelledby={id}>
+                                    <h2 id={id}>{section.heading}</h2>
+                                    {section.paragraphs.map((paragraph) => (
+                                        <p key={paragraph}>{paragraph}</p>
                                     ))}
-                                </List>
-                            )}
-                        </section>
-                    );
-                })}
+                                    {section.points.length > 0 && (
+                                        <List>
+                                            {section.points.map((point) => (
+                                                <li key={point}>{point}</li>
+                                            ))}
+                                        </List>
+                                    )}
+                                </section>
+                            );
+                        })}
+                    </div>
 
-                <section aria-labelledby="tanya-h">
-                    <h2 id="tanya-h">Masih ragu?</h2>
-                    <p>
-                        Tanyakan lewat{' '}
+                    <aside className="ens-ask" aria-labelledby="tanya-h" data-rv="up">
+                        <div>
+                            <h2 id="tanya-h">Masih ragu?</h2>
+                            <p>
+                                <a href="/ukuran-cincin">Cek ukuran cincin</a> di layar HP, tanyakan lewat WhatsApp,
+                                atau datang ke salah satu <a href="/#showroom">store kami</a> di Cirebon dan Bandung.
+                            </p>
+                        </div>
                         <a
                             {...newTab}
+                            className="btn btn--primary"
                             href={whatsapp(`Halo En's Collections, saya baru membaca panduan "${guide.title}".`)}
                             data-track="whatsapp_click"
                             data-track-label={`WhatsApp (panduan ${guide.slug})`}
                         >
-                            WhatsApp
-                        </a>{' '}
-                        atau datang ke salah satu <a href="/#showroom">store kami</a> di Cirebon dan Bandung.
-                    </p>
-                </section>
-
-                <section aria-labelledby="lainnya-h">
-                    <h2 id="lainnya-h">Panduan lainnya</h2>
-                    <ul className="ens-reading__cards">
-                        {others.map((other) => (
-                            <li key={other.slug}>
-                                <h3>
-                                    <a href={guidePath(other)}>{other.title}</a>
-                                </h3>
-                                <p>{other.description}</p>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+                            Tanya lewat WhatsApp
+                            <Arrow />
+                        </a>
+                    </aside>
+                </div>
             </article>
-        </ReadingPage>
+
+            {others.length > 0 && (
+                <section className="section ens-section ens-section--surface" aria-labelledby="lainnya-h">
+                    <div className="wrap">
+                        <div className="ens-head ens-head--centre" data-rv="up">
+                            <h2 id="lainnya-h">Panduan lainnya</h2>
+                        </div>
+                        <div data-rv="up">
+                            <GuideCards guides={others} heading="h3" />
+                        </div>
+                    </div>
+                </section>
+            )}
+        </SitePage>
     );
 }

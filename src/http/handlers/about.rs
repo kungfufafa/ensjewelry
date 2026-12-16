@@ -10,7 +10,7 @@ use crate::http::site_origin;
 
 pub const PATH: &str = "/tentang-kami";
 
-pub const TITLE: &str = "Tentang En's Collections: toko emas dan berlian di Cirebon dan Bandung";
+pub const TITLE: &str = "Tentang En's Collections: emas dan berlian Cirebon, Bandung";
 
 pub const DESCRIPTION: &str = "Lebih dari 25 tahun menghadirkan berlian alami bersertifikat GIA, desain custom \
                                D'Yours, cincin nikah, dan En's Gold di Cirebon dan Bandung. Service seumur hidup.";

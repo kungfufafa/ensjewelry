@@ -1,5 +1,5 @@
-/* News on the public design system: the post cards (also on the home page), /berita and its category pages, and a
-   post. The pages open on the surface ground with a centred heading, like the home page's section heads. */
+/* News on the public design system: the post cards (also on the home page and for the guides), /berita and its
+   category pages, and a post. Each page's opening band and a post's reading column are every page's (page.css). */
 
 /* ------------------------------------------------------------- cards */
 .ens-news {
@@ -9,6 +9,14 @@
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* One or two cards alone sit centred at their usual width, rather than leaving the row's other columns empty. */
+@media (min-width: 1024px) {
+    .ens-news:has(> :last-child:nth-child(-n + 2)) {
+        grid-template-columns: repeat(auto-fit, minmax(0, calc((100% - 2 * var(--s-5)) / 3)));
+        justify-content: center;
+    }
 }
 
 @media (max-width: 1023px) {
@@ -136,57 +144,13 @@
     text-align: center;
 }
 
-/* ------------------------------------------------------------- page opening */
-/* The design system gives a section under <main> a full screen; this band takes its content's height. */
-.ens-news-hero,
-main > section.ens-news-hero:not(.hero) {
-    height: auto;
-    min-height: 0;
-    padding: calc(var(--nav) + var(--s-7)) 0 var(--s-8);
-    background: var(--p-surface);
-}
-
-.ens-news-hero__crumbs {
-    justify-content: center;
-    margin-bottom: var(--s-7);
-}
-
-.ens-news-hero .ens-news-hero__head {
-    margin-bottom: 0;
-}
-
-.ens-news-hero__head h1 {
-    text-wrap: balance;
-}
-
-/* The page's own heading shows from the first paint, never waiting on the scroll entrances' script; it rises
-   with the menu bar's entrance (reveal.css), in CSS alone. */
-html.rv-on .ens-news-hero__head,
-html.rv-on .ens-news-chips {
-    animation: ens-news-rise 800ms var(--rv-ease) backwards;
-}
-
-html.rv-on .ens-news-chips {
-    animation-delay: 90ms;
-}
-
-@keyframes ens-news-rise {
-    from {
-        opacity: 0;
-        translate: 0 16px;
-    }
-}
-
-.ens-news-hero__head .t-label {
-    margin-bottom: 0;
-}
-
+/* ------------------------------------------------------------- /berita */
 .ens-news-chips {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--s-2);
-    margin: var(--s-6) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -217,23 +181,6 @@ html.rv-on .ens-news-chips {
     color: var(--bg);
 }
 
-@media (max-width: 639px) {
-    .ens-news-hero,
-    main > section.ens-news-hero:not(.hero) {
-        padding: calc(var(--nav) + var(--s-5)) 0 var(--s-7);
-    }
-
-    .ens-news-hero__crumbs {
-        margin-bottom: var(--s-5);
-    }
-
-    /* A post's title is its heading right below; on a phone the trail stops at Berita. */
-    .ens-article-hero .ens-reading__crumb:last-child {
-        display: none;
-    }
-}
-
-/* ------------------------------------------------------------- /berita */
 .ens-news-feature {
     position: relative;
     display: grid;
@@ -388,142 +335,9 @@ html.rv-on .ens-news-chips {
     text-underline-offset: 4px;
 }
 
-/* With a cover, the band runs on under the photo's top part, so the photo sits across its edge. */
-.ens-article-hero--cover {
-    padding-bottom: calc(var(--s-8) + clamp(64px, 10vw, 160px));
-}
-
-.ens-article__figure {
-    max-width: 1008px;
-    margin-top: calc(-1 * clamp(64px, 10vw, 160px));
-}
-
-.ens-article__cover {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: var(--r-lg);
-    background: var(--p-surface);
-}
-
-.ens-article__wrap {
-    display: grid;
-    gap: var(--s-6);
-    max-width: 768px;
-    padding-block: var(--s-8) var(--s-9);
-}
-
-.ens-article__body {
-    display: grid;
-    gap: var(--s-4);
-    font-size: var(--t-body);
-    line-height: 1.75;
-}
-
-/* The editor always keeps an empty paragraph after the last block; it adds no text, so it takes no gap. */
-.ens-article__body p:empty {
-    display: none;
-}
-
-.ens-article__body h2 {
-    margin-top: var(--s-5);
-    font-size: var(--t-h3);
-}
-
-.ens-article__body h3 {
-    margin-top: var(--s-3);
-    font-size: var(--t-body);
-    font-weight: 600;
-}
-
-.ens-article__body ul,
-.ens-article__body ol {
-    display: grid;
-    gap: var(--s-2);
-    padding-left: 1.2em;
-}
-
-.ens-article__body ul {
-    list-style: disc;
-}
-
-.ens-article__body ol {
-    list-style: decimal;
-}
-
-.ens-article__body li::marker {
-    color: var(--p-accent);
-}
-
-.ens-article__body a {
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 4px;
-}
-
-.ens-article__body a:hover {
-    text-decoration-color: currentColor;
-}
-
-.ens-article__body img {
-    width: 100%;
-    height: auto;
-    border-radius: var(--r-md);
-}
-
-.ens-article__body blockquote {
-    padding-left: var(--s-5);
-    border-left: 2px solid var(--p-accent);
-    font-family: var(--font-display);
-    font-size: var(--t-lead);
-    line-height: 1.5;
-}
-
-.ens-article__body hr {
-    margin: var(--s-4) 0;
-    border: 0;
-    border-top: 1px solid var(--line);
-}
-
 .ens-article__updated {
     color: var(--muted);
     font-size: var(--t-small);
-}
-
-.ens-article__ask {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-5);
-    margin-top: var(--s-4);
-    padding: var(--s-6);
-    border-radius: var(--r-lg);
-    background: var(--p-surface);
-}
-
-.ens-article__ask > div {
-    display: grid;
-    flex: 1 1 18rem;
-    gap: var(--s-2);
-}
-
-.ens-article__ask h2 {
-    font-size: var(--t-h3);
-}
-
-.ens-article__ask p {
-    color: var(--muted);
-    line-height: 1.6;
-}
-
-.ens-article__ask p a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 4px;
 }
 
 .ens-article__preview {
@@ -535,28 +349,4 @@ html.rv-on .ens-news-chips {
     background: var(--bg);
     font-size: var(--t-small);
     text-align: center;
-}
-
-.ens-article-related {
-    background: var(--p-surface);
-}
-
-/* On the surface ground a post without a photo keeps a visible frame. */
-.ens-article-related .ens-news__cover--blank {
-    background: var(--bg);
-}
-
-@media (max-width: 639px) {
-    .ens-article__wrap {
-        padding-block: var(--s-7) var(--s-8);
-    }
-
-    .ens-article__ask {
-        padding: var(--s-5);
-    }
-
-    .ens-article__ask .btn {
-        width: 100%;
-        justify-content: center;
-    }
 }
