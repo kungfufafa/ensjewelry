@@ -14,6 +14,8 @@ pub mod llms;
 pub mod news;
 pub mod news_categories;
 pub mod news_feed;
+pub mod privacy;
+pub mod ring_sizes;
 pub mod robots;
 pub mod season_schedules;
 pub mod seasons;

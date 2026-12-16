@@ -1,13 +1,21 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::guides::GUIDES;
+use crate::http::handlers::ring_sizes;
 use crate::http::handlers::stores::STORES;
 use crate::http::site_origin;
 use crate::models::{Article, NewsCategory};
 use crate::news;
 
 /// The public, indexable pages besides the stores'. Private pages answer with `noindex` and stay out of it.
-const PAGES: [&str; 5] = ["/", "/tentang-kami", "/panduan", "/berita", "/privasi"];
+const PAGES: [&str; 6] = [
+    "/",
+    "/tentang-kami",
+    "/panduan",
+    ring_sizes::PATH,
+    "/berita",
+    "/privasi",
+];
 
 pub async fn show() -> laravel::Result<Response> {
     let origin = site_origin();
@@ -31,14 +39,18 @@ pub async fn show() -> laravel::Result<Response> {
         .iter()
         .map(|path| (*path).to_owned())
         .chain(STORES.iter().map(|store| store.path()))
-        .chain(GUIDES.iter().map(|guide| guide.path()))
-        .chain(categories)
         .map(|path| format!("  <url><loc>{origin}{path}</loc></url>\n"))
         .collect();
+    for guide in &GUIDES {
+        urls.push_str(&dated_url(&origin, &guide.path(), guide.updated));
+    }
+    for path in categories {
+        urls.push_str(&format!("  <url><loc>{origin}{path}</loc></url>\n"));
+    }
     for article in &articles {
-        urls.push_str(&format!(
-            "  <url><loc>{origin}{}</loc><lastmod>{}</lastmod></url>\n",
-            article.path(),
+        urls.push_str(&dated_url(
+            &origin,
+            &article.path(),
             news::local_date(article.updated_at)?,
         ));
     }
@@ -51,4 +63,9 @@ pub async fn show() -> laravel::Result<Response> {
     );
 
     Ok(body.with_header("content-type", "application/xml; charset=utf-8"))
+}
+
+/// A page that knows the day its text last changed, written as `YYYY-MM-DD`.
+fn dated_url(origin: &str, path: &str, changed: impl std::fmt::Display) -> String {
+    format!("  <url><loc>{origin}{path}</loc><lastmod>{changed}</lastmod></url>\n")
 }

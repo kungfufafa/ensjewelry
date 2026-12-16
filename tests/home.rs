@@ -9,6 +9,24 @@ async fn the_home_page_renders(app: Application) {
 }
 
 #[laravel::test]
+async fn a_page_that_sends_no_guides_of_its_own_still_carries_the_menus_stores_and_guides(app: Application) {
+    app.get("/privasi")
+        .await
+        .assert_inertia()
+        .component("Privacy")
+        .has_count("stores", 3)
+        .has_count("menu.stores", 3)
+        .equals("menu.stores.0.slug", "karanggetas")
+        .equals("menu.stores.0.city", "Cirebon")
+        .equals("menu.stores.2.name", "Paris Van Java")
+        .equals("menu.stores.2.city", "Bandung")
+        .has_count("menu.guides", 3)
+        .equals("menu.guides.0.slug", "cara-memilih-cincin-nikah")
+        .equals("menu.guides.0.title", "Cara memilih cincin nikah")
+        .equals("menu.guides.1.title", "Cara mengukur ukuran cincin di rumah");
+}
+
+#[laravel::test]
 async fn the_home_page_has_search_and_share_metadata(app: Application) {
     let origin = url::to("/");
 
@@ -196,7 +214,8 @@ async fn each_store_has_its_own_page(app: Application) {
             .component("Store")
             .equals("store.slug", slug)
             .equals("store.heading", heading)
-            .has_count("others", 2);
+            .has_count("others", 2)
+            .has_count("stores", 3);
     }
 }
 

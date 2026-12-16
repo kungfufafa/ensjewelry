@@ -1,6 +1,6 @@
 import { useAnalytics } from '../analytics/useAnalytics';
 import NewsCards from '../components/NewsCards';
-import { Breadcrumbs } from '../components/ReadingPage';
+import PageHero, { PageCover } from '../components/PageHero';
 import { Arrow, SitePage } from '../components/SiteChrome';
 import { longDate } from '../lib/guides';
 import { NEWS_PATH, coverSrcSet } from '../lib/news';
@@ -21,44 +21,41 @@ export default function NewsArticle({ article, related, preview, stores }: NewsA
     useAnalytics();
 
     return (
-        <SitePage stores={stores} place="berita" current={NEWS_PATH}>
+        <SitePage stores={stores} place="berita">
             <article>
-                <div className={`ens-news-hero ens-article-hero${article.cover ? ' ens-article-hero--cover' : ''}`}>
-                    <div className="wrap">
-                        <Breadcrumbs
-                            crumbs={[{ label: 'Berita', href: NEWS_PATH }, { label: article.title }]}
-                            className="ens-news-hero__crumbs"
-                        />
-                        {preview && (
+                <PageHero
+                    crumbs={[{ label: 'Berita', href: NEWS_PATH }, { label: article.title }]}
+                    note={
+                        preview && (
                             <p className="ens-article__preview" role="note">
                                 <strong>Pratinjau.</strong> Begini tampilan versi tersimpan.{' '}
                                 {article.publishedOn
                                     ? `Tampil untuk pengunjung mulai ${longDate(article.publishedOn)} bila statusnya Terbit.`
                                     : 'Belum tampil untuk pengunjung.'}
                             </p>
-                        )}
-                        <div className="ens-head ens-head--centre ens-news-hero__head">
-                            <p className="t-label ens-article__meta">
-                                <a href={article.category.path}>{article.category.label}</a>
-                                {article.publishedOn && article.publishedAt && (
-                                    <>
-                                        <span aria-hidden="true">·</span>
-                                        <time dateTime={article.publishedAt}>{longDate(article.publishedOn)}</time>
-                                    </>
-                                )}
-                                <span aria-hidden="true">·</span>
-                                <span>{`${article.readingMinutes} menit baca`}</span>
-                            </p>
-                            <h1>{article.title}</h1>
-                            <p>{article.excerpt}</p>
-                        </div>
-                    </div>
-                </div>
+                        )
+                    }
+                    label={
+                        <span className="ens-article__meta">
+                            <a href={article.category.path}>{article.category.label}</a>
+                            {article.publishedOn && article.publishedAt && (
+                                <>
+                                    <span aria-hidden="true">·</span>
+                                    <time dateTime={article.publishedAt}>{longDate(article.publishedOn)}</time>
+                                </>
+                            )}
+                            <span aria-hidden="true">·</span>
+                            <span>{`${article.readingMinutes} menit baca`}</span>
+                        </span>
+                    }
+                    title={article.title}
+                    lead={article.excerpt}
+                    cover={article.cover !== null}
+                />
 
                 {article.cover && (
-                    <div className="wrap ens-article__figure">
+                    <PageCover>
                         <img
-                            className="ens-article__cover"
                             src={article.cover.src}
                             srcSet={coverSrcSet(article.cover)}
                             sizes="(max-width: 1023px) 100vw, 960px"
@@ -67,12 +64,12 @@ export default function NewsArticle({ article, related, preview, stores }: NewsA
                             alt={article.cover.alt}
                             fetchPriority="high"
                         />
-                    </div>
+                    </PageCover>
                 )}
 
-                <div className="wrap ens-article__wrap">
+                <div className="wrap ens-page-body">
                     {/* Sanitized on the server (src/news/body.rs) when saved and again when sent. */}
-                    <div className="ens-article__body" dangerouslySetInnerHTML={{ __html: article.body }} />
+                    <div className="ens-prose" dangerouslySetInnerHTML={{ __html: article.body }} />
 
                     {article.publishedOn && article.updatedOn > article.publishedOn && (
                         <p className="ens-article__updated">
@@ -80,7 +77,7 @@ export default function NewsArticle({ article, related, preview, stores }: NewsA
                         </p>
                     )}
 
-                    <aside className="ens-article__ask" aria-labelledby="tanya-h" data-rv="up">
+                    <aside className="ens-ask" aria-labelledby="tanya-h" data-rv="up">
                         <div>
                             <h2 id="tanya-h">Ada pertanyaan?</h2>
                             <p>
@@ -103,7 +100,7 @@ export default function NewsArticle({ article, related, preview, stores }: NewsA
             </article>
 
             {related.length > 0 && (
-                <section className="section ens-section ens-article-related" aria-labelledby="lainnya-h">
+                <section className="section ens-section ens-section--surface" aria-labelledby="lainnya-h">
                     <div className="wrap">
                         <div className="ens-head ens-head--centre" data-rv="up">
                             <h2 id="lainnya-h">Berita lainnya</h2>

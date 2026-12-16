@@ -1,6 +1,6 @@
 /**
- * Renders the home page, a store page, the about page, a guide and the news with the built SSR bundle (`npm run build:ssr`) and fails when the HTML
- * lacks their main text. Crawlers that don't run JavaScript, AI crawlers included, only ever see this HTML.
+ * Renders the home page, a store page, the about page, a guide, the size finder, the privacy policy, the news and
+ * an error with the built SSR bundle (`npm run build:ssr`) and fails when the HTML lacks their main text. Crawlers that don't run JavaScript, AI crawlers included, only ever see this HTML.
  *
  * Run with `npm run ssr:check`. Importing the bundle also starts its SSR server, so the check ends the process.
  */
@@ -59,7 +59,23 @@ const newsCard: ArticleCard = {
     cover: null,
 };
 
-const pages = [
+/** What every page is sent for its menu (src/http/middleware/handle_inertia_requests.rs). */
+const menu = {
+    stores: [
+        { slug: 'karanggetas', name: 'Karanggetas', city: 'Cirebon' },
+        { slug: 'paris-van-java', name: 'Paris Van Java', city: 'Bandung' },
+    ],
+    guides: [{ slug: guideCard.slug, title: 'Cara memilih cincin nikah' }],
+};
+
+interface CheckedPage {
+    page: { component: string; props: object; url: string; version: null };
+    expected: string[];
+    /** What the HTML must not hold. */
+    absent?: string[];
+}
+
+const pages: CheckedPage[] = [
     {
         page: {
             component: 'Home',
@@ -139,16 +155,21 @@ const pages = [
     {
         page: {
             component: 'Store',
-            props: { errors: {}, store: karanggetas, others: [] },
+            props: { errors: {}, store: karanggetas, others: [], stores: [karanggetas] },
             url: '/store/karanggetas',
             version: null,
         },
+        // The menu's second level is links in the HTML, on a page whose own props name no other store or guide.
         expected: [
             '<h1',
             'Toko emas dan berlian Karanggetas Cirebon',
             'Jl. Karanggetas No. 216',
             'sertifikat GIA',
             '/ens/photos/store-karanggetas.webp',
+            'href="/store/paris-van-java"',
+            'href="/ukuran-cincin"',
+            'href="/panduan/cara-memilih-cincin-nikah"',
+            'href="/tentang-kami"',
         ],
     },
     {
@@ -184,6 +205,37 @@ const pages = [
             version: null,
         },
         expected: ['<h1', guideCard.title, 'Pilih bahan cincin', '12 Desember 2026'],
+    },
+    {
+        page: {
+            component: 'RingSizes',
+            props: {
+                errors: {},
+                sizes: [
+                    { number: 12, circumference: 52, diameter: 16.6 },
+                    { number: 13, circumference: 53, diameter: 16.9 },
+                ],
+                stores: [karanggetas],
+            },
+            url: '/ukuran-cincin',
+            version: null,
+        },
+        expected: [
+            '<h1',
+            'Cek ukuran cincin dari rumah',
+            'Punya cincin yang sudah pas?',
+            'Tabel ukuran cincin',
+            '16,6',
+        ],
+    },
+    {
+        page: {
+            component: 'Privacy',
+            props: { errors: {}, stores: [karanggetas] },
+            url: '/privasi',
+            version: null,
+        },
+        expected: ['<h1', 'Kebijakan privasi', 'Data yang kami catat', 'Jl. Karanggetas No. 216'],
     },
     {
         page: {
@@ -230,21 +282,54 @@ const pages = [
         },
         expected: ['<h1', newsCard.title, '<h2>Syarat</h2>', '12 Desember 2026', '1 menit baca'],
     },
+    {
+        // The server names one `Error` component for every error. On the public site it renders under the menu bar
+        // and footer, with the stores from the menu's shared props, since an error page is sent none of its own.
+        page: {
+            component: 'Error',
+            props: { errors: {}, error: { status: 404, message: 'Not Found' } },
+            url: '/halaman-yang-tidak-ada',
+            version: null,
+        },
+        expected: [
+            '<h1',
+            'Halaman tidak ditemukan',
+            'class="nav nav--split',
+            'Konsultasi cincin dan perhiasan',
+            'href="/store/paris-van-java"',
+        ],
+    },
+    {
+        // The same error inside the dashboard keeps the plain page: its shell carries no public stylesheet.
+        page: {
+            component: 'Error',
+            props: { errors: {}, error: { status: 404, message: 'Not Found' } },
+            url: '/analytics/halaman-yang-tidak-ada',
+            version: null,
+        },
+        expected: ['<h1', 'Halaman tidak ditemukan', 'Kembali ke beranda'],
+        absent: ['class="nav nav--split', 'ens-footer'],
+    },
 ];
 
 const bundle = pathToFileURL(resolve('bootstrap/ssr/app.js')).href;
 const { default: renderPage } = (await import(bundle)) as { default: RenderPage };
 
 const missing: string[] = [];
-for (const { page, expected } of pages) {
-    const { body } = await renderPage(page);
+const unwanted: string[] = [];
+for (const { page, expected, absent = [] } of pages) {
+    const { body } = await renderPage({ ...page, props: { ...page.props, menu } });
     for (const text of expected) {
         if (!body.includes(text)) missing.push(`${page.url}: ${text}`);
     }
+    for (const text of absent) {
+        if (body.includes(text)) unwanted.push(`${page.url}: ${text}`);
+    }
 }
 
-if (missing.length > 0) {
-    console.error(`The SSR HTML is missing:\n${missing.join('\n')}`);
+if (missing.length > 0 || unwanted.length > 0) {
+    if (missing.length > 0) console.error(`The SSR HTML is missing:\n${missing.join('\n')}`);
+    if (unwanted.length > 0) console.error(`The SSR HTML should not hold:\n${unwanted.join('\n')}`);
     process.exit(1);
 }
 

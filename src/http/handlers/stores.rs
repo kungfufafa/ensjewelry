@@ -29,6 +29,10 @@ pub struct Store {
     title: &'static str,
     heading: &'static str,
     description: &'static str,
+    /// The store's own photograph under `public/`, the one its page shows (`storePhotos` in
+    /// resources/js/lib/stores.ts). A store still waiting for one shows a stand-in there, which is not a picture of
+    /// the store, so its JSON-LD names no image.
+    photo: Option<&'static str>,
 }
 
 /// Days a store keeps the same hours. Days left out of every entry are days the store is closed.
@@ -70,6 +74,25 @@ pub fn cards() -> Vec<StoreCard> {
     STORES.iter().map(Store::card).collect()
 }
 
+/// What the menu shows of a store: its name, under its city.
+#[derive(Serialize)]
+pub struct StoreLink {
+    slug: &'static str,
+    name: &'static str,
+    city: &'static str,
+}
+
+pub fn links() -> Vec<StoreLink> {
+    STORES
+        .iter()
+        .map(|store| StoreLink {
+            slug: store.slug,
+            name: store.name,
+            city: store.city,
+        })
+        .collect()
+}
+
 pub const STORES: [Store; 3] = [
     Store {
         slug: "karanggetas",
@@ -99,6 +122,7 @@ pub const STORES: [Store; 3] = [
         heading: "Toko emas dan berlian Karanggetas Cirebon",
         description: "Store pusat En's Collections di Jl. Karanggetas No. 216, Cirebon: cincin lamaran, cincin \
                       nikah, berlian, dan emas En's Gold. Buka Senin–Sabtu 09.00–16.45 WIB.",
+        photo: Some("/ens/photos/store-karanggetas.webp"),
     },
     Store {
         slug: "csb-mall",
@@ -117,6 +141,7 @@ pub const STORES: [Store; 3] = [
         heading: "En's Collections CSB Mall Cirebon",
         description: "En's Collections di Cirebon Super Block (CSB Mall) lantai LG: cincin lamaran, cincin \
                       nikah, berlian, dan emas En's Gold. Buka setiap hari 10.00–22.00 WIB.",
+        photo: Some("/ens/photos/store-csb-mall.webp"),
     },
     Store {
         slug: "paris-van-java",
@@ -135,6 +160,7 @@ pub const STORES: [Store; 3] = [
         heading: "En's Collections Paris Van Java (PVJ) Bandung",
         description: "En's Collections di Paris Van Java (PVJ) Bandung: cincin lamaran, cincin nikah, \
                       perhiasan berlian, dan emas En's Gold. Buka setiap hari 10.00–22.00 WIB.",
+        photo: None,
     },
 ];
 
@@ -180,7 +206,10 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .map(Store::card)
         .collect();
 
-    Ok(inertia::render("Store", props! { store => store_card, others }))
+    Ok(inertia::render(
+        "Store",
+        props! { store => store_card, others, stores => cards() },
+    ))
 }
 
 impl Store {
@@ -295,7 +324,7 @@ impl Store {
             })
             .collect();
 
-        let store = Thing::new("JewelryStore")
+        let mut store = Thing::new("JewelryStore")
             .set("@id", &page)
             .set("name", format!("{name} {}", self.name))
             .set("url", &page)
@@ -323,6 +352,9 @@ impl Store {
             .set("sameAs", [&maps])
             .set("openingHoursSpecification", hours)
             .set("parentOrganization", home::organization(origin));
+        if let Some(photo) = self.photo {
+            store = store.set("image", format!("{origin}{photo}"));
+        }
 
         Head::new()
             .exact_title(self.title)

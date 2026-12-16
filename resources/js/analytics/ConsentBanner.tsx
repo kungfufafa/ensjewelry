@@ -3,7 +3,7 @@ import '../../css/consent.css';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { hasPrivacySignal, onConsentSettingsOpen, openConsentSettings, saveConsent, storedConsent } from './consent';
+import { hasPrivacySignal, onConsentSettingsOpen, saveConsent, storedConsent } from './consent';
 import type { ConsentState } from './consent';
 import { loadTracker } from './useAnalytics';
 
@@ -109,20 +109,5 @@ export default function ConsentBanner() {
             )}
         </div>,
         document.body,
-    );
-}
-
-/** Footer links for the public pages. Plain anchors: the design system wires each public page on a full load. */
-export function LegalLinks() {
-    return (
-        <span className="ens-footer__legal-links">
-            <a href="/tentang-kami">Tentang kami</a>
-            <a href="/panduan">Panduan</a>
-            <a href="/berita">Berita</a>
-            <a href="/privasi">Kebijakan privasi</a>
-            <button type="button" className="ens-link-button" onClick={openConsentSettings}>
-                Pengaturan cookie
-            </button>
-        </span>
     );
 }

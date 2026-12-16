@@ -1,10 +1,11 @@
-import '../../css/home.css';
 import '../../css/privacy.css';
 
-import ConsentBanner, { LegalLinks } from '../analytics/ConsentBanner';
 import { openConsentSettings } from '../analytics/consent';
 import { useAnalytics } from '../analytics/useAnalytics';
-import { instagram, newTab, threads, whatsapp } from '../lib/site';
+import PageHero from '../components/PageHero';
+import { SitePage } from '../components/SiteChrome';
+import { newTab, whatsapp } from '../lib/site';
+import type { Store } from '../lib/stores';
 
 const collected = [
     'Halaman yang dibuka, judul halaman, dan berapa lama halaman itu benar-benar dibaca.',
@@ -23,47 +24,21 @@ const notCollected = [
     'Tidak ada layanan analitik atau iklan pihak ketiga, dan data tidak dijual atau dibagikan.',
 ];
 
-export default function Privacy() {
+/** /privasi (src/http/handlers/privacy.rs): the policy as one reading column; the stores are for the footer. */
+export default function Privacy({ stores }: { stores: Store[] }) {
     useAnalytics();
 
     return (
-        <>
-            <header className="nav nav--split">
-                <div className="wrap nav__bar">
-                    <a className="skip-link" href="#top">
-                        Lewati ke isi
-                    </a>
-                    <a className="nav__logo" href="/">
-                        <img src="/ens/logo-ring.webp" alt="" width={31} height={40} />
-                        En's Collections
-                    </a>
-                    <div className="nav__actions">
-                        <a
-                            {...newTab}
-                            className="btn btn--primary"
-                            href={whatsapp()}
-                            data-track="whatsapp_click"
-                            data-track-label="Chat WhatsApp (kebijakan privasi)"
-                        >
-                            WhatsApp
-                        </a>
-                    </div>
-                </div>
-            </header>
+        <SitePage stores={stores} place="kebijakan privasi">
+            <PageHero
+                crumbs={[{ label: 'Kebijakan privasi' }]}
+                label="Diperbarui 2 Desember 2026"
+                title="Kebijakan privasi"
+                lead="En's Collections mengukur kunjungan situs ini dengan sistem analitik milik sendiri, tanpa layanan pihak ketiga, agar kami tahu koleksi dan informasi apa yang paling dibutuhkan pengunjung."
+            />
 
-            <main id="top" className="ens-privacy">
-                <div className="wrap ens-privacy__wrap">
-                    <a className="ens-privacy__back" href="/">
-                        Kembali ke beranda
-                    </a>
-                    <p className="t-label">Diperbarui 2 Desember 2026</p>
-                    <h1>Kebijakan privasi</h1>
-                    <p className="ens-privacy__lead">
-                        En's Collections mengukur kunjungan situs ini dengan sistem analitik milik sendiri, tanpa
-                        layanan pihak ketiga, agar kami tahu koleksi dan informasi apa yang paling dibutuhkan
-                        pengunjung.
-                    </p>
-
+            <div className="wrap ens-page-body">
+                <div className="ens-prose ens-privacy">
                     <section aria-labelledby="dikumpulkan-h">
                         <h2 id="dikumpulkan-h">Data yang kami catat</h2>
                         <ul>
@@ -126,6 +101,11 @@ export default function Privacy() {
                             dihapus. Menghapus data situs di pengaturan browser juga menghapus pilihan dan cookie
                             tersebut.
                         </p>
+                        <p>
+                            Halaman <a href="/ukuran-cincin">Cek ukuran cincin</a> menyimpan skala layar yang Anda atur
+                            di browser ini, supaya tidak perlu diatur lagi. Hasil ukur Anda dihitung di browser dan
+                            tidak kami simpan.
+                        </p>
                     </section>
 
                     <section aria-labelledby="simpan-h">
@@ -152,26 +132,7 @@ export default function Privacy() {
                         </p>
                     </section>
                 </div>
-            </main>
-
-            <footer className="ens-footer ens-privacy__footer">
-                <div className="wrap">
-                    <div className="ens-footer__legal">
-                        <span>© 2026 En's Collections</span>
-                        <LegalLinks />
-                        <span className="ens-footer__social">
-                            <a {...newTab} href={instagram}>
-                                Instagram
-                            </a>
-                            <a {...newTab} href={threads}>
-                                Threads
-                            </a>
-                        </span>
-                    </div>
-                </div>
-            </footer>
-
-            <ConsentBanner />
-        </>
+            </div>
+        </SitePage>
     );
 }

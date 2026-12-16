@@ -4,8 +4,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     about, account, account_passwords, analytics, article_categories, article_category_positions, article_images,
-    article_previews, articles, guides, home, llms, news, news_categories, news_feed, robots, season_schedules,
-    seasons, sessions, sitemap, stores, user_passwords, users,
+    article_previews, articles, guides, home, llms, news, news_categories, news_feed, privacy, ring_sizes, robots,
+    season_schedules, seasons, sessions, sitemap, stores, user_passwords, users,
 };
 use crate::http::middleware::{ensure_permission, private_pages};
 use crate::models::{Article, Permission};
@@ -28,6 +28,7 @@ pub fn routes(route: &mut Router) {
     route.get(about::PATH, about::show);
     route.get(guides::INDEX_PATH, guides::index);
     route.get("/panduan/{guide}", guides::show);
+    route.get(ring_sizes::PATH, ring_sizes::index);
 
     route.get(Article::INDEX_PATH, news::index);
     route.get(news::FEED_PATH, news_feed::show);
@@ -35,7 +36,7 @@ pub fn routes(route: &mut Router) {
     route.get("/berita/{article:slug}", news::show);
 
     route
-        .inertia("/privasi", "Privacy")
+        .get("/privasi", privacy::show)
         .with_head(Head::new().title("Kebijakan Privasi").description(
             "Cara En's Collections mengukur kunjungan situs secara anonim dan menghormati pilihan cookie Anda.",
         ));

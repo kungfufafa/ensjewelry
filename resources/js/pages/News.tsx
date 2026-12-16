@@ -1,7 +1,7 @@
 import { useAnalytics } from '../analytics/useAnalytics';
 import NewsCards from '../components/NewsCards';
-import { Breadcrumbs } from '../components/ReadingPage';
-import type { Crumb } from '../components/ReadingPage';
+import PageHero from '../components/PageHero';
+import type { Crumb } from '../components/PageHero';
 import { Arrow, SitePage, WhatsAppButton } from '../components/SiteChrome';
 import { longDate } from '../lib/guides';
 import { NEWS_PATH, coverSrcSet } from '../lib/news';
@@ -29,38 +29,37 @@ export default function News({ listing, categories, current, description, stores
     const [featured, ...rest] = listing.articles;
 
     return (
-        <SitePage stores={stores} place="berita" current={NEWS_PATH}>
-            <section className="ens-news-hero" aria-labelledby="news-h">
-                <div className="wrap">
-                    <Breadcrumbs crumbs={crumbs} className="ens-news-hero__crumbs" />
-                    <div className="ens-head ens-head--centre ens-news-hero__head">
-                        <p className="t-label">{category ? 'Kategori berita' : "Kabar En's Collections"}</p>
-                        <h1 id="news-h">
-                            {category ? category.label : 'Berita, promo, dan acara'}
-                            {page && <span className="sr-only">{page}</span>}
-                        </h1>
-                        <p>{description}</p>
-                    </div>
-                    {categories.length > 0 && (
-                        <nav aria-label="Kategori berita">
-                            <ul className="ens-news-chips">
-                                <li>
-                                    <a href={NEWS_PATH} aria-current={category ? undefined : 'page'}>
-                                        Semua
+        <SitePage stores={stores} place="berita">
+            <PageHero
+                crumbs={crumbs}
+                label={category ? 'Kategori berita' : "Kabar En's Collections"}
+                title={
+                    <>
+                        {category ? category.label : 'Berita, promo, dan acara'}
+                        {page && <span className="sr-only">{page}</span>}
+                    </>
+                }
+                lead={description}
+            >
+                {categories.length > 0 && (
+                    <nav aria-label="Kategori berita">
+                        <ul className="ens-news-chips">
+                            <li>
+                                <a href={NEWS_PATH} aria-current={category ? undefined : 'page'}>
+                                    Semua
+                                </a>
+                            </li>
+                            {categories.map((item) => (
+                                <li key={item.slug}>
+                                    <a href={item.path} aria-current={item.slug === current ? 'page' : undefined}>
+                                        {item.label}
                                     </a>
                                 </li>
-                                {categories.map((item) => (
-                                    <li key={item.slug}>
-                                        <a href={item.path} aria-current={item.slug === current ? 'page' : undefined}>
-                                            {item.label}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </nav>
-                    )}
-                </div>
-            </section>
+                            ))}
+                        </ul>
+                    </nav>
+                )}
+            </PageHero>
 
             <section className="section ens-section ens-news-list" aria-label="Daftar berita">
                 <div className="wrap">
