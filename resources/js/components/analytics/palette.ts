@@ -4,9 +4,9 @@
 
 export const ACCENT = '#ff6600';
 export const COMPARISON = '#8f8f8f';
-export const GRID = '#e7e7e7';
-export const AXIS = '#c2c2c2';
-export const TEXT_SECONDARY = '#666666';
+export const GRID = '#ece9e4';
+export const AXIS = '#d6d1ca';
+export const TEXT_SECONDARY = '#5c534b';
 export const OTHER = '#b5b5b5';
 
 /** One bar colour for every ranked list: the label already names the row, so hue carries nothing. */

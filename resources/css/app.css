@@ -13,6 +13,9 @@
 @source not '../js/components/analytics';
 @source not '../js/pages/analytics';
 @source not '../js/pages/auth';
+@source not '../js/pages/articles';
+@source not '../js/pages/seasons';
+@source not '../js/components/articles';
 
 @source not '../../src';
 @source not '../../storage';

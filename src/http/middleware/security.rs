@@ -2,7 +2,7 @@ use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 use laravel::view;
 
-const PRIVATE_PREFIXES: [&str; 4] = ["/login", "/analytics", "/users", "/account"];
+const PRIVATE_PREFIXES: [&str; 6] = ["/login", "/analytics", "/users", "/account", "/articles", "/seasons"];
 
 const PERMISSIONS_POLICY: &str = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), \
                                   microphone=(), payment=(), usb=()";

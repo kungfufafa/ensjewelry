@@ -55,6 +55,7 @@ export default function DataTable<T>({
     onRowClick,
     rowHref,
     isRowClickable,
+    isRowHighlighted,
     rowActionLabel,
     serverSort,
     defaultSort,
@@ -71,6 +72,8 @@ export default function DataTable<T>({
     rowHref?: (row: T) => string | null | undefined;
     /** Rows that do nothing on click get no control or pointer affordance. Defaults to every row. */
     isRowClickable?: (row: T) => boolean;
+    /** Subtle warm highlight for notable rows (such as conversions). */
+    isRowHighlighted?: (row: T) => boolean;
     /** Accessible name of the row's button or link, e.g. "Filter kanal Langsung". */
     rowActionLabel?: (row: T) => string;
     serverSort?: ServerSort;
@@ -146,13 +149,14 @@ export default function DataTable<T>({
     const overflowing = edges.left || edges.right;
 
     return (
-        <div className="@container relative">
+        // Isolated so the sticky header's z-index stays inside the table and never rides over the sticky filter bar.
+        <div className="@container relative isolate">
             <div
                 ref={scrollerRef}
                 role="region"
                 aria-label={caption}
                 tabIndex={overflowing ? 0 : undefined}
-                className={`overflow-auto overscroll-x-contain rounded-lg border border-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${maxHeight}`}
+                className={`overflow-auto overscroll-x-contain rounded-xl border border-ink/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${maxHeight}`}
             >
                 <table ref={tableRef} className="w-full min-w-max border-separate border-spacing-0 text-left text-sm">
                     <caption className="sr-only">{caption}</caption>
@@ -176,7 +180,7 @@ export default function DataTable<T>({
                                                   ? 'none'
                                                   : undefined
                                         }
-                                        className={`sticky top-0 border-b border-ink/8 bg-neutral-50 px-3 py-2 text-xs font-medium whitespace-nowrap text-neutral-500 ${
+                                        className={`sticky top-0 border-b border-ink/8 bg-canvas px-3 py-2.5 text-xs font-medium whitespace-nowrap text-ink-muted ${
                                             first ? `left-0 z-20 ${stickyEdge(edges.left)}` : 'z-10'
                                         } ${right ? 'text-right' : ''} ${
                                             column.hideBelow && !first ? HIDE_BELOW[column.hideBelow] : ''
@@ -212,6 +216,7 @@ export default function DataTable<T>({
                     <tbody>
                         {sorted.map((row, index) => {
                             const enabled = isRowClickable?.(row) ?? true;
+                            const highlighted = isRowHighlighted?.(row) ?? false;
                             const href = enabled && rowHref ? rowHref(row) || undefined : undefined;
                             const action = enabled && !href && onRowClick ? onRowClick : undefined;
                             const clickable = !!href || !!action;
@@ -240,9 +245,11 @@ export default function DataTable<T>({
                                 <tr
                                     key={rowKey(row, index)}
                                     onClick={onClick}
-                                    className={`group ${
+                                    className={`group ${highlighted ? 'bg-orange-50/50' : ''} ${
                                         clickable
-                                            ? 'cursor-pointer transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-neutral-50 focus-within:bg-neutral-50 motion-reduce:transition-none'
+                                            ? highlighted
+                                                ? 'cursor-pointer transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-orange-50/80 focus-within:bg-orange-50/80 motion-reduce:transition-none'
+                                                : 'cursor-pointer transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-canvas focus-within:bg-well/70 motion-reduce:transition-none'
                                             : ''
                                     }`}
                                 >
@@ -254,7 +261,7 @@ export default function DataTable<T>({
                                             return (
                                                 <td
                                                     key={column.key}
-                                                    className={`border-b border-neutral-100 px-3 py-2 whitespace-nowrap group-last:border-b-0 ${
+                                                    className={`border-b border-ink/[0.06] px-3 py-2 whitespace-nowrap group-last:border-b-0 ${
                                                         right ? 'text-right tabular-nums' : ''
                                                     } ${column.hideBelow ? HIDE_BELOW[column.hideBelow] : ''} ${
                                                         column.className ?? ''
@@ -280,9 +287,13 @@ export default function DataTable<T>({
                                             <th
                                                 key={column.key}
                                                 scope="row"
-                                                className={`sticky left-0 z-[1] border-b border-neutral-100 bg-white px-3 py-2 text-left font-normal whitespace-nowrap group-last:border-b-0 ${
+                                                className={`sticky left-0 z-[1] border-b border-ink/[0.06] px-3 py-2 text-left font-normal whitespace-nowrap group-last:border-b-0 ${
+                                                    highlighted ? 'bg-orange-50/50' : 'bg-white'
+                                                } ${
                                                     clickable
-                                                        ? 'transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:bg-neutral-50 group-hover:bg-neutral-50 motion-reduce:transition-none'
+                                                        ? highlighted
+                                                            ? 'transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:bg-orange-50/80 group-hover:bg-orange-50/80 motion-reduce:transition-none'
+                                                            : 'transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:bg-well/70 group-hover:bg-canvas motion-reduce:transition-none'
                                                         : ''
                                                 } ${stickyEdge(edges.left)} ${right ? 'text-right tabular-nums' : ''} ${
                                                     column.className ?? ''

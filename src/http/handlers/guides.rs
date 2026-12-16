@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::http::handlers::{home, stores};
 use crate::http::site_origin;
 
 pub const INDEX_PATH: &str = "/panduan";
@@ -354,7 +355,7 @@ impl Guide {
     fn head(&self, origin: &str) -> Head {
         let name = laravel::config().app.name.clone();
         let page = format!("{origin}{}", self.path());
-        let organization = json!({ "@id": format!("{origin}/#organization") });
+        let organization = home::organization(origin);
 
         Head::new()
             .exact_title(self.seo_title)
@@ -389,7 +390,7 @@ pub async fn index() -> Page {
 
     let guides: Vec<_> = GUIDES.iter().map(Guide::card).collect();
 
-    inertia::render("Guides", props! { guides })
+    inertia::render("Guides", props! { guides, stores => stores::cards() })
 }
 
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
@@ -405,7 +406,10 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .map(Guide::card)
         .collect();
 
-    Ok(inertia::render("Guide", props! { guide, others }))
+    Ok(inertia::render(
+        "Guide",
+        props! { guide, others, stores => stores::cards() },
+    ))
 }
 
 fn index_head(origin: &str) -> Head {

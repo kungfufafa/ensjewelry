@@ -5,6 +5,7 @@ pub mod dataset;
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
 use laravel::time::Timestamp;
+use laravel::url;
 use serde_json::Value;
 
 pub const IPHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 \
@@ -13,6 +14,15 @@ pub const IPHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)
 /// 10:00 WIB on Tuesday 1 December 2026.
 pub fn morning() -> Timestamp {
     "2026-12-01T03:00:00Z".parse().expect("valid timestamp")
+}
+
+/// The organization as pages other than the home page name it in their JSON-LD.
+pub fn organization() -> String {
+    let origin = url::to("/");
+
+    format!(
+        r#"{{"@type":"Organization","@id":"{origin}/#organization","name":"En's Collections","url":"{origin}/","logo":"{origin}/ens/logo-alt.png"}}"#
+    )
 }
 
 /// A tracker beacon from a page of the site itself, which browsers always send with an `Origin`.

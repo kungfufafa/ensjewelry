@@ -221,7 +221,7 @@ export default function JourneyTimeline({ journey }: { journey: JourneyDay[] }) 
         <div className="flex flex-col gap-6">
             {days.map((day) => (
                 <section key={day.date} aria-label={formatLongDate(day.date)} className="flex flex-col gap-2">
-                    <h3 className="sticky top-14 z-20 bg-white py-1 text-sm font-medium text-ink lg:top-0">
+                    <h3 className="sticky top-14 z-10 bg-white/95 py-2 text-sm font-medium text-ink backdrop-blur-xs">
                         {formatLongDate(day.date)}
                     </h3>
                     {day.sessions.map((session) => (

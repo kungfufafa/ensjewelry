@@ -7,7 +7,8 @@ const ENDPOINT = '/api/collect';
 const HEARTBEAT_TICKS = 15;
 const INPUT_WINDOW_MS = 30_000;
 const MAX_ENGAGED_MS = 6 * 3600_000;
-const PRIVATE_PATHS = /^\/(analytics|login)(\/|$)/;
+// Editors previewing an unpublished post are not visitors.
+const PRIVATE_PATHS = /^\/(analytics|login|berita\/pratinjau)(\/|$)/;
 // Matches the server's default ANALYTICS_SESSION_TIMEOUT: past it, only a pageview can open a session.
 const SESSION_TIMEOUT_MS = 30 * 60_000;
 

@@ -4,7 +4,8 @@ use laravel::inertia::{self, Page, props};
 use serde_json::json;
 
 use crate::http::handlers::guides::GUIDES;
-use crate::http::handlers::stores::{STORES, Store};
+use crate::http::handlers::home;
+use crate::http::handlers::stores;
 use crate::http::site_origin;
 
 pub const PATH: &str = "/tentang-kami";
@@ -20,7 +21,7 @@ pub const DESCRIPTION: &str = "Lebih dari 25 tahun menghadirkan berlian alami be
 pub async fn show() -> Page {
     head::merge(structured_data(&site_origin()));
 
-    let stores: Vec<_> = STORES.iter().map(Store::card).collect();
+    let stores = stores::cards();
     let guides: Vec<_> = GUIDES.iter().map(|guide| guide.card()).collect();
 
     inertia::render("About", props! { stores, guides })
@@ -43,7 +44,7 @@ fn structured_data(origin: &str) -> Head {
                 .set("inLanguage", "id")
                 .set("isPartOf", json!({ "@id": format!("{origin}/#website") }))
                 .set("about", json!({ "@id": format!("{origin}/#organization") }))
-                .set("mainEntity", json!({ "@id": format!("{origin}/#organization") })),
+                .set("mainEntity", home::organization(origin)),
         )
         .schema(
             Breadcrumbs::new()

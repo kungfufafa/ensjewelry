@@ -63,7 +63,7 @@ async fn private_pages_only_run_scripts_carrying_the_request_nonce(app: Applicat
 
 #[laravel::test]
 async fn every_private_area_gets_a_content_security_policy(app: Application) {
-    for path in ["/login", "/analytics", "/users", "/account"] {
+    for path in ["/login", "/analytics", "/users", "/account", "/articles", "/seasons"] {
         app.get(path).await.assert_header_present("content-security-policy");
     }
 }

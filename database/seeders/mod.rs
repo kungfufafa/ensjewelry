@@ -17,6 +17,17 @@ pub async fn database() -> laravel::Result<()> {
             }),
         )
         .await?;
+        User::first_or_create(
+            User::email.eq("editor@enscollections.test"),
+            create!(User {
+                name: "Editor Berita",
+                email: "editor@enscollections.test",
+                email_verified_at: laravel::now(),
+                password: "password",
+                role: Role::Editor,
+            }),
+        )
+        .await?;
     }
 
     Ok(())

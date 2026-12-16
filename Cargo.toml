@@ -11,9 +11,11 @@ name = "app"
 
 [dependencies]
 laravel-rust = { version = "0.1", features = ["database-sqlite", "redis", "sqs"] }
+ammonia = "4"
 csv = "1.4"
 hex = "0.4"
 hmac = "0.13"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 ipnet = "2"
 maxminddb = "0.33"
 mimalloc = "0.1"

@@ -1,6 +1,6 @@
 mod support;
 
-use app::models::{Role, User};
+use app::models::{Article, NewsCategory, Role, User};
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use support::dataset::{self, VISITOR_A, report_now};
@@ -8,6 +8,7 @@ use support::dataset::{self, VISITOR_A, report_now};
 const ADMIN: &[Role] = &[Role::Admin];
 const EXPORTERS: &[Role] = &[Role::Admin, Role::Analyst];
 const READERS: &[Role] = &[Role::Admin, Role::Analyst, Role::Viewer];
+const EDITORS: &[Role] = &[Role::Admin, Role::Editor];
 
 /// What an allowed user gets back.
 #[derive(Clone, Copy, Debug)]
@@ -16,7 +17,8 @@ enum Allowed {
     RedirectTo(&'static str),
 }
 
-/// (method, path, roles allowed, response when allowed). `{user}` is another user's id.
+/// (method, path, roles allowed, response when allowed). `{user}` is another user's id, `{article}` a draft's,
+/// `{news_category}` an empty category's.
 const ROUTES: &[(&str, &str, &[Role], Allowed)] = &[
     ("GET", "/analytics", READERS, Allowed::Ok),
     ("GET", "/analytics/realtime", READERS, Allowed::Ok),
@@ -39,6 +41,23 @@ const ROUTES: &[(&str, &str, &[Role], Allowed)] = &[
     ("PATCH", "/users/{user}", ADMIN, Allowed::RedirectTo("/users")),
     ("DELETE", "/users/{user}", ADMIN, Allowed::RedirectTo("/users")),
     ("PUT", "/users/{user}/password", ADMIN, Allowed::RedirectTo("/users")),
+    ("GET", "/articles", EDITORS, Allowed::Ok),
+    ("GET", "/articles/create", EDITORS, Allowed::Ok),
+    ("GET", "/articles/{article}/edit", EDITORS, Allowed::Ok),
+    ("GET", "/berita/pratinjau/{article}", EDITORS, Allowed::Ok),
+    ("GET", "/articles/categories", EDITORS, Allowed::Ok),
+    (
+        "DELETE",
+        "/articles/categories/{news_category}",
+        EDITORS,
+        Allowed::RedirectTo("/articles/categories"),
+    ),
+    (
+        "DELETE",
+        "/articles/{article}",
+        EDITORS,
+        Allowed::RedirectTo("/articles"),
+    ),
 ];
 
 fn request(app: &Application, method: &str, path: &str, email: &str) -> TestRequest {
@@ -61,9 +80,13 @@ fn request(app: &Application, method: &str, path: &str, email: &str) -> TestRequ
 
 async fn path_for(template: &str) -> laravel::Result<String> {
     let target = User::factory().staff().create().await?;
+    let article = Article::factory().draft().create().await?;
+    let category = NewsCategory::factory().create().await?;
 
     Ok(template
         .replace("{user}", &target.id.to_string())
+        .replace("{article}", &article.id.to_string())
+        .replace("{news_category}", &category.id.to_string())
         .replace("{visitor}", VISITOR_A))
 }
 

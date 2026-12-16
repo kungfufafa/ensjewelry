@@ -3,11 +3,12 @@ use laravel::head::{Head, Robots};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    about, account, account_passwords, analytics, guides, home, llms, robots, sessions, sitemap, stores,
-    user_passwords, users,
+    about, account, account_passwords, analytics, article_categories, article_category_positions, article_images,
+    article_previews, articles, guides, home, llms, news, news_categories, news_feed, robots, season_schedules,
+    seasons, sessions, sitemap, stores, user_passwords, users,
 };
 use crate::http::middleware::{ensure_permission, private_pages};
-use crate::models::Permission;
+use crate::models::{Article, Permission};
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show).with_head(
@@ -27,6 +28,11 @@ pub fn routes(route: &mut Router) {
     route.get(about::PATH, about::show);
     route.get(guides::INDEX_PATH, guides::index);
     route.get("/panduan/{guide}", guides::show);
+
+    route.get(Article::INDEX_PATH, news::index);
+    route.get(news::FEED_PATH, news_feed::show);
+    route.get("/berita/kategori/{category}", news_categories::show);
+    route.get("/berita/{article:slug}", news::show);
 
     route
         .inertia("/privasi", "Privacy")
@@ -113,6 +119,58 @@ pub fn routes(route: &mut Router) {
                     route.delete("/{user}", users::destroy);
                     route.put("/{user}/password", user_passwords::update);
                 });
+
+            // Writing news: its own area, so an editor never needs the analytics reports.
+            route
+                .prefix("/articles")
+                .middleware(Authenticate)
+                .middleware(ensure_permission(Permission::NewsManage))
+                .with_head(Head::new().title_template("%s · En's Collections"))
+                .group(|route| {
+                    route.get("/", articles::index).with_head(Head::new().title("Berita"));
+                    route
+                        .get("/create", articles::create)
+                        .with_head(Head::new().title("Tulis berita"));
+                    route.post("/", articles::store);
+                    route.post("/images", article_images::store);
+                    route
+                        .get("/categories", article_categories::index)
+                        .with_head(Head::new().title("Kategori berita"));
+                    route.post("/categories", article_categories::store);
+                    route.put("/categories/{news_category}", article_categories::update);
+                    route.delete("/categories/{news_category}", article_categories::destroy);
+                    route.put(
+                        "/categories/{news_category}/position",
+                        article_category_positions::update,
+                    );
+                    route
+                        .get("/{article}/edit", articles::edit)
+                        .with_head(Head::new().title("Ubah berita"));
+                    route.put("/{article}", articles::update);
+                    route.delete("/{article}", articles::destroy);
+                });
+
+            // The themes the home page wears and when: website content, so the people who write the news run it.
+            route
+                .prefix("/seasons")
+                .middleware(Authenticate)
+                .middleware(ensure_permission(Permission::SeasonsManage))
+                .with_head(Head::new().title_template("%s · En's Collections"))
+                .group(|route| {
+                    route
+                        .get("/", seasons::index)
+                        .with_head(Head::new().title("Tema musiman"));
+                    route.post("/", seasons::store);
+                    route.put("/{season_theme}", seasons::update);
+                    route.delete("/{season_theme}", seasons::destroy);
+                    route.put("/{season_theme}/schedule", season_schedules::update);
+                    route.delete("/{season_theme}/schedule", season_schedules::destroy);
+                });
+
+            route
+                .get("/berita/pratinjau/{article}", article_previews::show)
+                .middleware(Authenticate)
+                .middleware(ensure_permission(Permission::NewsManage));
 
             // Old bookmarks of the user list keep working.
             route.permanent_redirect("/analytics/users", "/users");

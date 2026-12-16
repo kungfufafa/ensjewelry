@@ -37,17 +37,19 @@ pub enum Role {
     Admin,
     Analyst,
     Viewer,
+    Editor,
     Staff,
 }
 
 impl Role {
-    pub const ALL: [Self; 4] = [Self::Admin, Self::Analyst, Self::Viewer, Self::Staff];
+    pub const ALL: [Self; 5] = [Self::Admin, Self::Analyst, Self::Viewer, Self::Editor, Self::Staff];
 
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Admin => "admin",
             Self::Analyst => "analyst",
             Self::Viewer => "viewer",
+            Self::Editor => "editor",
             Self::Staff => "staff",
         }
     }
@@ -57,6 +59,7 @@ impl Role {
             Self::Admin => "Admin",
             Self::Analyst => "Analis",
             Self::Viewer => "Pemantau",
+            Self::Editor => "Editor",
             Self::Staff => "Staf",
         }
     }
@@ -67,9 +70,12 @@ impl Role {
                 Permission::AnalyticsView,
                 Permission::AnalyticsExport,
                 Permission::UsersManage,
+                Permission::NewsManage,
+                Permission::SeasonsManage,
             ],
             Self::Analyst => &[Permission::AnalyticsView, Permission::AnalyticsExport],
             Self::Viewer => &[Permission::AnalyticsView],
+            Self::Editor => &[Permission::NewsManage, Permission::SeasonsManage],
             Self::Staff => &[],
         }
     }
@@ -92,7 +98,7 @@ impl FromStr for Role {
         Self::ALL
             .into_iter()
             .find(|role| role.as_str() == value.trim().to_lowercase())
-            .ok_or_else(|| format!("unknown role `{value}` (expected admin, analyst, viewer or staff)"))
+            .ok_or_else(|| format!("unknown role `{value}` (expected admin, analyst, viewer, editor or staff)"))
     }
 }
 
@@ -101,6 +107,8 @@ pub enum Permission {
     AnalyticsView,
     AnalyticsExport,
     UsersManage,
+    NewsManage,
+    SeasonsManage,
 }
 
 impl Permission {
@@ -109,6 +117,8 @@ impl Permission {
             Self::AnalyticsView => "analytics.view",
             Self::AnalyticsExport => "analytics.export",
             Self::UsersManage => "users.manage",
+            Self::NewsManage => "news.manage",
+            Self::SeasonsManage => "seasons.manage",
         }
     }
 }
@@ -141,6 +151,10 @@ impl UserFactory {
 
     pub fn viewer(self) -> Self {
         self.state(|user, _| user.role(Role::Viewer))
+    }
+
+    pub fn editor(self) -> Self {
+        self.state(|user, _| user.role(Role::Editor))
     }
 
     pub fn staff(self) -> Self {

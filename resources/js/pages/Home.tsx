@@ -1,18 +1,21 @@
 import '../../css/home.css';
 import '../../css/reveal.css';
 
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 
 import ConsentBanner from '../analytics/ConsentBanner';
 import { useAnalytics } from '../analytics/useAnalytics';
+import NewsCards from '../components/NewsCards';
+import { Arrow, PhoneBar, SiteFooter, SiteHeader, WhatsAppButton } from '../components/SiteChrome';
+import { NEWS_PATH } from '../lib/news';
+import type { ArticleCard } from '../lib/news';
 import { stagger, useReveal } from '../lib/reveal';
-import { heroPhotoSizes, instagram, newTab, responsivePhoto, threads, whatsapp } from '../lib/site';
+import { heroPhotoSizes, instagram, newTab, responsivePhoto, whatsapp } from '../lib/site';
 import type { PhotoSource } from '../lib/site';
 import { localNumber, storeLabel, storePath, storeWhatsapp } from '../lib/stores';
 import type { Store } from '../lib/stores';
-import { countdown, findSeason, SeasonContext, useSeason } from '../seasons';
+import { findSeason } from '../seasons';
 import type { Season } from '../seasons';
 
 interface Category {
@@ -59,13 +62,6 @@ const photos = {
     goldChain: '1602173574767-37ac01994b2a',
     showroom: { src: '/ens/photos/store-karanggetas.webp', width: 1000, height: 750 },
 } satisfies Record<string, PhotoSource>;
-
-const navLinks = [
-    { href: '#koleksi', label: 'Koleksi' },
-    { href: '#cincin-nikah', label: 'Cincin nikah' },
-    { href: '#ens-gold', label: "En's Gold" },
-    { href: '#showroom', label: 'Store' },
-];
 
 const categories: Category[] = [
     { name: 'Cincin lamaran', photo: photos.proposal },
@@ -154,20 +150,40 @@ interface Faq {
 }
 
 /**
- * The stores (src/http/handlers/stores.rs), the 7 reasons, the FAQ, and a seasonal preview's key from `/?tema=<key>`,
- * set only when the server knows it, with today's date in Asia/Jakarta for the season's countdown.
+ * The stores (src/http/handlers/stores.rs), the 7 reasons, the FAQ, and the theme the page wears: the one
+ * scheduled for today in the dashboard, or one its managers are previewing.
  */
 interface HomeProps {
     stores: Store[];
     reasons: Reason[];
     faqs: Faq[];
-    season?: string;
-    today?: string;
+    /** The newest published posts, at most three. */
+    news: ArticleCard[];
+    season?: SeasonTheme;
 }
 
-export default function Home({ stores, reasons, faqs, season: seasonKey, today }: HomeProps) {
+/**
+ * A theme changes the page's colours and lays one quiet effect over the hero; the words stay the site's own.
+ * It may add one line above the menu, written in the dashboard.
+ */
+interface SeasonTheme {
+    /** A look's key: resources/js/seasons/<look>.tsx. */
+    look: string;
+    name: string;
+    banner: Banner | null;
+    /** Only this signed-in manager sees it; visitors get the page as it is scheduled. */
+    preview: boolean;
+}
+
+interface Banner {
+    text: string;
+    /** The post that tells the announcement in full, once it is out; without one the line offers a WhatsApp chat. */
+    path: string | null;
+}
+
+export default function Home({ stores, reasons, faqs, news, season: theme }: HomeProps) {
     const mounted = useMounted();
-    const season = findSeason(seasonKey);
+    const season = findSeason(theme?.look);
     useAnalytics();
     useReveal();
 
@@ -177,26 +193,26 @@ export default function Home({ stores, reasons, faqs, season: seasonKey, today }
 
     const page = (
         <>
-            <Header />
+            <SiteHeader home />
             {/* After the header in the DOM, so the skip link stays first in keyboard order; the bar is fixed
                 above the header on screen. */}
-            {season && <SeasonBar season={season.season} today={today} />}
+            {season && theme?.banner && <SeasonBar banner={theme.banner} />}
 
             <main id="top">
-                <Hero season={season?.season} today={today} />
-                {season && <SeasonCampaign season={season.season} />}
+                <Hero season={season?.season} />
                 <Categories />
                 <WeddingRings />
                 <Story />
                 <EnsGold />
                 <Reasons reasons={reasons} />
                 <Stores stores={stores} />
+                {news.length > 0 && <LatestNews articles={news} />}
                 <Feed />
                 <Services />
                 <Faqs faqs={faqs} />
             </main>
 
-            <Footer stores={stores} />
+            <SiteFooter stores={stores} home />
             <ConsentBanner />
         </>
     );
@@ -204,156 +220,79 @@ export default function Home({ stores, reasons, faqs, season: seasonKey, today }
     return (
         <>
             {season ? (
-                <SeasonContext value={season.season}>
-                    <div className="season-root" data-season={season.key}>
-                        {page}
-                    </div>
-                </SeasonContext>
+                <div className="season-root" data-season={season.key}>
+                    {page}
+                </div>
             ) : (
                 page
             )}
 
-            {/* system.js only wires the phone action bar as a direct child of <body>... */}
-            {mounted && createPortal(<ActionBar season={season?.key} />, document.body)}
+            <PhoneBar home season={season?.key} />
+            {season && theme?.preview && (
+                <p className="season-preview-note" role="status">
+                    Pratinjau<span className="season-preview-note__more"> tema {theme.name}</span>
+                    <span className="season-preview-note__more">. Pengunjung belum melihat tampilan ini.</span>
+                </p>
+            )}
         </>
     );
 }
 
-/** The strip above the header; on the day itself its line becomes the season's greeting. */
-function SeasonBar({ season, today }: { season: Season; today?: string }) {
-    const onTheDay = countdown(season.event, today)?.kind === 'today';
-
+/**
+ * One line above the header. Real text in the server's HTML, and where the announcement has a post of its own
+ * the whole line links to it, so search engines read the offer and follow it to its page.
+ */
+function SeasonBar({ banner }: { banner: Banner }) {
     return (
-        <aside className="season-bar" aria-label={`Pengumuman ${season.name}`}>
+        <aside className="season-bar" aria-label="Pengumuman">
             <div className="wrap season-bar__inner">
-                <span className="season-bar__text">{onTheDay ? season.event.greeting : season.bar.text}</span>
-                <span className="season-bar__sep" aria-hidden="true">
-                    ·
-                </span>
-                <a
-                    {...newTab}
-                    className="season-bar__link"
-                    href={whatsapp(season.bar.message)}
-                    data-track="whatsapp_click"
-                    data-track-label={`Chat WhatsApp (bar ${season.name})`}
-                >
-                    <span className="season-bar__link-full">{season.bar.link}</span>
-                    <span className="season-bar__link-short">WhatsApp</span>
-                </a>
+                {banner.path ? (
+                    <a
+                        className="season-bar__link season-bar__link--line"
+                        href={banner.path}
+                        data-track="cta_click"
+                        data-track-label="Banner"
+                    >
+                        <span className="season-bar__text">{banner.text}</span>
+                        <Arrow />
+                    </a>
+                ) : (
+                    <>
+                        <span className="season-bar__text">{banner.text}</span>
+                        <span className="season-bar__sep" aria-hidden="true">
+                            ·
+                        </span>
+                        <a
+                            {...newTab}
+                            className="season-bar__link"
+                            href={whatsapp(
+                                `Halo En's Collections, saya lihat "${banner.text}" di website. Boleh info lengkapnya?`,
+                            )}
+                            data-track="whatsapp_click"
+                            data-track-label="Chat WhatsApp (banner)"
+                        >
+                            <span className="season-bar__link-full">Tanya lewat WhatsApp</span>
+                            <span className="season-bar__link-short">WhatsApp</span>
+                        </a>
+                    </>
+                )}
             </div>
         </aside>
     );
 }
 
-/** The season's band below the hero: a headline, one sentence and a WhatsApp button with the season's message. */
-function SeasonCampaign({ season }: { season: Season }) {
-    const { Art } = season.campaign;
-
-    return (
-        <section className="season-campaign" aria-labelledby="season-campaign-h">
-            {Art && (
-                <div className="season-campaign__art" aria-hidden="true">
-                    <Art />
-                </div>
-            )}
-            <div className="wrap season-campaign__inner">
-                <SeasonOrnament className="season-campaign__emblem" />
-                <div className="season-campaign__text">
-                    <p className="t-label season-campaign__label">{season.campaign.label}</p>
-                    <h2 id="season-campaign-h">{season.campaign.headline}</h2>
-                    <p>{season.campaign.text}</p>
-                </div>
-                <a
-                    {...newTab}
-                    className="btn btn--primary season-campaign__cta"
-                    href={whatsapp(season.campaign.message)}
-                    data-track="whatsapp_click"
-                    data-track-label={`Chat WhatsApp (kampanye ${season.name})`}
-                >
-                    {season.campaign.cta}
-                    <Arrow />
-                </a>
-            </div>
-        </section>
-    );
-}
-
-/** The season's emblem, decorative; nothing renders without a season or when the season has none. */
-function SeasonOrnament({ className }: { className: string }) {
-    const Ornament = useSeason()?.Ornament;
-
-    return Ornament ? (
-        <span className={`season-ornament ${className}`} aria-hidden="true">
-            <Ornament />
-        </span>
-    ) : null;
-}
-
-/** A small seasonal mark above a section heading. */
-function HeadingOrnament() {
-    return <SeasonOrnament className="season-heading-mark" />;
-}
-
-function Header() {
-    return (
-        <header className="nav nav--split">
-            <div className="wrap nav__bar">
-                <a className="skip-link" href="#top">
-                    Lewati ke isi
-                </a>
-                <a className="nav__logo" href="#top">
-                    <img src="/ens/logo-ring.webp" alt="" width={31} height={40} />
-                    En's Collections
-                </a>
-                <nav className="nav__links" aria-label="Utama">
-                    {navLinks.map((link) => (
-                        <div className="nav__item" key={link.href}>
-                            <a className="nav__link" href={link.href}>
-                                {link.label}
-                            </a>
-                        </div>
-                    ))}
-                </nav>
-                <div className="nav__actions">
-                    <WhatsAppButton placement="menu atas" />
-                </div>
-                <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                        <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                    </svg>
-                </button>
-            </div>
-        </header>
-    );
-}
-
-function Hero({ season, today }: { season?: Season; today?: string }) {
+function Hero({ season }: { season?: Season }) {
     const Scene = season?.Scene;
-    const count = season && countdown(season.event, today);
 
     return (
         <section className="hero ens-hero" data-enter="" aria-labelledby="hero-h">
-            {season?.photo ? (
-                <img
-                    className="ens-hero__photo"
-                    data-enter-media=""
-                    src={season.photo.src}
-                    srcSet={season.photo.srcSet}
-                    sizes={season.photo.sizes}
-                    alt={season.photo.alt}
-                    width={season.photo.width}
-                    height={season.photo.height}
-                    fetchPriority="high"
-                />
-            ) : (
-                <img
-                    className="ens-hero__photo"
-                    data-enter-media=""
-                    {...responsivePhoto(photos.hero, 2000, 1250, heroPhotoSizes)}
-                    alt="Pengantin mengenakan kalung, anting, dan cincin berlian"
-                    fetchPriority="high"
-                />
-            )}
+            <img
+                className="ens-hero__photo"
+                data-enter-media=""
+                {...responsivePhoto(photos.hero, 2000, 1250, heroPhotoSizes)}
+                alt="Pengantin mengenakan kalung, anting, dan cincin berlian"
+                fetchPriority="high"
+            />
             {Scene && (
                 <div className="season-scene" aria-hidden="true">
                     <Scene />
@@ -361,36 +300,10 @@ function Hero({ season, today }: { season?: Season; today?: string }) {
             )}
             <div className="wrap">
                 <div className="ens-hero__text">
-                    {season && (
-                        <div className="season-eyebrow-row">
-                            <p className="season-eyebrow">{season.eyebrow}</p>
-                            {count && (
-                                <p className="season-countdown" data-kind={count.kind}>
-                                    <SeasonOrnament className="season-countdown__mark" />
-                                    {count.kind === 'days' && (
-                                        <span>
-                                            {`${season.event.name} tinggal `}
-                                            <strong className="season-countdown__n">{count.days}</strong>
-                                            {' hari'}
-                                        </span>
-                                    )}
-                                    {count.kind === 'date' && (
-                                        <span>
-                                            {`${season.event.name} · `}
-                                            <strong className="season-countdown__date">{count.text}</strong>
-                                        </span>
-                                    )}
-                                    {count.kind === 'today' && (
-                                        <strong className="season-countdown__greeting">{count.text}</strong>
-                                    )}
-                                </p>
-                            )}
-                        </div>
-                    )}
                     <h1 id="hero-h">Toko emas dan berlian di Cirebon dan Bandung</h1>
                     <p className="hero__lead">
-                        {season?.lead ??
-                            "Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store En's Collections."}
+                        Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store En's
+                        Collections.
                     </p>
                     <div className="btn-row">
                         <WhatsAppButton placement="banner utama" />
@@ -414,7 +327,6 @@ function Categories() {
         <section className="section ens-section" id="koleksi" aria-labelledby="koleksi-h">
             <div className="wrap">
                 <div className="ens-head" data-rv="up">
-                    <HeadingOrnament />
                     <h2 id="koleksi-h">Jelajahi koleksi</h2>
                 </div>
                 <div className="ens-categories">
@@ -459,7 +371,6 @@ function WeddingRings() {
         <section className="section ens-section" id="cincin-nikah" aria-labelledby="cincin-nikah-h">
             <div className="wrap">
                 <div className="ens-head ens-head--centre" data-rv="up">
-                    <HeadingOrnament />
                     <h2 id="cincin-nikah-h">Cincin nikah</h2>
                     <p>
                         Cincin nikah atau cincin kawin: emas dan silver dengan mata berlian, atau palladium tanpa
@@ -629,7 +540,6 @@ function Reasons({ reasons }: { reasons: Reason[] }) {
             <div className="wrap">
                 <div className="ens-reasons__grid">
                     <div className="ens-reasons__intro" data-rv="up">
-                        <HeadingOrnament />
                         <p className="t-label">Keunggulan kami</p>
                         <h2 id="keunggulan-h">7 alasan berbelanja di En's Collections</h2>
                         <p className="ens-reasons__lead">
@@ -673,7 +583,6 @@ function Stores({ stores }: { stores: Store[] }) {
         <section className="section ens-section" id="showroom" aria-labelledby="showroom-h">
             <div className="wrap">
                 <div className="ens-head" data-rv="up">
-                    <HeadingOrnament />
                     <h2 id="showroom-h">Kunjungi store kami di Cirebon dan Bandung</h2>
                     <p>Coba cincin langsung dan konsultasi dengan tim kami di tiga store.</p>
                 </div>
@@ -748,12 +657,32 @@ function Stores({ stores }: { stores: Store[] }) {
     );
 }
 
+function LatestNews({ articles }: { articles: ArticleCard[] }) {
+    return (
+        <section className="section ens-section" id="berita" aria-labelledby="berita-h">
+            <div className="wrap">
+                <div className="ens-head ens-head--centre" data-rv="up">
+                    <h2 id="berita-h">Berita terbaru</h2>
+                    <p>Promo, acara di store, dan koleksi yang baru datang.</p>
+                </div>
+                <div data-rv="up">
+                    <NewsCards articles={articles} heading="h3" />
+                </div>
+                <p className="ens-news-more" data-rv="up">
+                    <a className="link" href={NEWS_PATH}>
+                        Lihat semua berita
+                    </a>
+                </p>
+            </div>
+        </section>
+    );
+}
+
 function Feed() {
     return (
         <section className="section ens-section" aria-labelledby="feed-h">
             <div className="wrap">
                 <div className="ens-head ens-head--centre" data-rv="up">
-                    <HeadingOrnament />
                     <h2 id="feed-h">Ikuti kami di Instagram</h2>
                     <p>
                         <a {...newTab} className="link" href={instagram}>
@@ -786,7 +715,6 @@ function Faqs({ faqs }: { faqs: Faq[] }) {
         <section className="section ens-section" aria-labelledby="faq-h">
             <div className="wrap">
                 <div className="ens-head" data-rv="up">
-                    <HeadingOrnament />
                     <h2 id="faq-h">Pertanyaan yang sering ditanyakan</h2>
                 </div>
                 <div className="faq ens-faq" data-rv="up">
@@ -834,146 +762,6 @@ function Services() {
     );
 }
 
-function Footer({ stores }: { stores: Store[] }) {
-    const season = useSeason();
-    const headquarters = stores[0];
-    const FooterArt = season?.FooterArt;
-
-    return (
-        <footer className="ens-footer" id="contact" aria-labelledby="close-h">
-            {FooterArt && (
-                <div className="season-footer-art" aria-hidden="true">
-                    <FooterArt />
-                </div>
-            )}
-            <div className="wrap">
-                <div className="ens-footer__cta" data-rv="up">
-                    <div>
-                        <h2 id="close-h">Konsultasi cincin dan perhiasan</h2>
-                        <p>Sebutkan store terdekat dan ukuran jari saat menulis pesan.</p>
-                    </div>
-                    <WhatsAppButton placement="penutup" />
-                </div>
-
-                <div className="ens-footer__cols">
-                    <div>
-                        <p className="t-label">Menu</p>
-                        <ul>
-                            {navLinks.map((link) => (
-                                <li key={link.href}>
-                                    <a href={link.href}>{link.label}</a>
-                                </li>
-                            ))}
-                            <li>
-                                <a href="/tentang-kami">Tentang kami</a>
-                            </li>
-                            <li>
-                                <a href="/panduan">Panduan</a>
-                            </li>
-                        </ul>
-                    </div>
-                    <div>
-                        <p className="t-label">Store pusat</p>
-                        <address className="footer__address">
-                            {`${headquarters.street},`}
-                            <br />
-                            {headquarters.area}
-                        </address>
-                        <p className="ens-footer__muted">Dua store lain ada di CSB Mall dan Paris Van Java.</p>
-                    </div>
-                    <div>
-                        <p className="t-label">Jam buka store</p>
-                        <Hours stores={stores} />
-                    </div>
-                    <div>
-                        <p className="t-label">Ikuti kami</p>
-                        <ul>
-                            <li>
-                                <a {...newTab} href={instagram}>
-                                    Instagram
-                                </a>
-                            </li>
-                            <li>
-                                <a {...newTab} href={threads}>
-                                    Threads
-                                </a>
-                            </li>
-                            <li>
-                                <a {...newTab} href={whatsapp()}>
-                                    WhatsApp
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
-                {season && (
-                    <p className="season-footer">
-                        <SeasonOrnament className="season-footer__mark" />
-                        <span>{season.footer}</span>
-                    </p>
-                )}
-
-                <p className="ens-footer__word" aria-hidden="true">
-                    En's Collections
-                </p>
-
-                <div className="ens-footer__legal">
-                    <span>© 2026 En's Collections</span>
-                    <span className="ens-footer__social">
-                        <a {...newTab} href={instagram}>
-                            Instagram
-                        </a>
-                        <a {...newTab} href={threads}>
-                            Threads
-                        </a>
-                    </span>
-                </div>
-            </div>
-        </footer>
-    );
-}
-
-function ActionBar({ season }: { season?: string }) {
-    return (
-        <nav className="actionbar" aria-label="Aksi cepat" data-season={season}>
-            <a
-                {...newTab}
-                className="btn btn--primary"
-                href={whatsapp()}
-                data-track="whatsapp_click"
-                data-track-label="Chat WhatsApp (bar aksi ponsel)"
-            >
-                Chat lewat WhatsApp
-            </a>
-        </nav>
-    );
-}
-
-function WhatsAppButton({ placement }: { placement: string }) {
-    return (
-        <a
-            {...newTab}
-            className="btn btn--primary"
-            href={whatsapp()}
-            data-track="whatsapp_click"
-            data-track-label={`Chat WhatsApp (${placement})`}
-        >
-            Chat lewat WhatsApp
-            <Arrow />
-        </a>
-    );
-}
-
-function Arrow() {
-    return (
-        <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-            <path className="m-arrow__stem" d="M1 6h8" />
-            <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-        </svg>
-    );
-}
-
 /** Shops and malls keep different hours, so every store lists its days with the opening and closing time. */
 function OpeningHours({ store }: { store: Store }) {
     return (
@@ -982,25 +770,6 @@ function OpeningHours({ store }: { store: Store }) {
                 <span key={days}>{time ? `${days} ${time} WIB` : `${days} tutup`}</span>
             ))}
         </p>
-    );
-}
-
-function Hours({ stores }: { stores: Store[] }) {
-    return (
-        <dl className="hours">
-            {stores.map((store) => (
-                <Fragment key={store.slug}>
-                    <dt>
-                        <a href={storePath(store)}>{store.name}</a>
-                    </dt>
-                    <dd>
-                        {store.hours.map(({ days, time }) => (
-                            <span key={days}>{time ? `${days} ${time}` : `${days} tutup`}</span>
-                        ))}
-                    </dd>
-                </Fragment>
-            ))}
-        </dl>
     );
 }
 

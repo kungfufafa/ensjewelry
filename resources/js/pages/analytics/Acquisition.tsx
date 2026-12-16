@@ -172,7 +172,7 @@ export default function Acquisition({ channels, channelTrend, sources, referrers
                 <DeferredBlock data="channels">{() => <ChannelTable rows={channels!} />}</DeferredBlock>
             </Panel>
 
-            <div className="grid gap-5 2xl:grid-cols-3">
+            <div className="grid gap-6 2xl:grid-cols-3">
                 <Panel
                     className="2xl:col-span-2"
                     title="Sumber / medium"

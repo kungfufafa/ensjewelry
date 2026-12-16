@@ -52,14 +52,14 @@ export function BarList({
                             </span>
                             <span className="shrink-0 text-sm tabular-nums">
                                 <span className="font-medium text-ink">{format(item.value)}</span>
-                                <span className="ml-2 inline-block w-12 text-right text-xs text-neutral-500">
+                                <span className="ml-2 inline-block w-12 text-right text-xs text-ink-muted">
                                     {formatPercent(item.share)}
                                 </span>
                             </span>
                         </span>
-                        <span aria-hidden="true" className="mt-2 block h-1 w-full rounded-full bg-neutral-100">
+                        <span aria-hidden="true" className="mt-2 block h-1.5 w-full rounded-full bg-well">
                             <span
-                                className="block h-1 rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                className="block h-1.5 rounded-full"
                                 style={{
                                     width: `${Math.max((item.share / max) * 100, 1.5)}%`,
                                     background: BAR,
@@ -76,7 +76,7 @@ export function BarList({
                                 onClick={() => drill(item.filter!)}
                                 title={`Filter: ${item.text}`}
                                 aria-label={`${item.text}: ${format(item.value)} ${valueLabel}, ${formatPercent(item.share)}. Terapkan sebagai filter`}
-                                className="block w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-ink"
+                                className="block w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-canvas focus-visible:outline-2 focus-visible:outline-ink"
                             >
                                 {body}
                             </button>

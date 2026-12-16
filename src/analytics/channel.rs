@@ -130,6 +130,21 @@ pub fn label(channel: &str) -> &'static str {
         .map_or("", |(_, label)| label)
 }
 
+/// What puts a visit in each channel, for the settings page. Each reads on its own, since `classify` checks them
+/// in a different order from the one channels are listed in.
+pub fn rule(channel: &str) -> &'static str {
+    match channel {
+        "paid" => "ID klik iklan (gclid, fbclid, msclkid, ttclid) atau utm_medium berbayar seperti cpc dan display",
+        "organic_search" => "Datang dari mesin pencari, tanpa tag UTM",
+        "social" => "utm_medium social, utm_source media sosial seperti instagram, atau datang dari situs media sosial",
+        "referral" => "Datang dari situs lain, tanpa tag UTM",
+        "email" => "utm_medium email atau newsletter",
+        "campaign" => "Ada utm_source, tetapi bukan iklan, email, atau media sosial",
+        "direct" => "Tanpa tag UTM dan tanpa situs perujuk, misalnya diketik langsung atau dari bookmark",
+        _ => "",
+    }
+}
+
 pub fn parse_landing(url: &str) -> Landing {
     let Ok(url) = Url::parse(url) else {
         return Landing::default();
