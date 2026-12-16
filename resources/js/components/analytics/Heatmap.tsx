@@ -69,7 +69,7 @@ export default function Heatmap({ heatmap }: { heatmap: HeatmapData }) {
                         <span
                             role="columnheader"
                             key={h}
-                            className="pb-1 text-[10px] text-neutral-500 tabular-nums sm:text-center"
+                            className="pb-1 text-[11px] text-neutral-500 tabular-nums sm:text-center"
                         >
                             {/* Every 6 hours on phones, every 3 from sm up; labels may overflow their narrow column. */}
                             <span
@@ -86,7 +86,7 @@ export default function Heatmap({ heatmap }: { heatmap: HeatmapData }) {
                     <div role="row" key={day} className="contents">
                         <span
                             role="rowheader"
-                            className="flex items-center pr-1 text-[10px] text-neutral-500 sm:pr-2 sm:text-[11px]"
+                            className="flex items-center pr-1 text-[11px] text-neutral-500 sm:pr-2 sm:text-xs"
                         >
                             <span aria-hidden="true">{day.slice(0, 3)}</span>
                             <span className="sr-only">{day}</span>

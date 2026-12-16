@@ -14,9 +14,10 @@ Website ini sengaja **tidak menampilkan harga dan tidak punya keranjang atau che
 4. Tentang kami
 5. En's Gold: emas untuk tabungan keluarga
 6. Tiga store beserta alamat, hari dan jam buka, dan WhatsApp masing-masing
-7. Feed Instagram
-8. Layanan: resize dan grafir nama, box eksklusif, cuci berlian selamanya
-9. Footer dengan kontak dan jam tutup
+7. Berita terbaru (tiga berita terakhir; bagian ini muncul setelah ada berita yang terbit)
+8. Feed Instagram
+9. Layanan: resize dan grafir nama, box eksklusif, cuci berlian selamanya
+10. Footer dengan kontak dan jam tutup
 
 ## Teknologi
 
@@ -61,6 +62,35 @@ Database SQLite dibuat di `storage/app/database.sqlite` dan tidak ikut ter-commi
 
 Foto saat ini masih foto contoh dari Unsplash. Kalau foto asli En's Collections sudah ada, simpan di `public/ens/photos/` lalu arahkan objek `photos` ke file tersebut.
 
+## Berita
+
+Berita, promo, acara, dan koleksi baru ditulis dari dasbor, tanpa mengubah kode. Masuk di `/login`, lalu buka menu **Berita** (`/articles`). Yang bisa menulis berita: peran `admin` dan `editor`. Editor hanya melihat menu Berita, tidak melihat analitik atau daftar pengguna.
+
+- **Daftar berita**: tabel dengan tab status (Semua, Draf, Terjadwal, Terbit), saringan kategori, pencarian judul yang langsung jalan saat mengetik, dan urutan menurut judul, waktu terbit, atau perubahan terakhir (klik judul kolom). Menu ⋮ di tiap baris berisi Ubah, Lihat di situs atau Pratinjau, dan Hapus; setelah menghapus, daftar tetap pada saringan yang sama.
+- **Tulis berita**: judul, ringkasan (tampil di kartu berita dan saat dibagikan), isi dengan editor teks (subjudul, daftar, kutipan, tautan, foto), kategori, dan foto sampul. Alamat halaman (`/berita/judul-berita`) terisi otomatis dari judul.
+- **Status**: *Draf* belum tampil di situs. *Terbit* langsung tampil, atau tampil otomatis pada waktu terbit yang dipilih (WIB) kalau waktunya masih nanti, tanpa perlu cron.
+- **Pratinjau**: tombol *Pratinjau versi tersimpan* membuka tampilan berita seperti yang dilihat pengunjung, termasuk draf. Halaman pratinjau hanya bisa dibuka editor dan tidak diindeks Google.
+- **Foto**: JPG, PNG, atau WebP sampai 10 MB. Foto sampul dipotong 16:9 (1600 × 900 dan 800 × 450), foto di isi berita diperkecil sampai lebar 1600. Semua foto disimpan ulang sebagai JPEG tanpa data EXIF, jadi lokasi GPS dari kamera ponsel tidak ikut terbit.
+- **Tampilan di Google**: judul dan deskripsi SEO boleh dikosongkan; kalau kosong, judul dan ringkasan yang dipakai.
+- **Kategori** (menu **Kategori berita**, `/articles/categories`): tambah dan ubah lewat jendela formulir (nama, alamat, deskripsi, dengan contoh tampilan di Google), cari, atur urutan dengan menyeret ⠿ (atau pilih lalu tekan panah atas/bawah), dan hapus lewat menu ⋮ di tiap baris. Situs mulai dengan empat kategori: Kabar toko, Promo, Acara, dan Koleksi baru. Setiap kategori punya halaman sendiri di `/berita/kategori/{slug}`; deskripsinya tampil di halaman itu dan di hasil Google. Kalau alamat (slug) kategori diubah, alamat lama otomatis dialihkan permanen (301) ke alamat baru. Kategori yang masih berisi berita tidak bisa dihapus (pindahkan beritanya dulu), dan minimal harus ada satu kategori. Tombol saring di `/berita` hanya menampilkan kategori yang sudah punya berita terbit, sesuai urutan di dasbor.
+
+Yang otomatis mengikuti setiap berita yang terbit: halaman `/berita` dan halaman kategorinya, beranda, `sitemap.xml` (dengan tanggal perubahan; halaman kategori baru masuk setelah ada berita terbit), RSS di `/berita/feed.xml`, `llms.txt`, dan data terstruktur `NewsArticle` serta breadcrumb untuk Google. Isi berita dibersihkan di server (hanya tag yang aman yang disimpan), jadi teks yang ditempel dari Word atau situs lain tidak membawa skrip atau gaya yang merusak tampilan.
+
+Foto berita disimpan di `storage/app/public/news/` dan dilayani aplikasi di `/storage/news/...`. Nama filenya acak dan tidak pernah berubah, jadi aman di-cache lama.
+
+Foto yang sudah tidak dipakai berita mana pun (dihapus dari isi, diganti, milik berita yang dihapus, atau diunggah tapi beritanya tidak jadi disimpan) dihapus otomatis oleh `news:prune-images` setiap hari pukul 02.00 WIB lewat scheduler. Foto baru dihapus setelah berumur lebih dari 7 hari, jadi foto di berita yang masih ditulis dan belum disimpan tetap aman. Jalankan manual kapan saja dengan `./rustravel news:prune-images`.
+
+## Tema musiman
+
+Nuansa beranda untuk hari raya dan momen toko diatur dari dasbor, menu **Tema musiman** (`/seasons`), oleh peran `admin` dan `editor`. Tema hanya mengganti warna dan menambah satu efek cahaya halus di bagian atas beranda; isi halaman tidak berubah.
+
+- **Tema**: nama momen (hanya untuk dasbor) dan nuansanya. Situs mulai dengan lima tema: Natal, Tahun Baru, Imlek, Valentine, dan Lebaran. Tema lain bisa ditambah sendiri, misalnya Hari Ibu dengan nuansa Kilau, yang memakai warna situs sendiri dan cocok untuk momen apa pun.
+- **Jadwal**: tanggal mulai dan selesai (WIB). Beranda berganti sendiri tepat tengah malam, tanpa cron. Satu waktu hanya satu tema; jadwal yang bentrok ditolak.
+- **Banner** (opsional): satu baris teks di atas menu selama tema tayang, untuk promo yang benar-benar berlaku. Tulis promonya di menu Berita lalu pilih di banner, supaya seluruh baris menaut ke halaman promo itu. Teks dan tautannya ada di HTML dari server, jadi terbaca mesin pencari. Tanpa berita, banner menawarkan chat WhatsApp.
+- **Pratinjau**: membuka beranda dengan tema itu, hanya untuk pengelola yang sedang masuk.
+
+Nuansa baru (warna dan efek) dibuat di kode: `resources/js/seasons/<kunci>.tsx`, `resources/css/seasons/<kunci>.css`, dan varian `SeasonLook` di `src/models/season.rs`.
+
 ## Perintah pengembangan
 
 ```bash
@@ -80,7 +110,7 @@ GitHub Actions menjalankan semua pengecekan di atas di setiap push ke `main` dan
 - **Wajib** kalau aplikasi berjalan di belakang reverse proxy (Nginx, Caddy, Cloudflare, load balancer): isi `TRUSTED_PROXIES` dengan IP atau CIDR proxy tersebut. Tanpa ini aplikasi melihat IP proxy, bukan IP pengunjung, dan mengira semua permintaan memakai http. Akibatnya canonical dan sitemap memakai http, batas kirim analitik (240 per menit per IP) dan kunci login (5 percobaan gagal per email dan IP) berlaku untuk semua pengunjung sekaligus, dan kode harian anonim pengunjung menggabungkan semua orang menjadi satu.
 - Pilih satu bentuk domain (dengan atau tanpa `www`) dan redirect 301 bentuk lainnya di reverse proxy. URL di atas mengikuti host yang diminta pengunjung, jadi tanpa redirect ini Google melihat dua versi situs.
 - Pastikan `APP_ENV=production` dan `APP_DEBUG=false`.
-- **Wajib**: pasang cron scheduler (lihat [Deploy produksi](#deploy-produksi)). Ringkasan analitik (setiap 5 menit), `analytics:prune` (menghapus data kunjungan rinci setelah sekitar 13 bulan, sesuai janji di halaman Privasi), dan `db:backup` (setiap hari) hanya berjalan lewat `schedule:run`. Tanpa cron, dashboard tidak terisi, data lama tidak pernah dihapus, dan tidak ada cadangan.
+- **Wajib**: pasang cron scheduler (lihat [Deploy produksi](#deploy-produksi)). Ringkasan analitik (setiap 5 menit), `analytics:prune` (menghapus data kunjungan rinci setelah sekitar 13 bulan, sesuai janji di halaman Privasi), `db:backup` (setiap hari), dan `news:prune-images` (menghapus foto berita yang tidak dipakai, setiap hari) hanya berjalan lewat `schedule:run`. Tanpa cron, dashboard tidak terisi, data lama tidak pernah dihapus, tidak ada cadangan, dan foto yang tidak dipakai menumpuk.
 - Buat akun admin pertama dengan `users:create` (lihat [Akun admin](#akun-admin)). Jangan jalankan `db:seed` di produksi.
 - Jalankan `npm run build:ssr` sebelum deploy, lalu jalankan `node bootstrap/ssr/app.js` di samping binary Rust (lewat process manager). Dengan `INERTIA_SSR=true`, Google langsung menerima isi halaman tanpa harus menjalankan JavaScript. Kalau server SSR mati, halaman otomatis kembali dirender di browser.
 - Setelah online, daftarkan `https://DOMAIN/sitemap.xml` di Google Search Console dan Bing Webmaster Tools.
@@ -127,7 +157,7 @@ Contoh di bawah memakai `/srv/ens` di server: kode tiap rilis di `/srv/ens/curre
 
     `bootstrap/ssr/app.js` mengimpor React dan Inertia dari `node_modules/`, dan butuh `package.json` (`"type": "module"`). Tanpa keduanya server SSR gagal jalan dan halaman hanya dirender di browser.
 
-    Migrasi sudah ikut di dalam binary. Folder `storage/` **tidak** ikut disalin: buat sekali di `/srv/ens/storage` (berisi `app/database.sqlite`, log, dan `backups/`), lalu symlink ke folder rilis. Folder ini tidak boleh terhapus saat deploy berikutnya.
+    Migrasi sudah ikut di dalam binary. Folder `storage/` **tidak** ikut disalin: buat sekali di `/srv/ens/storage` (berisi `app/database.sqlite`, foto berita di `app/public/`, log, dan `backups/`), lalu symlink ke folder rilis. Folder ini tidak boleh terhapus saat deploy berikutnya.
 
 3. Buat `.env` produksi di folder rilis (`/srv/ens/current`), atau isi semua variabelnya lewat environment process manager. Minimal:
 
@@ -191,7 +221,7 @@ Setelah deploy pertama, buat akun admin:
 ./rustravel users:create --name="Nama Admin" --email=admin@DOMAIN --role=admin
 ```
 
-Kata sandi ditanyakan tanpa ditampilkan (minimal 12 karakter). Peran lain: `analyst`, `viewer`, `staff`. Ubah peran dengan `./rustravel users:role EMAIL PERAN`.
+Kata sandi ditanyakan tanpa ditampilkan (minimal 12 karakter). Peran lain: `analyst`, `viewer`, `editor` (hanya menulis berita), `staff`. Ubah peran dengan `./rustravel users:role EMAIL PERAN`.
 
 Kalau lupa kata sandi atau terkunci, ganti kata sandi dari server:
 
@@ -201,7 +231,7 @@ Kalau lupa kata sandi atau terkunci, ganti kata sandi dari server:
 
 Semua sesi login akun itu, termasuk "ingat saya", ikut keluar di semua perangkat. Kunci login setelah salah kata sandi lepas sendiri dalam satu menit.
 
-**Jangan jalankan `db:seed` di produksi.** Seeder lokal membuat akun admin dengan kata sandi yang diketahui semua orang (`password`).
+**Jangan jalankan `db:seed` di produksi.** Seeder lokal membuat akun admin dan editor dengan kata sandi yang diketahui semua orang (`password`).
 
 ### Cadangan database
 
@@ -211,7 +241,10 @@ Cadangan di server yang sama ikut hilang kalau servernya rusak, jadi salin rutin
 
 ```bash
 rsync -av USER@SERVER:/srv/ens/storage/backups/ ./ens-backups/
+rsync -av USER@SERVER:/srv/ens/storage/app/public/ ./ens-backups/public/
 ```
+
+`db:backup` hanya menyalin database. Foto berita ada di `storage/app/public/`, jadi baris kedua di atas ikut menyalinnya. Memulihkan foto cukup dengan menyalin folder itu kembali ke tempatnya.
 
 Memulihkan dari cadangan:
 

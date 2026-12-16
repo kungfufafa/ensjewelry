@@ -3,18 +3,24 @@ import ReadingPage from '../components/ReadingPage';
 import { guidePath, longDate } from '../lib/guides';
 import type { Guide, GuideCard } from '../lib/guides';
 import { newTab, whatsapp } from '../lib/site';
+import type { Store } from '../lib/stores';
 
 interface GuideProps {
     guide: Guide;
     others: GuideCard[];
+    stores: Store[];
 }
 
 /** One buyer's guide (src/http/handlers/guides.rs), with the other guides below it. */
-export default function GuidePage({ guide, others }: GuideProps) {
+export default function GuidePage({ guide, others, stores }: GuideProps) {
     useAnalytics();
 
     return (
-        <ReadingPage crumbs={[{ label: 'Panduan', href: '/panduan' }, { label: guide.title }]} place="panduan">
+        <ReadingPage
+            crumbs={[{ label: 'Panduan', href: '/panduan' }, { label: guide.title }]}
+            place="panduan"
+            stores={stores}
+        >
             <article className="ens-reading__wrap">
                 <p className="t-label">
                     Panduan · diperbarui <time dateTime={guide.updated}>{longDate(guide.updated)}</time>

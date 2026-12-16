@@ -1,5 +1,6 @@
+use app::models::{SeasonLook, SeasonTheme, jakarta_today};
+use laravel::model::update;
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
 use laravel::url;
 
 #[laravel::test]
@@ -133,45 +134,32 @@ async fn the_business_names_its_other_spellings_and_the_cities_it_serves(app: Ap
         .assert_see("Desain perhiasan custom (D'Yours)");
 }
 
+/// Themes and their previews have their own tests (tests/seasons.rs); a visitor's `tema` changes nothing.
 #[laravel::test]
-async fn a_known_season_is_passed_to_the_page_for_preview(app: Application) {
-    app.get("/?tema=natal")
-        .await
-        .assert_inertia()
-        .component("Home")
-        .equals("season", "natal");
-}
-
-#[laravel::test]
-async fn a_season_preview_counts_down_from_today_in_jakarta(app: Application) -> laravel::Result<()> {
-    // 18:00 UTC on 24 December is already 01:00 on Christmas Day in Jakarta.
-    app.travel_to("2026-12-24T18:00:00Z".parse::<Timestamp>()?);
-
-    app.get("/?tema=natal")
-        .await
-        .assert_inertia()
-        .equals("today", "2026-12-25");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn the_page_without_a_season_gets_no_date(app: Application) {
-    app.get("/").await.assert_inertia().missing("today");
-}
-
-#[laravel::test]
-async fn an_unknown_or_missing_season_leaves_the_page_as_it_is(app: Application) {
+async fn a_visitor_cannot_ask_for_a_theme(app: Application) {
     app.get("/?tema=foo").await.assert_inertia().missing("season");
+    app.get("/?tema=1").await.assert_inertia().missing("season");
     app.get("/").await.assert_inertia().missing("season");
 }
 
 /// The H1 is rendered by the React page (tests run without SSR); its markup has no season branch.
 #[laravel::test]
-async fn a_season_preview_keeps_the_page_metadata_and_canonical_link(app: Application) {
+async fn a_themed_home_page_keeps_its_metadata_and_canonical_link(app: Application) -> laravel::Result<()> {
     let origin = url::to("/");
+    let today = jakarta_today();
+    let mut natal = SeasonTheme::query()
+        .filter(SeasonTheme::look.eq(SeasonLook::Natal))
+        .first()
+        .await?
+        .expect("a starting theme");
+    update!(natal {
+        starts_on: Some(today),
+        ends_on: Some(today),
+    })
+    .await?;
 
-    app.get("/?tema=natal")
+    app.get("/").await.assert_inertia().equals("season.look", "natal");
+    app.get("/")
         .await
         .assert_head()
         .title("En's Collections: toko emas dan berlian di Cirebon dan Bandung")
@@ -181,6 +169,7 @@ async fn a_season_preview_keeps_the_page_metadata_and_canonical_link(app: Applic
              (Paris Van Java). Chat lewat WhatsApp.",
         )
         .link("canonical", &origin);
+    Ok(())
 }
 
 #[laravel::test]

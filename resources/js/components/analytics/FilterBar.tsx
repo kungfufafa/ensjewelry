@@ -58,7 +58,7 @@ function daysBetween(from: string, to: string): number {
 }
 
 const GHOST_TRIGGER =
-    'inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-neutral-600 transition duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-ink/[0.04] hover:text-ink open:bg-ink/[0.04] open:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none';
+    'inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-neutral-600 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-ink/[0.04] hover:text-ink open:bg-ink/[0.04] open:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none';
 
 // The period and comparison selects share one bordered control, split by a hairline.
 const JOINED_SELECT = `h-full min-w-0 appearance-none truncate bg-transparent ${selectChevron} pr-8 text-sm text-ink outline-none transition-colors duration-150 hover:bg-ink/[0.02] focus-visible:bg-ink/[0.03] motion-reduce:transition-none`;
@@ -126,7 +126,7 @@ export function Popover({
                 {!ghost && <IconChevronDown className="size-3.5 text-neutral-400 max-sm:hidden" />}
             </summary>
             <div
-                className={`z-40 mt-1.5 max-sm:fixed max-sm:inset-x-4 sm:absolute sm:top-full sm:w-72 rounded-xl border border-ink/8 bg-white p-1.5 shadow-lg shadow-ink/5 ${
+                className={`z-40 mt-1.5 max-sm:fixed max-sm:inset-x-4 sm:absolute sm:top-full sm:w-72 rounded-xl border border-ink/[0.08] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,0.06)] ${
                     align === 'right' ? 'sm:right-0' : 'sm:left-0'
                 }`}
             >
@@ -163,7 +163,7 @@ function ExportMenu({ compact }: { compact: boolean }) {
                                     type="button"
                                     aria-pressed={format === option}
                                     onClick={() => setFormat(option)}
-                                    className={`h-7 min-w-12 rounded-md px-2.5 text-xs font-medium transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink ${
+                                    className={`h-7 min-w-12 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink ${
                                         format === option ? 'bg-ink/[0.06] text-ink' : 'text-neutral-500 hover:text-ink'
                                     }`}
                                 >
@@ -387,9 +387,9 @@ export default function FilterBar({ segments = true }: { segments?: boolean }) {
     const prunedBefore = filters.retainedFrom && earliest < filters.retainedFrom ? filters.retainedFrom : null;
 
     return (
-        <div className="sticky top-14 z-20 -mx-4 border-b border-ink/8 bg-neutral-50/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 lg:py-3">
+        <div className="relative z-20 -mx-4 border-b border-ink/[0.08] bg-canvas/90 px-4 py-3 backdrop-blur-md sm:sticky sm:top-14 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div className="flex h-9 w-full items-stretch divide-x divide-ink/8 rounded-lg border border-ink/12 bg-white transition duration-150 focus-within:border-ink/40 focus-within:ring-3 focus-within:ring-ink/8 hover:border-ink/20 sm:w-auto">
+                <div className="flex h-9 w-full items-stretch divide-x divide-ink/8 rounded-lg border border-ink/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ink/40 focus-within:ring-3 focus-within:ring-ink/8 hover:border-ink/20 sm:w-auto">
                     <div className="relative flex min-w-0 flex-1 sm:flex-none">
                         <IconCalendar
                             aria-hidden="true"
@@ -437,7 +437,7 @@ export default function FilterBar({ segments = true }: { segments?: boolean }) {
                 </div>
 
                 <p className="min-w-0 flex-1 truncate text-xs text-neutral-500 tabular-nums">
-                    <span className="text-neutral-700">{formatRange(filters.from, filters.to)}</span>
+                    <span className="text-neutral-600">{formatRange(filters.from, filters.to)}</span>
                     {comparing && (
                         <span className="max-sm:hidden">
                             {' '}

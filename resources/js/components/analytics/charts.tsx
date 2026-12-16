@@ -84,8 +84,8 @@ function TooltipBox({
     }[];
 }) {
     return (
-        <div className="min-w-44 rounded-lg border border-ink/8 bg-white px-3 py-2 text-xs shadow-lg shadow-ink/5">
-            <p className="mb-1.5 text-neutral-500">{title}</p>
+        <div className="min-w-44 rounded-xl border border-ink/[0.08] bg-white px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+            <p className="mb-1.5 text-ink-muted">{title}</p>
             <ul className="flex flex-col gap-1">
                 {rows.map((row) => (
                     <li key={row.key} className="flex items-center gap-2">
@@ -112,7 +112,7 @@ function TooltipBox({
                         <span className="font-medium text-ink tabular-nums">{row.value}</span>
                         <span className="text-neutral-500">
                             {row.name}
-                            {row.note && <span className="text-neutral-400"> · {row.note}</span>}
+                            {row.note && <span className="text-neutral-500"> · {row.note}</span>}
                         </span>
                     </li>
                 ))}
@@ -262,7 +262,7 @@ const TREND_METRICS: { key: keyof Omit<TrendPoint, 'date'>; label: string }[] = 
 ];
 
 /** Main trend with metric switcher; the comparison window is dashed and aligned by bucket index. */
-export function TrendChart({ trend }: { trend: Trend }) {
+export function TrendChart({ trend, height = 280 }: { trend: Trend; height?: number }) {
     const [metric, setMetric] = useState<(typeof TREND_METRICS)[number]['key']>('visitors');
     const label = TREND_METRICS.find((m) => m.key === metric)?.label ?? '';
     const hasComparison = trend.comparison.length > 0;
@@ -288,17 +288,21 @@ export function TrendChart({ trend }: { trend: Trend }) {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div role="group" aria-label="Metrik tren" className="flex flex-wrap gap-x-4 gap-y-1">
+                <div
+                    role="group"
+                    aria-label="Metrik tren"
+                    className="inline-flex flex-wrap rounded-xl bg-well p-1 ring-1 ring-ink/[0.05] ring-inset"
+                >
                     {TREND_METRICS.map((m) => (
                         <button
                             key={m.key}
                             type="button"
                             aria-pressed={metric === m.key}
                             onClick={() => setMetric(m.key)}
-                            className={`-mb-px border-b-2 py-1 text-xs font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                            className={`rounded-lg px-2.5 py-1 text-xs transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
                                 metric === m.key
-                                    ? 'border-ink text-ink'
-                                    : 'border-transparent text-neutral-500 hover:text-ink'
+                                    ? 'bg-white font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-ink/[0.06]'
+                                    : 'text-ink-secondary hover:text-ink'
                             }`}
                         >
                             {m.label}
@@ -318,7 +322,7 @@ export function TrendChart({ trend }: { trend: Trend }) {
                             `, tertinggi ${formatNumber(peak[metric])} pada ${formatBucketLong(peak.date, trend.granularity)}`}
                         .
                     </p>
-                    <TimeSeriesChart data={data} series={series} granularity={trend.granularity} />
+                    <TimeSeriesChart data={data} series={series} granularity={trend.granularity} height={height} />
                     <ChartDataTable
                         caption={`Tren ${label}`}
                         headers={['Waktu', 'Periode ini', ...(hasComparison ? ['Pembanding'] : [])]}

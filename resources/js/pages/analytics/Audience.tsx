@@ -173,7 +173,7 @@ export default function Audience(props: AudienceProps) {
             <FilterBar />
 
             {/* Negara loads on its own, so a failed region or city query never hides the country list. */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid gap-6 lg:grid-cols-2">
                 <Panel title="Negara" description="Pilih negara untuk memfilter laporan">
                     <DeferredBlock data="countries">
                         {() => (
@@ -199,7 +199,7 @@ export default function Audience(props: AudienceProps) {
                 </div>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
                 <Panel title="Perangkat">
                     <DeferredBlock data="devices">
                         {() => <BarList items={dimensionItems(devices!)} param="device" />}

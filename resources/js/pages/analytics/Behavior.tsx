@@ -241,7 +241,7 @@ export default function Behavior({ pages, entryPages, exitPages, interactions, s
                 <DeferredBlock data="pages">{() => <PagesTable rows={pages!} />}</DeferredBlock>
             </Panel>
 
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
                 <Panel title="Halaman masuk" description="Pilih halaman untuk memfilter laporan">
                     <DeferredBlock data={['entryPages', 'pages']}>
                         {() => <BarList items={pageItems(entryPages!, pages!, true)} param="landing" />}
@@ -254,7 +254,7 @@ export default function Behavior({ pages, entryPages, exitPages, interactions, s
                 </Panel>
             </div>
 
-            <div className="grid items-start gap-5 xl:grid-cols-5">
+            <div className="grid items-start gap-6 xl:grid-cols-5">
                 <Panel className="xl:col-span-3" title="Interaksi" description="Pilih baris untuk memfilter laporan">
                     <DeferredBlock data="interactions">
                         {() => <InteractionsTable rows={interactions!} />}

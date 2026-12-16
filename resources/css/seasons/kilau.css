@@ -1,0 +1,11 @@
+/* Kilau: the look for any moment. The site keeps its own colours; what changes is the light, a diamond's
+   glint and a few champagne sparkles over the hero. */
+[data-season='kilau'] {
+    /* The site's own dark palette (resources/views/app.html), restated so the dashboard, which has none, can
+       draw this look in its cards */
+    --p-inv-bg: #231a14;
+    --p-inv-ink: #ffffff;
+
+    --season-light: #ffe9b8;
+    --season-glow: 255 214 140;
+}

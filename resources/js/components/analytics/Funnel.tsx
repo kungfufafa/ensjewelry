@@ -14,7 +14,7 @@ export default function Funnel({ steps }: { steps: FunnelStep[] }) {
                 <li key={step.key} className="flex flex-col gap-1.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                         <span className="text-sm font-medium text-ink">
-                            <span className="mr-2 text-neutral-400 tabular-nums">{index + 1}.</span>
+                            <span className="mr-2 text-neutral-500 tabular-nums">{index + 1}.</span>
                             {step.label}
                         </span>
                         <span className="text-sm tabular-nums">

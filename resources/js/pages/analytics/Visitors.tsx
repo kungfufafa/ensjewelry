@@ -4,7 +4,7 @@ import { layout } from '@/components/analytics/AnalyticsLayout';
 import DataTable from '@/components/analytics/DataTable';
 import FilterBar from '@/components/analytics/FilterBar';
 import { SEGMENTS, useReportFilters } from '@/components/analytics/filters';
-import { IconChevronLeft, IconChevronRight, IconSearch } from '@/components/analytics/icons';
+import { IconChevronLeft, IconChevronRight, IconFilter, IconSearch } from '@/components/analytics/icons';
 import {
     DeferredBlock,
     PageHeader,
@@ -65,7 +65,7 @@ function SearchBox() {
     }, [value, apply]);
 
     return (
-        <div className="flex w-full flex-col gap-1 sm:w-64">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:w-64 sm:flex-none">
             <label htmlFor="visitor-search" className="text-xs text-neutral-500">
                 Cari
             </label>
@@ -149,6 +149,44 @@ function ListFilters() {
                 ],
                 'col-span-3',
             )}
+        </div>
+    );
+}
+
+/**
+ * The search, then the five filters. On a phone the filters fold behind a button, so the list starts on the first
+ * screen; they open by themselves while any is set, so a filtered list never hides why it is short.
+ */
+function ListControls() {
+    const { filters } = useReportFilters();
+    const active = [filters.visitorType, filters.channel, filters.device, filters.country, filters.converted].filter(
+        Boolean,
+    ).length;
+    const [open, setOpen] = useState(active > 0);
+
+    return (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="flex items-end gap-2">
+                <SearchBox />
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls="visitor-filters"
+                    onClick={() => setOpen((value) => !value)}
+                    className={`${buttonClass} shrink-0 sm:hidden`}
+                >
+                    <IconFilter className="size-4 text-ink-muted" />
+                    Filter
+                    {active > 0 && (
+                        <span className="rounded-md bg-ink px-1.5 text-xs leading-5 text-white tabular-nums">
+                            {active}
+                        </span>
+                    )}
+                </button>
+            </div>
+            <div id="visitor-filters" className={open ? '' : 'max-sm:hidden'}>
+                <ListFilters />
+            </div>
         </div>
     );
 }
@@ -368,10 +406,7 @@ export default function Visitors({ visitors }: VisitorsProps) {
             <FilterBar segments={false} />
 
             <Panel bodyClassName="flex flex-col gap-3 p-4 sm:p-5">
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-                    <SearchBox />
-                    <ListFilters />
-                </div>
+                <ListControls />
                 <DeferredBlock data="visitors" fallback={<SkeletonRows rows={10} />}>
                     {() => <VisitorTable paginator={visitors!} />}
                 </DeferredBlock>

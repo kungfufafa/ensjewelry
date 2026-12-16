@@ -355,7 +355,7 @@ async fn only_admins_manage_users(app: Application) -> laravel::Result<()> {
         .assert_inertia()
         .component("users/Index")
         .has_count("users", 2)
-        .has_count("roles", 4)
+        .has_count("roles", 5)
         .equals("roles.0.value", "admin");
     Ok(())
 }
@@ -462,6 +462,11 @@ async fn settings_show_the_tracking_configuration(app: Application) -> laravel::
         .equals("goals.0.key", "whatsapp")
         .has_count("funnel", 4)
         .equals("funnel.0.rule", "Sesi dimulai")
-        .has_count("channels", 7);
+        .has_count("channels", 7)
+        .equals("channels.0.key", "paid")
+        .equals(
+            "channels.6.rule",
+            "Tanpa tag UTM dan tanpa situs perujuk, misalnya diketik langsung atau dari bookmark",
+        );
     Ok(())
 }

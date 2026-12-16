@@ -4,10 +4,13 @@ use crate::http::handlers::guides::GUIDES;
 use crate::http::handlers::home::{DESCRIPTION, FAQS, REASONS};
 use crate::http::handlers::stores::STORES;
 use crate::http::site_origin;
+use crate::models::Article;
+
+const LATEST_NEWS: u64 = 10;
 
 /// A plain summary of the business for AI assistants (llmstxt.org), built from the same store and FAQ data
 /// as the pages, so it never says more than the site does.
-pub async fn show() -> Response {
+pub async fn show() -> laravel::Result<Response> {
     let origin = site_origin();
     let name = laravel::config().app.name.clone();
 
@@ -21,6 +24,20 @@ pub async fn show() -> Response {
         .map(|faq| format!("- {} {}", faq.question, faq.answer))
         .collect();
     let guides: Vec<_> = GUIDES.iter().map(|guide| guide.llms_entry(&origin)).collect();
+    let news: Vec<_> = Article::query()
+        .filter(Article::live())
+        .order_by(Article::published_at.desc())
+        .limit(LATEST_NEWS)
+        .get()
+        .await?
+        .iter()
+        .map(|article| format!("- [{}]({origin}{}): {}", article.title, article.path(), article.excerpt))
+        .collect();
+    let news = if news.is_empty() {
+        String::new()
+    } else {
+        format!("## Berita terbaru\n\n{}\n\n", news.join("\n"))
+    };
 
     let body = format!(
         "# {name}\n\
@@ -46,9 +63,11 @@ pub async fn show() -> Response {
          \n\
          {guides}\n\
          \n\
+         {news}\
          ## Halaman lain\n\
          \n\
          - [Beranda]({origin}/): koleksi, cincin nikah, En's Gold, layanan, dan ketiga store.\n\
+         - [Berita]({origin}/berita): promo, acara, dan kabar terbaru dari ketiga store.\n\
          - [Tentang kami]({origin}/tentang-kami): sertifikat GIA, program custom D'Yours, layanan, En's Gold, dan ketiga store.\n\
          - [Kebijakan privasi]({origin}/privasi)\n",
         reasons = reasons.join("\n"),
@@ -57,5 +76,5 @@ pub async fn show() -> Response {
         guides = guides.join("\n"),
     );
 
-    body.with_header("content-type", "text/plain; charset=utf-8")
+    Ok(body.with_header("content-type", "text/plain; charset=utf-8"))
 }

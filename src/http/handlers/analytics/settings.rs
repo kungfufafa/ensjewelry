@@ -1,7 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 
-use crate::analytics::channel::CHANNELS;
+use crate::analytics::channel::{self, CHANNELS};
 use crate::analytics::geo;
 use crate::config::analytics::{Analytics, FUNNEL, FunnelRule, GOALS};
 
@@ -40,6 +40,8 @@ pub struct FunnelSetting {
 pub struct ChannelSetting {
     key: &'static str,
     label: &'static str,
+    /// Indonesian description of what puts a visit in the channel.
+    rule: &'static str,
 }
 
 fn describe(rule: &FunnelRule) -> String {
@@ -80,7 +82,11 @@ pub async fn index() -> Page {
         .collect();
     let channels: Vec<ChannelSetting> = CHANNELS
         .iter()
-        .map(|(key, label)| ChannelSetting { key, label })
+        .map(|(key, label)| ChannelSetting {
+            key,
+            label,
+            rule: channel::rule(key),
+        })
         .collect();
 
     inertia::render("analytics/Settings", props! { tracking, goals, funnel, channels })

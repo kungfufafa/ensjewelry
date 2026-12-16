@@ -1,5 +1,8 @@
+mod support;
+
 use laravel::testing::prelude::*;
 use laravel::url;
+use support::organization;
 
 #[laravel::test]
 async fn robots_txt_allows_crawling_and_points_to_the_sitemap(app: Application) {
@@ -56,7 +59,6 @@ async fn public_pages_have_a_canonical_link(app: Application) {
 
 #[laravel::test]
 async fn the_about_page_describes_the_organization_without_unconfirmed_facts(app: Application) {
-    let origin = url::to("/");
     let page = url::to("/tentang-kami");
 
     app.get("/tentang-kami")
@@ -69,7 +71,7 @@ async fn the_about_page_describes_the_organization_without_unconfirmed_facts(app
     app.get("/tentang-kami")
         .await
         .assert_ok()
-        .assert_see(&format!(r#""mainEntity":{{"@id":"{origin}/#organization"}}"#))
+        .assert_see(&format!(r#""mainEntity":{}"#, organization()))
         .assert_see("Jl. Karanggetas No. 216")
         .assert_see("Paris Van Java")
         .assert_see("sertifikat GIA")
@@ -80,8 +82,6 @@ async fn the_about_page_describes_the_organization_without_unconfirmed_facts(app
 
 #[laravel::test]
 async fn each_guide_is_an_article_under_its_own_url(app: Application) {
-    let origin = url::to("/");
-
     for slug in [
         "cara-memilih-cincin-nikah",
         "cara-mengukur-ukuran-cincin",
@@ -100,7 +100,11 @@ async fn each_guide_is_an_article_under_its_own_url(app: Application) {
             .await
             .assert_ok()
             .assert_see(&format!(r#""mainEntityOfPage":"{page}""#))
-            .assert_see(&format!(r#""publisher":{{"@id":"{origin}/#organization"}}"#));
+            .assert_see(&format!(r#""author":{}"#, organization()))
+            .assert_see(&format!(r#""publisher":{}"#, organization()))
+            // For the footer's address and opening hours, as on the home page.
+            .assert_inertia()
+            .has_count("stores", 3);
     }
 
     app.get("/panduan/tidak-ada").await.assert_not_found();
@@ -120,7 +124,9 @@ async fn the_guide_index_lists_every_guide(app: Application) {
         .assert_ok()
         .assert_see(&format!("{origin}/panduan/cara-memilih-cincin-nikah"))
         .assert_see(&format!("{origin}/panduan/cara-mengukur-ukuran-cincin"))
-        .assert_see(&format!("{origin}/panduan/memilih-cincin-lamaran-berlian"));
+        .assert_see(&format!("{origin}/panduan/memilih-cincin-lamaran-berlian"))
+        .assert_inertia()
+        .has_count("stores", 3);
 }
 
 #[laravel::test]
@@ -230,7 +236,6 @@ async fn each_store_page_has_its_own_title_description_and_canonical_link(app: A
 
 #[laravel::test]
 async fn each_store_page_describes_its_store_under_its_own_url(app: Application) {
-    let origin = url::to("/");
     let page = url::to("/store/csb-mall");
 
     app.get("/store/csb-mall")
@@ -243,7 +248,7 @@ async fn each_store_page_describes_its_store_under_its_own_url(app: Application)
         .assert_ok()
         .assert_see(&format!(r#""@id":"{page}""#))
         .assert_see(&format!(r#""url":"{page}""#))
-        .assert_see(&format!(r#""parentOrganization":{{"@id":"{origin}/#organization"}}"#))
+        .assert_see(&format!(r#""parentOrganization":{}"#, organization()))
         .assert_see(r#""streetAddress":"Cirebon Super Block, lantai LG, Kesambi""#)
         .assert_see(r#""postalCode":"45131""#)
         .assert_see("https://maps.google.com/?cid=14347032590424828644")

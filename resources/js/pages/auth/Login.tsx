@@ -4,7 +4,7 @@ import { useState } from 'react';
 type Credentials = { email?: string; password?: string; remember?: string };
 
 const inputClass =
-    'block h-11 w-full rounded-lg border border-ink/12 bg-white px-3.5 text-[15px] text-ink outline-none transition duration-150 placeholder:text-neutral-400 hover:border-ink/25 focus:border-ink focus:ring-2 focus:ring-ink/15 aria-invalid:border-red-500 aria-invalid:focus:border-red-600 aria-invalid:focus:ring-red-500/20';
+    'block h-11 w-full rounded-lg border border-ink/12 bg-white px-3.5 text-[15px] text-ink outline-none transition-[color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] placeholder:text-neutral-400 hover:border-ink/25 focus:border-ink focus:ring-2 focus:ring-ink/15 aria-invalid:border-red-500 aria-invalid:focus:border-red-600 aria-invalid:focus:ring-red-500/20';
 
 export default function Login({ status }: { status?: string | null }) {
     const [showPassword, setShowPassword] = useState(false);
@@ -22,7 +22,7 @@ export default function Login({ status }: { status?: string | null }) {
                 </a>
 
                 <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center py-12">
-                    <h1 className="text-2xl font-semibold tracking-tight text-balance">Masuk</h1>
+                    <h1 className="text-2xl font-medium text-balance">Masuk</h1>
 
                     {status && (
                         <p
@@ -88,7 +88,7 @@ export default function Login({ status }: { status?: string | null }) {
                                                 onClick={() => setShowPassword((shown) => !shown)}
                                                 aria-pressed={showPassword}
                                                 aria-controls="password"
-                                                className="absolute inset-y-1 right-1 rounded-md px-3 text-sm font-medium text-neutral-600 transition duration-150 hover:bg-neutral-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                                                className="absolute inset-y-1 right-1 rounded-md px-3 text-sm font-medium text-neutral-600 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-neutral-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                                             >
                                                 {showPassword ? 'Sembunyikan' : 'Tampilkan'}
                                             </button>
@@ -100,7 +100,7 @@ export default function Login({ status }: { status?: string | null }) {
                                         )}
                                     </div>
 
-                                    <label className="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-700 select-none">
+                                    <label className="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-600 select-none">
                                         <input
                                             type="checkbox"
                                             name="remember"
@@ -112,7 +112,7 @@ export default function Login({ status }: { status?: string | null }) {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-[15px] font-medium text-white transition duration-150 hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70 motion-reduce:active:scale-100"
+                                        className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-[15px] font-medium text-white transition-[color,background-color,border-color,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-ink/90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70 motion-reduce:active:scale-100"
                                     >
                                         {processing && (
                                             <svg

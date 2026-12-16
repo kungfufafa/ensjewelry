@@ -6,7 +6,8 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::analytics::overview;
-use crate::models::User;
+use crate::http::handlers::articles;
+use crate::models::{Permission, User};
 
 const LOGIN_LIMIT: Limit = Limit::per_minute(5);
 
@@ -42,6 +43,11 @@ pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> 
 
     rate_limit::clear(&key).await?;
     auth.login(&user).remember(credentials.remember).await?;
+
+    // An editor's work is the news, not the reports they may not open.
+    if !user.can_access(Permission::AnalyticsView) && user.can_access(Permission::NewsManage) {
+        return Ok(Redirect::intended(articles::index, ()));
+    }
 
     Ok(Redirect::intended(overview::index, ()))
 }

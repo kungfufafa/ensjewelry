@@ -1,0 +1,84 @@
+/* Tahun Baru: midnight navy and champagne, with fireworks blooming far off in the upper right. Gold is a light,
+   or text on navy (11:1); never body text on white. */
+[data-season='tahun_baru'] {
+    --p-accent: #7d6430;
+    --p-accent-ink: #ffffff;
+    --p-action: #1b2a4a;
+    --p-action-ink: #ffffff;
+    --p-inv-bg: #0c1426;
+    --p-inv-surface: #15213a;
+    --p-inv-ink: #ffffff;
+    --p-inv-muted: #b5bdd0;
+    --p-inv-accent: #e3c780;
+    --p-inv-accent-ink: #0c1426;
+    --p-inv-action: #e3c780;
+    --p-inv-action-ink: #0c1426;
+
+    --season-hero-shade: 8 13 28;
+    --season-hero-veil: 0.85;
+    --season-light: #fff4d8;
+    --season-glow: 255 228 170;
+}
+
+/* In the hero the main button turns champagne on navy */
+[data-season='tahun_baru'] .ens-hero {
+    --action: #e3c780;
+    --action-ink: #0c1426;
+}
+
+/* --left and --top place a burst's centre */
+.tb-burst {
+    position: absolute;
+    top: var(--top);
+    left: var(--left);
+    display: block;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    opacity: 0.7;
+}
+
+.tb-burst > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* On a phone her face fills the right of the hero, so the one burst left moves to the top left, small */
+@media (max-width: 639px) {
+    .tb-burst {
+        top: 15%;
+        left: 16%;
+        scale: 0.5;
+    }
+}
+
+/* A burst blooms, hangs and fades; still, it stays drawn but faint */
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) .season-root .tb-burst {
+        animation: tb-bloom var(--s-dur, 9s) cubic-bezier(0.2, 0.7, 0.2, 1) var(--s-delay, 0s) infinite both;
+    }
+}
+
+@keyframes tb-bloom {
+    0% {
+        opacity: 0;
+        transform: scale(0.5);
+    }
+
+    14% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+
+    58% {
+        opacity: 0.8;
+        transform: scale(1.04);
+    }
+
+    82%,
+    100% {
+        opacity: 0;
+        transform: scale(1.08) translateY(8px);
+    }
+}

@@ -1,8 +1,8 @@
 // Mirrors the Rust props of the analytics dashboard (src/analytics/reports/*, src/http/handlers/analytics/*).
 // Dates are `YYYY-MM-DD` strings; timestamps are RFC 3339 UTC strings; rates are ratios (0..1); durations are ms.
 
-export type Role = 'admin' | 'analyst' | 'viewer' | 'staff';
-export type PermissionName = 'analytics.view' | 'analytics.export' | 'users.manage';
+export type Role = 'admin' | 'analyst' | 'viewer' | 'editor' | 'staff';
+export type PermissionName = 'analytics.view' | 'analytics.export' | 'users.manage' | 'news.manage' | 'seasons.manage';
 
 /** Shared `auth` prop (HandleInertiaRequests::share). */
 export interface AuthProp {
@@ -640,5 +640,5 @@ export interface SettingsProps {
     };
     goals: { key: string; event: string; label: string; primary: boolean }[];
     funnel: { key: string; label: string; rule: string }[];
-    channels: { key: ChannelKey; label: string }[];
+    channels: { key: ChannelKey; label: string; rule: string }[];
 }

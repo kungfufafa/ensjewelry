@@ -96,6 +96,7 @@ pub async fn ensure_permission(
             props! {
                 email => user.email.clone(),
                 canViewAnalytics => user.can_access(Permission::AnalyticsView),
+                canManageNews => user.can_access(Permission::NewsManage),
             },
         )
         .with_status(403)

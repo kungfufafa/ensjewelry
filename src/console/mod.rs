@@ -1,5 +1,6 @@
 mod analytics;
 pub mod backup;
+mod news;
 mod users;
 
 use laravel::schedule::{self, Schedule};
@@ -19,4 +20,10 @@ fn schedule(schedule: &mut Schedule) {
 
     // 01:00 WIB, after the prune so the copy doesn't carry rows that were just due for deletion.
     schedule.command("db:backup").daily_at("18:00").without_overlapping();
+
+    // 02:00 WIB, when nobody is writing.
+    schedule
+        .command("news:prune-images")
+        .daily_at("19:00")
+        .without_overlapping();
 }

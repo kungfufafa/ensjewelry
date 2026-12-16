@@ -17,7 +17,23 @@ async fn staff_cannot_open_the_dashboard(app: Application) -> laravel::Result<()
         .assert_inertia()
         .component("auth/NoAccess")
         .equals("email", staff.email.as_str())
-        .equals("canViewAnalytics", false);
+        .equals("canViewAnalytics", false)
+        .equals("canManageNews", false);
+    Ok(())
+}
+
+#[laravel::test]
+async fn editors_are_pointed_to_the_news_from_the_dashboard(app: Application) -> laravel::Result<()> {
+    let editor = User::factory().editor().create().await?;
+
+    app.get("/analytics")
+        .acting_as(&editor)
+        .await
+        .assert_forbidden()
+        .assert_inertia()
+        .component("auth/NoAccess")
+        .equals("canViewAnalytics", false)
+        .equals("canManageNews", true);
     Ok(())
 }
 
@@ -166,12 +182,15 @@ async fn users_can_log_out(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn roles_map_to_permissions() {
-    use app::models::Permission::{AnalyticsExport, AnalyticsView, UsersManage};
+    use app::models::Permission::{AnalyticsExport, AnalyticsView, NewsManage, SeasonsManage, UsersManage};
 
-    assert!(Role::Admin.allows(UsersManage));
+    assert!(Role::Admin.allows(UsersManage) && Role::Admin.allows(NewsManage) && Role::Admin.allows(SeasonsManage));
+    assert_eq!(Role::Editor.permissions(), [NewsManage, SeasonsManage]);
+    assert!(!Role::Analyst.allows(SeasonsManage) && !Role::Viewer.allows(SeasonsManage));
     assert!(Role::Analyst.allows(AnalyticsExport) && !Role::Analyst.allows(UsersManage));
     assert!(Role::Viewer.allows(AnalyticsView) && !Role::Viewer.allows(AnalyticsExport));
     assert!(Role::Staff.permissions().is_empty());
     assert_eq!("Analyst".parse::<Role>(), Ok(Role::Analyst));
+    assert_eq!("editor".parse::<Role>(), Ok(Role::Editor));
     assert!("owner".parse::<Role>().is_err());
 }

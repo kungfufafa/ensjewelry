@@ -22,7 +22,7 @@ pub async fn create_user(
     /// Email address used to sign in (asked for when omitted).
     #[arg(long)]
     email: Option<String>,
-    /// Role: admin, analyst, viewer or staff.
+    /// Role: admin, analyst, viewer, editor or staff.
     #[arg(long, default_value = "viewer")]
     role: String,
     /// Password for non-interactive use; prompted (hidden) when omitted.
@@ -89,7 +89,7 @@ pub async fn create_user(
 pub async fn change_role(
     /// Email address of the user.
     email: String,
-    /// New role: admin, analyst, viewer or staff.
+    /// New role: admin, analyst, viewer, editor or staff.
     role: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {

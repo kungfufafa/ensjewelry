@@ -32,7 +32,7 @@ export default function About({ stores, guides }: AboutProps) {
     useAnalytics();
 
     return (
-        <ReadingPage crumbs={[{ label: 'Tentang kami' }]} place="tentang kami">
+        <ReadingPage crumbs={[{ label: 'Tentang kami' }]} place="tentang kami" stores={stores}>
             <p className="t-label">Tentang kami</p>
             <h1>Tentang En's Collections</h1>
             <p className="ens-reading__lead">

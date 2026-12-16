@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::http::handlers::home;
 use crate::http::site_origin;
 
 /// Only facts the owner has confirmed or published on the stores' own Google Maps listings.
@@ -63,6 +64,11 @@ const EVERY_DAY_IN_THE_MALL: Opening = Opening {
     opens: "10:00",
     closes: "22:00",
 };
+
+/// Every store as the pages show it: the home page's list and the footer's address and opening hours.
+pub fn cards() -> Vec<StoreCard> {
+    STORES.iter().map(Store::card).collect()
+}
 
 pub const STORES: [Store; 3] = [
     Store {
@@ -316,10 +322,7 @@ impl Store {
             .set("hasMap", &maps)
             .set("sameAs", [&maps])
             .set("openingHoursSpecification", hours)
-            .set(
-                "parentOrganization",
-                json!({ "@id": format!("{origin}/#organization") }),
-            );
+            .set("parentOrganization", home::organization(origin));
 
         Head::new()
             .exact_title(self.title)
