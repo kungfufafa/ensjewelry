@@ -211,10 +211,10 @@ function Hero({ season }: { season?: Season }) {
             )}
             <div className="wrap">
                 <div className="ens-hero__text">
-                    <h1 id="hero-h">Toko emas dan berlian di Cirebon dan Bandung</h1>
+                    <h1 id="hero-h">Lebih dari Perhiasan, Ada Cerita di Setiap Kilau.</h1>
                     <p className="hero__lead">
-                        Cincin lamaran, cincin nikah, perhiasan berlian, dan emas En's Gold di tiga store En's
-                        Collections.
+                        Hadirkan makna dalam setiap momen istimewa bersama koleksi cincin lamaran, cincin nikah,
+                        perhiasan emas, dan berlian En's Collections di Cirebon dan Bandung.
                     </p>
                     <div className="btn-row">
                         <WhatsAppButton placement="banner utama" />
