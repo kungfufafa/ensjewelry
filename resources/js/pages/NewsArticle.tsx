@@ -16,6 +16,13 @@ interface NewsArticleProps {
     stores: Store[];
 }
 
+function longDateTimeWib(iso: string): string {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return iso;
+    const wib = new Date(ms + 7 * 60 * 60 * 1000).toISOString();
+    return `${longDate(wib.slice(0, 10))}, ${wib.slice(11, 16).replace(':', '.')} WIB`;
+}
+
 /** One post (src/http/handlers/news.rs), with a few others below it. */
 export default function NewsArticle({ article, related, preview, stores }: NewsArticleProps) {
     useAnalytics();
@@ -29,8 +36,8 @@ export default function NewsArticle({ article, related, preview, stores }: NewsA
                         preview && (
                             <p className="ens-article__preview" role="note">
                                 <strong>Pratinjau.</strong> Begini tampilan versi tersimpan.{' '}
-                                {article.publishedOn
-                                    ? `Tampil untuk pengunjung mulai ${longDate(article.publishedOn)} bila statusnya Terbit.`
+                                {article.publishedOn && article.publishedAt
+                                    ? `Tampil untuk pengunjung mulai ${longDateTimeWib(article.publishedAt)} bila statusnya Terbit.`
                                     : 'Belum tampil untuk pengunjung.'}
                             </p>
                         )
@@ -106,9 +113,7 @@ export default function NewsArticle({ article, related, preview, stores }: NewsA
                             <h2 id="lainnya-h">Berita lainnya</h2>
                             <p>Promo, acara di store, dan koleksi yang baru datang.</p>
                         </div>
-                        <div data-rv="up">
-                            <NewsCards articles={related} heading="h3" />
-                        </div>
+                        <NewsCards articles={related} heading="h3" />
                         <p className="ens-news-more" data-rv="up">
                             <a className="link" href={NEWS_PATH}>
                                 Lihat semua berita

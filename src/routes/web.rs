@@ -44,6 +44,7 @@ pub fn routes(route: &mut Router) {
     route.get("/robots.txt", robots::show);
     route.get("/sitemap.xml", sitemap::show);
     route.get("/llms.txt", llms::show);
+    route.get("/llms-full.txt", llms::full);
 
     route
         .middleware(private_pages)

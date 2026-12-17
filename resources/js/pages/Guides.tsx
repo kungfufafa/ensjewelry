@@ -1,7 +1,7 @@
 import { useAnalytics } from '../analytics/useAnalytics';
 import GuideCards from '../components/GuideCards';
 import PageHero from '../components/PageHero';
-import { SitePage } from '../components/SiteChrome';
+import { Arrow, SitePage } from '../components/SiteChrome';
 import type { GuideCard } from '../lib/guides';
 import type { Store } from '../lib/stores';
 
@@ -23,6 +23,24 @@ export default function Guides({ guides, stores }: { guides: GuideCard[]; stores
                     <div data-rv="up">
                         <GuideCards guides={guides} />
                     </div>
+                </div>
+            </section>
+
+            <section className="section ens-section ens-section--surface" aria-labelledby="ukur-tool-h">
+                <div className="wrap ens-ask-band">
+                    <aside className="ens-ask" data-rv="up">
+                        <div>
+                            <h2 id="ukur-tool-h">Sudah siap mengecek ukuran jari?</h2>
+                            <p>
+                                Ukur cincin yang sudah pas di layar HP atau hitung keliling jari dari rumah dengan
+                                kertas, lalu lihat tabel ukuran lengkapnya.
+                            </p>
+                        </div>
+                        <a className="btn btn--primary" href="/ukuran-cincin">
+                            Cek ukuran cincin
+                            <Arrow />
+                        </a>
+                    </aside>
                 </div>
             </section>
         </SitePage>

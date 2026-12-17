@@ -30,6 +30,10 @@ static SANITIZER: LazyLock<Builder<'static>> = LazyLock::new(|| {
             ("ol", HashSet::from(["start"])),
         ]))
         .url_schemes(HashSet::from(["http", "https", "mailto", "tel"]))
+        .attribute_filter(|element, attribute, value| match (element, attribute) {
+            ("img", "src") => value.starts_with("/storage/news/").then(|| value.into()),
+            _ => Some(value.into()),
+        })
         .set_tag_attribute_value("img", "loading", "lazy")
         .set_tag_attribute_value("img", "decoding", "async");
     builder
@@ -56,19 +60,25 @@ pub fn clean(html: &str) -> String {
     html
 }
 
-/// The body without its markup, for counting words.
+/// The body without its markup, for counting words. Spaces before opening tags stop adjacent blocks from fusing
+/// into one word.
 pub fn text(html: &str) -> String {
-    Builder::empty().clean(html).to_string()
+    let spaced = html.replace('<', " <");
+    Builder::empty().clean(&spaced).to_string()
 }
 
-/// Whether a cleaned body shows nothing: no words and no photo. A post of photos alone has something to show.
+/// Whether a cleaned body shows nothing: no words and no uploaded photo. A post of photos alone has something to show.
 pub fn is_blank(html: &str) -> bool {
-    text(html).trim().is_empty() && !html.contains("<img")
+    text(html).trim().is_empty() && !html.contains(r#"src="/storage/news/"#)
+}
+
+pub fn word_count(html: &str) -> usize {
+    text(html).split_whitespace().count()
 }
 
 /// Whole minutes to read the body, at least one.
 pub fn reading_minutes(html: &str) -> usize {
-    text(html).split_whitespace().count().div_ceil(WORDS_PER_MINUTE).max(1)
+    word_count(html).div_ceil(WORDS_PER_MINUTE).max(1)
 }
 
 #[cfg(test)]
@@ -118,12 +128,15 @@ mod tests {
     #[test]
     fn a_body_of_photos_alone_is_not_blank() {
         assert!(is_blank(&clean("<p></p><p><br></p>")));
+        assert!(is_blank(&clean(r#"<img src="javascript:alert(1)" alt="">"#)));
+        assert!(is_blank(&clean(r#"<img src="https://evil.example/photo.jpg" alt="">"#)));
         assert!(!is_blank(&clean(r#"<img src="/storage/news/body/a.jpg" alt="">"#)));
         assert!(!is_blank(&clean("<p>Halo</p>")));
     }
 
     #[test]
     fn reading_time_rounds_up_to_whole_minutes() {
+        assert_eq!(word_count("<p>Satu</p><p>Dua</p>"), 2);
         assert_eq!(reading_minutes("<p>Satu dua tiga</p>"), 1);
         assert_eq!(reading_minutes(&format!("<p>{}</p>", "kata ".repeat(401))), 3);
     }

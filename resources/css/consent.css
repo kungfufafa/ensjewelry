@@ -53,6 +53,13 @@
     text-underline-offset: 3px;
 }
 
+html:not([data-motion='off']) .ens-consent__text a {
+    background-image: none;
+    padding-bottom: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .ens-consent__actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -90,8 +97,8 @@
 .ens-consent__close {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0 0;
     padding: 0;
     border: 0;
@@ -122,20 +129,16 @@
     }
 }
 
-/* On a phone the WhatsApp action bar owns the bottom strip while it is shown, so the banner rides above it. */
+/* Compact bottom sheet on phones; the WhatsApp action bar steps aside while it is open. */
 @media (max-width: 639px) {
-    .ens-consent {
-        padding: var(--s-4);
-    }
-
-    /* A compact bottom sheet; the WhatsApp action bar steps aside while it is open */
     .ens-consent {
         left: 0;
         right: 0;
         bottom: 0;
         max-width: none;
         gap: var(--s-2);
-        padding: var(--s-4) var(--gut) calc(var(--s-4) + env(safe-area-inset-bottom));
+        padding: var(--s-4) max(var(--gut), env(safe-area-inset-right)) calc(var(--s-4) + env(safe-area-inset-bottom))
+            max(var(--gut), env(safe-area-inset-left));
         border-width: 1px 0 0;
         border-radius: var(--r-md) var(--r-md) 0 0;
     }
@@ -145,23 +148,25 @@
     }
 
     .ens-consent__btn {
-        height: 42px;
+        height: 44px;
     }
 
     :root:has(.ens-consent) body > nav.actionbar {
         visibility: hidden;
         opacity: 0;
+        pointer-events: none;
     }
 
-    /* Keep the hero's buttons clear of the sheet on first load */
-    :root:has(.ens-consent) main > .hero.ens-hero {
+    /* Keep hero buttons clear of the sheet on first load (Home & tall error hero) */
+    :root:has(.ens-consent) main > .hero.ens-hero,
+    :root:has(.ens-consent) main > .ens-page-hero--tall {
         padding-bottom: 210px;
     }
 }
 
-/* While the banner is open, the end of the page can still scroll clear of it */
-:root:has(.ens-consent) body {
-    padding-bottom: 200px;
+/* Pad inside the dark footer instead of body so first-time visitors never see a white strip underneath it. */
+:root:has(.ens-consent) .ens-footer {
+    padding-bottom: calc(var(--s-6) + var(--bar) + 200px);
 }
 
 .ens-footer__legal-links {

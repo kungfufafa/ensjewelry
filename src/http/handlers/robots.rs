@@ -12,9 +12,40 @@ pub async fn show() -> Response {
          Disallow: /api/\n\
          Disallow: /up\n\
          \n\
+         User-agent: OAI-SearchBot\n\
+         Allow: /\n\
+         Disallow: /api/\n\
+         Disallow: /up\n\
+         \n\
+         User-agent: ChatGPT-User\n\
+         Allow: /\n\
+         Disallow: /api/\n\
+         Disallow: /up\n\
+         \n\
+         User-agent: PerplexityBot\n\
+         Allow: /\n\
+         Disallow: /api/\n\
+         Disallow: /up\n\
+         \n\
+         User-agent: Claude-SearchBot\n\
+         Allow: /\n\
+         Disallow: /api/\n\
+         Disallow: /up\n\
+         \n\
+         User-agent: Claude-User\n\
+         Allow: /\n\
+         Disallow: /api/\n\
+         Disallow: /up\n\
+         \n\
+         User-agent: Applebot\n\
+         Allow: /\n\
+         Disallow: /api/\n\
+         Disallow: /up\n\
+         \n\
          Sitemap: {}/sitemap.xml\n",
         site_origin(),
     );
 
     body.with_header("content-type", "text/plain; charset=utf-8")
+        .with_header("cache-control", "public, max-age=3600")
 }

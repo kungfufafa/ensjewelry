@@ -39,8 +39,9 @@ const fallbackGuidePhoto: GuidePhoto = {
 
 const guidePhotos: Record<string, GuidePhoto> = {
     'cara-memilih-cincin-nikah': {
-        source: photos.weddingCouple,
-        alt: 'Pasangan pengantin memperlihatkan cincin nikah mereka',
+        source: photos.hero,
+        alt: 'Pengantin mengenakan kalung, anting, dan cincin berlian',
+        position: '58% 14%',
     },
     'cara-mengukur-ukuran-cincin': {
         source: photos.weddingBands,

@@ -38,7 +38,7 @@ const NOTICE_MS = 8000;
  * when that site moves it. Only this site's own photos stay; the photo button stores the others here.
  */
 function withoutOutsidePhotos(html: string): { html: string; dropped: boolean } {
-    if (!html.includes('<img')) return { html, dropped: false };
+    if (!/<img\b/i.test(html)) return { html, dropped: false };
     const doc = new DOMParser().parseFromString(html, 'text/html');
     let dropped = false;
     doc.querySelectorAll('img').forEach((img) => {
@@ -144,6 +144,7 @@ function Toolbar({ editor }: { editor: Editor }) {
             orderedList: editor.isActive('orderedList'),
             blockquote: editor.isActive('blockquote'),
             link: editor.isActive('link'),
+            linkHref: (editor.getAttributes('link').href as string | undefined) ?? '',
             image: editor.isActive('image'),
             imageAlt: (editor.getAttributes('image').alt as string | null) ?? '',
             canUndo: editor.can().undo(),
@@ -207,13 +208,18 @@ function Toolbar({ editor }: { editor: Editor }) {
                 />
                 <Tool label="Garis pemisah" icon={IconDivider} onClick={() => chain().setHorizontalRule().run()} />
                 <Separator />
-                <Tool label="Tautan" icon={IconLink} active={state.link || linking} onClick={() => setLinking(true)} />
+                <Tool
+                    label="Tautan"
+                    icon={IconLink}
+                    active={state.link || linking}
+                    onClick={() => setLinking((was) => !was)}
+                />
                 <ImageUpload editor={editor} />
                 <Separator />
                 <Tool label="Urungkan" icon={IconUndo} disabled={!state.canUndo} onClick={() => chain().undo().run()} />
                 <Tool label="Ulangi" icon={IconRedo} disabled={!state.canRedo} onClick={() => chain().redo().run()} />
             </div>
-            {linking && <LinkBar editor={editor} onClose={() => setLinking(false)} />}
+            {linking && <LinkBar editor={editor} currentHref={state.linkHref} onClose={() => setLinking(false)} />}
             {state.image && !linking && <AltBar editor={editor} alt={state.imageAlt} />}
         </div>
     );
@@ -255,9 +261,12 @@ function Separator() {
     return <span aria-hidden="true" className="mx-1 h-5 w-px bg-ink/10" />;
 }
 
-function LinkBar({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+function LinkBar({ editor, currentHref, onClose }: { editor: Editor; currentHref: string; onClose: () => void }) {
     const id = useId();
-    const [href, setHref] = useState<string>(() => (editor.getAttributes('link').href as string | undefined) ?? '');
+    const [href, setHref] = useState<string>(currentHref);
+    useEffect(() => {
+        setHref(currentHref);
+    }, [currentHref]);
     const close = () => {
         onClose();
         editor.commands.focus();
@@ -265,8 +274,16 @@ function LinkBar({ editor, onClose }: { editor: Editor; onClose: () => void }) {
     const apply = () => {
         const url = href.trim();
         const chain = editor.chain().focus().extendMarkRange('link');
-        if (url === '') chain.unsetLink().run();
-        else chain.setLink({ href: /^(https?:|mailto:|tel:|\/)/i.test(url) ? url : `https://${url}` }).run();
+        if (url === '') {
+            chain.unsetLink().run();
+        } else {
+            const safeUrl = /^(\/(?!\/)|https?:|mailto:|tel:)/i.test(url)
+                ? url
+                : url.startsWith('//')
+                  ? `https:${url}`
+                  : `https://${url}`;
+            chain.setLink({ href: safeUrl }).run();
+        }
         onClose();
     };
 

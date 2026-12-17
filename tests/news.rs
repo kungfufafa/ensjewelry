@@ -103,7 +103,7 @@ async fn the_news_index_is_a_collection_page_with_a_feed(app: Application) -> la
         .link("alternate", &url::to("/berita/feed.xml"))
         .schema("CollectionPage")
         .schema("BreadcrumbList")
-        .missing("robots");
+        .meta("robots", "max-image-preview:large");
     Ok(())
 }
 
@@ -136,7 +136,7 @@ async fn each_category_has_its_own_page(app: Application) -> laravel::Result<()>
     app.get("/berita/kategori/promo")
         .await
         .assert_head()
-        .missing("robots")
+        .meta("robots", "max-image-preview:large")
         .title("Promo · Berita · En's Collections")
         .meta(
             "description",
@@ -188,7 +188,7 @@ async fn a_post_is_a_news_article_under_its_own_url(app: Application) -> laravel
         .meta("og:type", "article")
         .schema("NewsArticle")
         .schema("BreadcrumbList")
-        .missing("robots");
+        .meta("robots", "max-image-preview:large");
     app.get("/berita/promo-cincin-nikah")
         .await
         .assert_ok()
@@ -819,5 +819,96 @@ async fn photos_no_post_shows_are_deleted_after_a_week(app: Application) -> lara
     for path in unused {
         fake.assert_missing(path).await;
     }
+    Ok(())
+}
+
+#[laravel::test]
+async fn empty_news_index_is_noindex_and_excluded_from_sitemap(app: Application) -> laravel::Result<()> {
+    let origin = url::to("/");
+    app.travel_to(morning());
+
+    app.get("/berita")
+        .await
+        .assert_ok()
+        .assert_head()
+        .meta("robots", "noindex, follow");
+    app.get("/sitemap.xml")
+        .await
+        .assert_ok()
+        .assert_dont_see_html(&format!("<loc>{origin}/berita</loc>"));
+
+    live("Promo pembukaan", "promo-pembukaan").await?;
+
+    app.get("/berita")
+        .await
+        .assert_ok()
+        .assert_head()
+        .meta("robots", "max-image-preview:large");
+    app.get("/sitemap.xml")
+        .await
+        .assert_ok()
+        .assert_see_html(&format!("<loc>{origin}/berita</loc>"))
+        .assert_see_html("<lastmod>2026-12-01</lastmod>");
+    Ok(())
+}
+
+#[laravel::test]
+async fn scheduled_post_dates_and_feed_enrichment_stay_consistent(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("public")?;
+    let origin = url::to("/");
+    app.travel_to(morning());
+    let editor = editor().await?;
+
+    let mut fields = post("Pameran berlian Desember", "published");
+    fields.push(("published_at", "2026-12-05T09:30:00+07:00"));
+    app.post("/articles")
+        .form(fields)
+        .attach("cover", Attachment::fake_image("sampul.png", 2000, 1400))
+        .acting_as(&editor)
+        .await
+        .assert_redirect();
+
+    let scheduled = saved("pameran-berlian-desember").await?;
+    let published_iso = scheduled.published_at.expect("scheduled timestamp").to_string();
+    let cover = scheduled.cover_image.expect("stored cover");
+    let cover_url = format!("{origin}/storage/{cover}");
+
+    app.travel_to(at("2026-12-05T02:30:00Z"));
+    let response = app
+        .get("/berita/pameran-berlian-desember")
+        .header("host", "evil.example")
+        .await;
+    response
+        .assert_ok()
+        .assert_dont_see("evil.example")
+        .assert_see(&format!(r#""datePublished":"{published_iso}""#))
+        .assert_see(&format!(r#""dateModified":"{published_iso}""#))
+        .assert_see(r#""wordCount":"#)
+        .assert_see(r#""timeRequired":"PT1M""#)
+        .assert_head()
+        .link("canonical", &format!("{origin}/berita/pameran-berlian-desember"))
+        .meta("article:published_time", &published_iso)
+        .meta("article:modified_time", &published_iso)
+        .meta("og:image", &cover_url);
+
+    // Coverless articles still emit the sitewide share card in NewsArticle JSON-LD.
+    create!(Article::factory() {
+        title: "Kabar singkat tanpa foto",
+        slug: "kabar-tanpa-foto",
+        published_at: at("2026-12-05T01:00:00Z"),
+    })
+    .await?;
+    app.get("/berita/kabar-tanpa-foto")
+        .await
+        .assert_ok()
+        .assert_see(&format!(r#""image":["{origin}/ens/share-card.jpg"]"#));
+
+    app.get("/berita/feed.xml")
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "public, max-age=300")
+        .assert_see("<lastBuildDate>")
+        .assert_see("<content:encoded><![CDATA[")
+        .assert_see(&format!(r#"<media:content url="{cover_url}""#));
     Ok(())
 }

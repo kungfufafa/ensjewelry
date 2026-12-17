@@ -18,6 +18,8 @@ export interface ThemeRow {
     bannerText: string | null;
     /** The news post the banner links to; null links to a WhatsApp chat. */
     bannerArticleId: number | null;
+    bannerArticleTitle: string | null;
+    bannerArticleStatus: 'live' | 'scheduled' | 'draft' | null;
     schedule: ThemeSchedule | null;
 }
 

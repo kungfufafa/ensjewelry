@@ -55,7 +55,7 @@ async fn public_pages_have_a_canonical_link_and_a_share_url(app: Application) {
             .assert_head()
             .link("canonical", &url::to(path))
             .meta("og:url", &url::to(path))
-            .missing("robots");
+            .meta("robots", "max-image-preview:large");
     }
 }
 
@@ -242,7 +242,7 @@ async fn each_store_page_has_its_own_title_description_and_canonical_link(app: A
             .title(title)
             .link("canonical", &page)
             .meta("og:url", &page)
-            .missing("robots");
+            .meta("robots", "max-image-preview:large");
         app.get(format!("/store/{slug}"))
             .await
             .assert_ok()
@@ -284,12 +284,12 @@ async fn structured_data_names_only_the_stores_own_photographs(app: Application)
     app.get("/panduan/cara-mengukur-ukuran-cincin")
         .await
         .assert_see(&format!(r#""image":["{origin}/ens/photos/wedding-bands.webp"]"#));
-
-    // These two still show a stand-in photograph, which their data does not pass off as their own.
-    app.get("/store/paris-van-java").await.assert_dont_see(r#""image":"#);
     app.get("/panduan/cara-memilih-cincin-nikah")
         .await
-        .assert_dont_see(r#""image":"#);
+        .assert_see(&format!(r#""image":["{origin}/ens/photos/hero.webp"]"#));
+
+    // Paris Van Java still shows a stand-in photograph, which its data does not pass off as its own.
+    app.get("/store/paris-van-java").await.assert_dont_see(r#""image":"#);
 }
 
 #[laravel::test]
@@ -335,4 +335,83 @@ async fn llms_txt_sums_up_the_business_from_the_same_data_as_the_pages(app: Appl
         ))
         .assert_see(&format!("[Tentang kami]({origin}/tentang-kami)"))
         .assert_see(&format!("[Kebijakan privasi]({origin}/privasi)"));
+}
+
+#[laravel::test]
+async fn host_header_never_leaks_into_canonical_or_share_metadata(app: Application) {
+    let origin = url::to("/");
+    let share_card = format!("{origin}/ens/share-card.jpg");
+
+    for path in ["/", "/store/karanggetas", "/ukuran-cincin", "/privasi"] {
+        let expected = format!("{origin}{path}");
+        let response = app.get(path).header("host", "evil.example").await;
+        response
+            .assert_ok()
+            .assert_dont_see("evil.example")
+            .assert_head()
+            .link("canonical", &expected)
+            .meta("og:url", &expected)
+            .meta("og:image", &share_card);
+    }
+}
+
+#[laravel::test]
+async fn ring_sizes_and_privacy_pages_publish_structured_data(app: Application) {
+    app.get("/ukuran-cincin")
+        .await
+        .assert_ok()
+        .assert_see(&organization())
+        .assert_head()
+        .schema("WebPage")
+        .schema("WebApplication")
+        .schema("HowTo")
+        .schema("BreadcrumbList");
+
+    app.get("/privasi")
+        .await
+        .assert_ok()
+        .assert_head()
+        .schema("WebPage")
+        .schema("BreadcrumbList");
+}
+
+#[laravel::test]
+async fn robots_txt_sets_ai_search_crawler_policies(app: Application) {
+    app.get("/robots.txt")
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "public, max-age=3600")
+        .assert_see("User-agent: OAI-SearchBot")
+        .assert_see("User-agent: ChatGPT-User")
+        .assert_see("User-agent: PerplexityBot")
+        .assert_see("User-agent: Claude-SearchBot")
+        .assert_see("User-agent: Claude-User")
+        .assert_see("User-agent: Applebot");
+}
+
+#[laravel::test]
+async fn llms_txt_and_llms_full_txt_publish_complete_reference(app: Application) {
+    let origin = url::to("/");
+
+    app.get("/llms.txt")
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "public, max-age=300")
+        .assert_see(&format!("[Semua panduan]({origin}/panduan)"))
+        .assert_see(&format!("[Versi lengkap untuk AI]({origin}/llms-full.txt)"))
+        .assert_see("https://www.instagram.com/enscollections/")
+        .assert_see("https://www.threads.com/@enscollections")
+        .assert_dont_see("\n\n\n");
+
+    app.get("/llms-full.txt")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "text/plain; charset=utf-8")
+        .assert_header("cache-control", "public, max-age=300")
+        .assert_see("# En's Collections (Referensi Lengkap)")
+        .assert_see("## Store Resmi")
+        .assert_see("## Tabel Ukuran Cincin")
+        .assert_see("| Ukuran | Keliling dalam (mm) | Diameter dalam (mm) |")
+        .assert_see("Cara memilih cincin nikah")
+        .assert_see("Ya. Resize gratis untuk semua perhiasan En's Collections.");
 }

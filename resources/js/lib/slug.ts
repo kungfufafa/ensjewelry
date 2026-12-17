@@ -1,12 +1,15 @@
 /**
- * The address the server makes from a title or name when none is typed (src/news/slug.rs `from_text`): lowercase
- * letters and digits joined by hyphens, cut at a word four short of `max` so a numbered copy (`-2`) still fits.
+ * The address the server makes from a title or name when none is typed (src/news/slug.rs `from_text`, using
+ * `laravel_core`'s `.ascii().slug()`): converts `@` to `-at-`, strips apostrophes so "En's" becomes "ens",
+ * and joins lowercase letters and digits with hyphens, cut at a word four short of `max`.
  */
 export function slugify(text: string, max: number): string {
     const slug = text
         .normalize('NFKD')
         .replace(/[̀-ͯ]/g, '')
         .toLowerCase()
+        .replace(/['’]/g, '')
+        .replace(/@/g, '-at-')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
     const limit = max - 4;

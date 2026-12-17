@@ -1,7 +1,7 @@
 use laravel::auth::Auth;
 use laravel::head::schema::{Organization, Thing, WebSite};
 use laravel::head::{self, Head, Meta};
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
@@ -161,7 +161,11 @@ impl SeasonOnPage {
         let banner = match theme.banner_text {
             Some(text) => Some(Banner {
                 text,
-                path: live_post_path(theme.banner_article_id).await?,
+                path: if preview {
+                    preview_post_path(theme.banner_article_id).await?
+                } else {
+                    live_post_path(theme.banner_article_id).await?
+                },
             }),
             None => None,
         };
@@ -188,6 +192,20 @@ async fn live_post_path(id: Option<i64>) -> laravel::Result<Option<String>> {
         .map(|article| article.path()))
 }
 
+async fn preview_post_path(id: Option<i64>) -> laravel::Result<Option<String>> {
+    let Some(id) = id else {
+        return Ok(None);
+    };
+
+    Ok(Article::find(id).await?.map(|article| {
+        if article.is_live() {
+            article.path()
+        } else {
+            article.preview_path()
+        }
+    }))
+}
+
 async fn previewed(auth: &Auth<User>, id: i64) -> laravel::Result<Option<SeasonTheme>> {
     let allowed = auth
         .user()
@@ -202,7 +220,7 @@ async fn previewed(auth: &Auth<User>, id: i64) -> laravel::Result<Option<SeasonT
 
 const LATEST_NEWS: u64 = 3;
 
-pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::Result<Page> {
+pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::Result<Response> {
     head::merge(structured_data(&site_origin()));
 
     let preview = match query.tema {
@@ -217,6 +235,7 @@ pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::
         }
         None => live.map(|theme| (theme, false)),
     };
+    let preview_active = worn.as_ref().is_some_and(|(_, preview)| *preview);
     let season = match worn {
         Some((theme, preview)) => Some(SeasonOnPage::new(theme, preview).await?),
         None => None,
@@ -235,7 +254,7 @@ pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::
         news.push(ArticleCard::from_article(&article).await?);
     }
 
-    Ok(inertia::render(
+    let mut response = inertia::render(
         "Home",
         props! {
             stores,
@@ -246,7 +265,16 @@ pub async fn show(auth: Auth<User>, Query(query): Query<HomeQuery>) -> laravel::
                 season => season,
             }
         },
-    ))
+    )
+    .into_response();
+
+    if preview_active {
+        response = response
+            .with_header("cache-control", "private, no-store")
+            .with_header("x-robots-tag", "noindex, nofollow");
+    }
+
+    Ok(response)
 }
 
 /// Absolute URLs from `APP_URL`, so `@id`s match the canonical links on the production host.
@@ -255,6 +283,7 @@ fn structured_data(origin: &str) -> Head {
     let url = |path: &str| format!("{origin}{path}");
     let home = url("/");
     let organization_id = url("/#organization");
+    let website_id = url("/#website");
 
     // Each store's JewelryStore node lives on its own page (src/http/handlers/stores.rs), under that page's URL.
     let stores: Vec<_> = STORES
@@ -263,12 +292,13 @@ fn structured_data(origin: &str) -> Head {
         .collect();
 
     Head::new()
+        .canonical_url(&home)
         .meta_tag(Meta::property("og:url", &home))
         .schema(
             WebSite::new()
                 .name(&name)
                 .url(&home)
-                .set("@id", url("/#website"))
+                .set("@id", &website_id)
                 .set("inLanguage", "id")
                 .set("publisher", json!({ "@id": organization_id })),
         )
@@ -279,6 +309,7 @@ fn structured_data(origin: &str) -> Head {
                 .logo(url(LOGO_PATH))
                 .same_as([INSTAGRAM, THREADS])
                 .set("@id", &organization_id)
+                .set("image", url("/ens/share-card.jpg"))
                 .set("alternateName", ALTERNATE_NAMES)
                 .set("location", stores)
                 .set("areaServed", areas_served())
@@ -300,6 +331,8 @@ fn structured_data(origin: &str) -> Head {
                         "@type": "ContactPoint",
                         "contactType": "customer service",
                         "telephone": "+6285724534336",
+                        "url": "https://wa.me/6285724534336",
+                        "areaServed": "ID",
                         "availableLanguage": "id",
                     }),
                 ),
@@ -307,6 +340,8 @@ fn structured_data(origin: &str) -> Head {
         .schema(
             Thing::new("FAQPage")
                 .set("@id", url("/#faq"))
+                .set("url", &home)
+                .set("isPartOf", json!({ "@id": website_id }))
                 .set("inLanguage", "id")
                 .set("mainEntity", FAQS.iter().map(Faq::schema).collect::<Vec<_>>()),
         )

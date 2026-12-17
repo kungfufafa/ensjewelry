@@ -48,22 +48,23 @@ function nearestIndex(sizes: RingSize[], circumference: number) {
 }
 
 export function circumferenceOf(diameter: number) {
-    return diameter * Math.PI;
+    return Math.round(diameter * Math.PI * 10) / 10;
 }
 
 export function diameterOf(circumference: number) {
     return circumference / Math.PI;
 }
 
-/** "52", "52,5", "52.5" or "52 mm" as a number; anything else is not a measurement. */
+/** "52", "52,5", "52.5" or "52 mm" as a positive decimal number; rejects hex, scientific notation, and text. */
 export function parseMillimetres(text: string): number | undefined {
     const trimmed = text
         .trim()
         .replace(/\s*mm$/i, '')
-        .replace(',', '.');
-    const value = Number(trimmed);
+        .trim();
+    if (!/^\d+(?:[.,]\d+)?$/.test(trimmed)) return undefined;
+    const value = Number(trimmed.replace(',', '.'));
 
-    return trimmed !== '' && Number.isFinite(value) && value > 0 ? value : undefined;
+    return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 /** A measurement the Indonesian way, to one decimal and without a trailing zero: 52 and 16,6. */

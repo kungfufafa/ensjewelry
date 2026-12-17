@@ -1,58 +1,85 @@
+use std::collections::HashMap;
+
 use laravel::prelude::*;
+use laravel::time::civil::Date;
 
 use crate::http::handlers::guides::GUIDES;
+use crate::http::handlers::news::effective_modified;
 use crate::http::handlers::ring_sizes;
 use crate::http::handlers::stores::STORES;
 use crate::http::site_origin;
 use crate::models::{Article, NewsCategory};
 use crate::news;
 
-/// The public, indexable pages besides the stores'. Private pages answer with `noindex` and stay out of it.
-const PAGES: [&str; 6] = [
-    "/",
-    "/tentang-kami",
-    "/panduan",
-    ring_sizes::PATH,
-    "/berita",
-    "/privasi",
-];
+/// Static public, indexable pages besides the home page, stores, guides, and live news sections.
+const STATIC_PAGES: [&str; 3] = ["/tentang-kami", ring_sizes::PATH, "/privasi"];
 
 pub async fn show() -> laravel::Result<Response> {
     let origin = site_origin();
     let articles = Article::query()
         .filter(Article::live())
         .order_by(Article::published_at.desc())
+        .order_by(Article::id.desc())
         .get()
         .await?;
     // A category without a published post is an empty page, so it waits for its first one.
-    let categories: Vec<String> = NewsCategory::query()
+    let categories: Vec<NewsCategory> = NewsCategory::query()
         .has_where(NewsCategory::articles, Article::live())
         .order_by(NewsCategory::position)
         .order_by(NewsCategory::id)
         .get()
-        .await?
-        .iter()
-        .map(NewsCategory::path)
-        .collect();
+        .await?;
 
-    let mut urls: String = PAGES
+    let guide_lastmod: Option<Date> = GUIDES
         .iter()
-        .map(|path| (*path).to_owned())
-        .chain(STORES.iter().map(|store| store.path()))
-        .map(|path| format!("  <url><loc>{origin}{path}</loc></url>\n"))
-        .collect();
+        .filter_map(|guide| guide.updated.parse::<Date>().ok())
+        .max();
+
+    let mut latest_news_date: Option<Date> = None;
+    let mut category_dates: HashMap<i64, Date> = HashMap::new();
+    let mut article_entries = Vec::with_capacity(articles.len());
+    for article in &articles {
+        let modified = news::local_date(effective_modified(article))?;
+        latest_news_date = Some(latest_news_date.map_or(modified, |prev| prev.max(modified)));
+        category_dates
+            .entry(article.category_id)
+            .and_modify(|prev| *prev = (*prev).max(modified))
+            .or_insert(modified);
+        article_entries.push((article.path(), modified));
+    }
+
+    let home_lastmod = [guide_lastmod, latest_news_date].into_iter().flatten().max();
+    let mut urls = String::new();
+    match home_lastmod {
+        Some(date) => urls.push_str(&dated_url(&origin, "/", date)),
+        None => urls.push_str(&plain_url(&origin, "/")),
+    }
+    match guide_lastmod {
+        Some(date) => urls.push_str(&dated_url(&origin, "/panduan", date)),
+        None => urls.push_str(&plain_url(&origin, "/panduan")),
+    }
+    for path in STATIC_PAGES
+        .into_iter()
+        .map(str::to_owned)
+        .chain(STORES.iter().map(super::stores::Store::path))
+    {
+        urls.push_str(&plain_url(&origin, &path));
+    }
     for guide in &GUIDES {
         urls.push_str(&dated_url(&origin, &guide.path(), guide.updated));
     }
-    for path in categories {
-        urls.push_str(&format!("  <url><loc>{origin}{path}</loc></url>\n"));
-    }
-    for article in &articles {
-        urls.push_str(&dated_url(
-            &origin,
-            &article.path(),
-            news::local_date(article.updated_at)?,
-        ));
+    if let Some(news_date) = latest_news_date {
+        urls.push_str(&dated_url(&origin, Article::INDEX_PATH, news_date));
+        for category in categories {
+            let path = category.path();
+            match category_dates.get(&category.id) {
+                Some(date) => urls.push_str(&dated_url(&origin, &path, date)),
+                None => urls.push_str(&plain_url(&origin, &path)),
+            }
+        }
+        for (path, date) in article_entries {
+            urls.push_str(&dated_url(&origin, &path, date));
+        }
     }
 
     let body = format!(
@@ -62,10 +89,27 @@ pub async fn show() -> laravel::Result<Response> {
          </urlset>\n"
     );
 
-    Ok(body.with_header("content-type", "application/xml; charset=utf-8"))
+    Ok(body
+        .with_header("content-type", "application/xml; charset=utf-8")
+        .with_header("cache-control", "public, max-age=300"))
+}
+
+fn plain_url(origin: &str, path: &str) -> String {
+    format!("  <url><loc>{}</loc></url>\n", escape(&format!("{origin}{path}")))
 }
 
 /// A page that knows the day its text last changed, written as `YYYY-MM-DD`.
 fn dated_url(origin: &str, path: &str, changed: impl std::fmt::Display) -> String {
-    format!("  <url><loc>{origin}{path}</loc><lastmod>{changed}</lastmod></url>\n")
+    format!(
+        "  <url><loc>{}</loc><lastmod>{changed}</lastmod></url>\n",
+        escape(&format!("{origin}{path}")),
+    )
+}
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
 }

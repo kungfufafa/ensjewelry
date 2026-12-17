@@ -220,6 +220,7 @@ async fn related(article: &Article) -> laravel::Result<Vec<ArticleCard>> {
         .with(Article::category)
         .filter(Article::live() & Article::id.ne(article.id) & Article::category_id.eq(article.category_id))
         .order_by(Article::published_at.desc())
+        .order_by(Article::id.desc())
         .limit(RELATED)
         .get()
         .await?;
@@ -230,6 +231,7 @@ async fn related(article: &Article) -> laravel::Result<Vec<ArticleCard>> {
                 .with(Article::category)
                 .filter(Article::live() & Article::id.ne(article.id) & Article::category_id.ne(article.category_id))
                 .order_by(Article::published_at.desc())
+                .order_by(Article::id.desc())
                 .limit(missing)
                 .get()
                 .await?,
@@ -274,6 +276,11 @@ fn listing_head(category: Option<&NewsCategory>, listing: &Listing, origin: &str
         1 => title,
         number => format!("{title} · Halaman {number}"),
     };
+    let description = match listing.current_page {
+        1 => description,
+        number => format!("{description} · Halaman {number}"),
+    };
+    let offset = (listing.current_page - 1) * PER_PAGE;
     let items: Vec<_> = listing
         .articles
         .iter()
@@ -281,7 +288,7 @@ fn listing_head(category: Option<&NewsCategory>, listing: &Listing, origin: &str
         .map(|(index, article)| {
             json!({
                 "@type": "ListItem",
-                "position": index + 1,
+                "position": offset + (index as u64) + 1,
                 "url": format!("{origin}{}", article.path),
                 "name": article.title,
             })
@@ -300,8 +307,8 @@ fn listing_head(category: Option<&NewsCategory>, listing: &Listing, origin: &str
     if let Some(next) = &listing.next_path {
         head = head.next_page(format!("{origin}{next}"));
     }
-    // A category waiting for its first post is a thin page; it stays out of the sitemap for the same reason...
-    if category.is_some() && listing.articles.is_empty() {
+    // An empty news or category page offers no articles yet, so wait until its first live post to index it.
+    if listing.articles.is_empty() {
         head = head.robots([Robots::NoIndex, Robots::Follow]);
     }
 
@@ -313,7 +320,14 @@ fn listing_head(category: Option<&NewsCategory>, listing: &Listing, origin: &str
         .set("inLanguage", "id")
         .set("isPartOf", json!({ "@id": format!("{origin}/#website") }));
     if !items.is_empty() {
-        collection = collection.set("mainEntity", json!({ "@type": "ItemList", "itemListElement": items }));
+        collection = collection.set(
+            "mainEntity",
+            json!({
+                "@type": "ItemList",
+                "numberOfItems": items.len(),
+                "itemListElement": items,
+            }),
+        );
     }
 
     let mut crumbs = Breadcrumbs::new()
@@ -326,6 +340,20 @@ fn listing_head(category: Option<&NewsCategory>, listing: &Listing, origin: &str
     head.schema(collection).schema(crumbs)
 }
 
+pub(crate) fn absolute_url(origin: &str, url: &str) -> String {
+    if url.starts_with('/') {
+        format!("{origin}{url}")
+    } else {
+        url.to_owned()
+    }
+}
+
+pub(crate) fn effective_modified(article: &Article) -> Timestamp {
+    article
+        .published_at
+        .map_or(article.updated_at, |published| article.updated_at.max(published))
+}
+
 fn article_head(article: &Article, cover: Option<&Cover>, origin: &str) -> Head {
     let name = laravel::config().app.name.clone();
     let page = format!("{origin}{}", article.path());
@@ -334,6 +362,9 @@ fn article_head(article: &Article, cover: Option<&Cover>, origin: &str) -> Head 
         .meta_description
         .clone()
         .unwrap_or_else(|| article.excerpt.limit(160));
+    let modified_at = effective_modified(article);
+    let words = body::word_count(&article.body);
+    let minutes = body::reading_minutes(&article.body);
 
     let mut head = Head::new()
         .title(article.meta_title.as_deref().unwrap_or(&article.title))
@@ -342,7 +373,7 @@ fn article_head(article: &Article, cover: Option<&Cover>, origin: &str) -> Head 
         .meta_tag(Meta::property("og:url", &page))
         .og_type(OgType::Article)
         .meta_tag(Meta::property("article:section", &article.category.name))
-        .meta_tag(Meta::property("article:modified_time", article.updated_at.to_string()))
+        .meta_tag(Meta::property("article:modified_time", modified_at.to_string()))
         .feed(Feed::rss(format!("{origin}{FEED_PATH}")).title(FEED_TITLE));
     let mut schema = Thing::new("NewsArticle")
         .set("@id", format!("{page}#article"))
@@ -352,7 +383,9 @@ fn article_head(article: &Article, cover: Option<&Cover>, origin: &str) -> Head 
         .set("mainEntityOfPage", &page)
         .set("inLanguage", "id")
         .set("articleSection", &article.category.name)
-        .set("dateModified", article.updated_at.to_string())
+        .set("wordCount", words)
+        .set("timeRequired", format!("PT{minutes}M"))
+        .set("dateModified", modified_at.to_string())
         .set("author", organization.clone())
         .set("publisher", organization)
         .set("isPartOf", json!({ "@id": format!("{origin}/#website") }));
@@ -362,13 +395,16 @@ fn article_head(article: &Article, cover: Option<&Cover>, origin: &str) -> Head 
         schema = schema.set("datePublished", at.to_string());
     }
     if let Some(cover) = cover {
+        let image_url = absolute_url(origin, &cover.src);
         head = head.og_image(
-            OgImage::new(&cover.src)
+            OgImage::new(&image_url)
                 .alt(&cover.alt)
                 .size(cover.width, cover.height)
                 .mime(ImageType::Jpeg),
         );
-        schema = schema.set("image", json!([cover.src]));
+        schema = schema.set("image", json!([image_url]));
+    } else {
+        schema = schema.set("image", json!([format!("{origin}/ens/share-card.jpg")]));
     }
 
     head.schema(schema).schema(

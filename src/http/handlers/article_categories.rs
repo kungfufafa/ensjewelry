@@ -1,4 +1,5 @@
 use laravel::auth::Auth;
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -72,11 +73,19 @@ pub struct CategoryForm {
 impl CategoryForm {
     /// The slug to save: the one typed, or one made from the name. Either must not be another category's.
     async fn slug(&self, current: Option<i64>) -> laravel::Result<String> {
-        let taken = NewsCategory::query()
-            .filter(NewsCategory::name.eq(&self.name))
-            .filter(current.map(|id| NewsCategory::id.ne(id)))
-            .exists()
-            .await?;
+        let name = self.name.as_str();
+        let taken = match current {
+            Some(id) => {
+                db::query!("SELECT 1 FROM news_categories WHERE LOWER(name) = LOWER({name}) AND id != {id} LIMIT 1")
+                    .scalar::<i64>()
+                    .await?
+                    .is_some()
+            }
+            None => db::query!("SELECT 1 FROM news_categories WHERE LOWER(name) = LOWER({name}) LIMIT 1")
+                .scalar::<i64>()
+                .await?
+                .is_some(),
+        };
         if taken {
             invalid!(name => "Nama ini sudah dipakai kategori lain.");
         }
@@ -102,18 +111,24 @@ impl CategoryForm {
 
 pub async fn store(auth: Auth<User>, Valid(input): Valid<CategoryForm>) -> laravel::Result<Redirect> {
     editor(&auth).await?;
-    let slug = input.slug(None).await?;
-    let last = NewsCategory::query().max(NewsCategory::position).await?;
 
-    let category = create!(NewsCategory {
-        name: &input.name,
-        slug: &slug,
-        description: input.description.clone(),
-        position: last.unwrap_or(0) + 1,
+    let category = db::transaction(async |_| {
+        let slug = input.slug(None).await?;
+        let last = NewsCategory::query().max(NewsCategory::position).await?;
+
+        let category = create!(NewsCategory {
+            name: &input.name,
+            slug: &slug,
+            description: input.description.clone(),
+            position: last.unwrap_or(0) + 1,
+        })
+        .await?;
+        // A new category may take an address another one left; the address now belongs to it.
+        forget_redirect(&slug).await?;
+
+        Ok(category)
     })
     .await?;
-    // A new category may take an address another one left; the address now belongs to it.
-    forget_redirect(&slug).await?;
 
     Ok(Redirect::route(index, ()).with("status", format!("Kategori \"{}\" ditambahkan.", category.name)))
 }
@@ -124,47 +139,56 @@ pub async fn update(
     Valid(input): Valid<CategoryForm>,
 ) -> laravel::Result<Redirect> {
     editor(&auth).await?;
-    let slug = input.slug(Some(category.id)).await?;
     let old_slug = category.slug.clone();
 
-    update!(category {
-        name: &input.name,
-        slug: &slug,
-        description: input.description.clone(),
+    let name = db::transaction(async |_| {
+        let slug = input.slug(Some(category.id)).await?;
+
+        update!(category {
+            name: &input.name,
+            slug: &slug,
+            description: input.description.clone(),
+        })
+        .await?;
+
+        if old_slug != slug {
+            forget_redirect(&slug).await?;
+            create!(NewsCategoryRedirect {
+                slug: &old_slug,
+                category_id: category.id,
+            })
+            .await?;
+        }
+
+        Ok(category.name)
     })
     .await?;
 
-    if old_slug != slug {
-        forget_redirect(&slug).await?;
-        create!(NewsCategoryRedirect {
-            slug: &old_slug,
-            category_id: category.id,
-        })
-        .await?;
-    }
-
-    Ok(Redirect::route(index, ()).with("status", format!("Kategori \"{}\" tersimpan.", category.name)))
+    Ok(Redirect::route(index, ()).with("status", format!("Kategori \"{name}\" tersimpan.")))
 }
 
 pub async fn destroy(auth: Auth<User>, category: NewsCategory) -> laravel::Result<Redirect> {
     editor(&auth).await?;
-
-    // Every post keeps a category, so the posts move first; deleting them along with it would be a surprise.
-    let posts = Article::query()
-        .filter(Article::category_id.eq(category.id))
-        .count()
-        .await?;
-    if posts > 0 {
-        invalid!(category => format!(
-            "Masih ada {posts} berita di kategori ini. Pindahkan beritanya ke kategori lain dulu."
-        ));
-    }
-    if NewsCategory::query().count().await? <= 1 {
-        invalid!(category => "Minimal harus ada satu kategori.");
-    }
-
+    let id = category.id;
     let name = category.name.clone();
-    category.delete().await?;
+
+    db::transaction(async |_| {
+        // Every post keeps a category, so the posts move first; deleting them along with it would be a surprise.
+        let posts = Article::query().filter(Article::category_id.eq(id)).count().await?;
+        if posts > 0 {
+            invalid!(category => format!(
+                "Masih ada {posts} berita di kategori ini. Pindahkan beritanya ke kategori lain dulu."
+            ));
+        }
+        if NewsCategory::query().count().await? <= 1 {
+            invalid!(category => "Minimal harus ada satu kategori.");
+        }
+
+        NewsCategory::destroy([id]).await?;
+
+        Ok(())
+    })
+    .await?;
 
     Ok(Redirect::route(index, ()).with("status", format!("Kategori \"{name}\" dihapus.")))
 }

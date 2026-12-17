@@ -34,6 +34,7 @@ fn structured_data(origin: &str) -> Head {
     Head::new()
         .exact_title(TITLE)
         .description(DESCRIPTION)
+        .canonical_url(&page)
         .meta_tag(Meta::property("og:url", &page))
         .schema(
             Thing::new("AboutPage")

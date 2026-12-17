@@ -25,6 +25,9 @@ pub struct Guide {
     #[serde(skip)]
     seo_title: &'static str,
     pub description: &'static str,
+    /// When first published, as `YYYY-MM-DD`.
+    #[serde(skip)]
+    pub published: &'static str,
     /// When the text last changed, as `YYYY-MM-DD`.
     pub updated: &'static str,
     /// The guide's own photograph under `public/`, the one across the top of its page (`guidePhotos` in
@@ -77,8 +80,9 @@ pub const GUIDES: [Guide; 3] = [
         seo_title: "Cara memilih cincin nikah: bahan, model, dan ukuran · En's Collections",
         description: "Panduan memilih cincin nikah: membandingkan emas, silver, dan palladium, memilih model dan \
                       lebar cincin, mengukur jari, dan apa yang perlu ditanyakan sebelum membeli.",
+        published: "2026-12-12",
         updated: "2026-12-14",
-        photo: None,
+        photo: Some("/ens/photos/hero.webp"),
         sections: &[
             Section {
                 heading: "Mulai dari anggaran dan jadwal",
@@ -188,6 +192,7 @@ pub const GUIDES: [Guide; 3] = [
         seo_title: "Cara mengukur ukuran cincin di rumah · En's Collections",
         description: "Cara mengukur ukuran jari dengan kertas atau cincin yang sudah pas, cara menghitung keliling \
                       dari diameter, dan tips agar cincin lamaran atau cincin nikah tidak kesempitan.",
+        published: "2026-12-12",
         updated: "2026-12-12",
         photo: Some("/ens/photos/wedding-bands.webp"),
         sections: &[
@@ -269,6 +274,7 @@ pub const GUIDES: [Guide; 3] = [
         seo_title: "Cara memilih cincin lamaran berlian: 4C dan tips · En's Collections",
         description: "Panduan memilih cincin lamaran berlian: arti cut, color, clarity, dan carat, memilih bentuk \
                       dan model, menebak ukuran jari, dan apa yang perlu ditanyakan ke toko.",
+        published: "2026-12-12",
         updated: "2026-12-14",
         photo: Some("/ens/photos/diamonds.webp"),
         sections: &[
@@ -375,7 +381,28 @@ impl Guide {
 
     /// One Markdown list item for llms.txt.
     pub fn llms_entry(&self, origin: &str) -> String {
-        format!("- [{}]({origin}{}): {}", self.title, self.path(), self.description)
+        format!(
+            "- [{}]({origin}{}) (diperbarui {}): {}",
+            self.title,
+            self.path(),
+            self.updated,
+            self.description
+        )
+    }
+
+    fn word_count(&self) -> usize {
+        self.sections
+            .iter()
+            .map(|section| {
+                section.heading.split_whitespace().count()
+                    + section
+                        .paragraphs
+                        .iter()
+                        .chain(section.points.iter())
+                        .map(|text| text.split_whitespace().count())
+                        .sum::<usize>()
+            })
+            .sum()
     }
 
     fn head(&self, origin: &str) -> Head {
@@ -389,7 +416,9 @@ impl Guide {
             .set("url", &page)
             .set("mainEntityOfPage", &page)
             .set("inLanguage", "id")
-            .set("datePublished", self.updated)
+            .set("articleSection", "Panduan")
+            .set("wordCount", self.word_count())
+            .set("datePublished", self.published)
             .set("dateModified", self.updated)
             .set("author", organization.clone())
             .set("publisher", organization)
@@ -398,18 +427,43 @@ impl Guide {
             article = article.set("image", json!([format!("{origin}{photo}")]));
         }
 
-        Head::new()
+        let mut head = Head::new()
             .exact_title(self.seo_title)
             .description(self.description)
+            .canonical_url(&page)
             .meta_tag(Meta::property("og:url", &page))
             .og_type(OgType::Article)
+            .meta_tag(Meta::property("article:published_time", self.published))
+            .meta_tag(Meta::property("article:modified_time", self.updated))
+            .meta_tag(Meta::property("article:section", "Panduan"))
             .schema(article)
             .schema(
                 Breadcrumbs::new()
                     .item(&name, format!("{origin}/"))
                     .item("Panduan", format!("{origin}{INDEX_PATH}"))
                     .item(self.title, &page),
-            )
+            );
+
+        if let Some(steps_section) = self.sections.iter().find(|section| section.ordered) {
+            let steps: Vec<_> = steps_section
+                .points
+                .iter()
+                .enumerate()
+                .map(|(index, step)| json!({ "@type": "HowToStep", "position": index + 1, "text": step }))
+                .collect();
+            let mut howto = Thing::new("HowTo")
+                .set("@id", format!("{page}#howto"))
+                .set("name", self.title)
+                .set("description", self.description)
+                .set("inLanguage", "id")
+                .set("step", steps);
+            if let Some(photo) = self.photo {
+                howto = howto.set("image", format!("{origin}{photo}"));
+            }
+            head = head.schema(howto);
+        }
+
+        head
     }
 }
 
@@ -459,6 +513,7 @@ fn index_head(origin: &str) -> Head {
     Head::new()
         .exact_title(INDEX_TITLE)
         .description(INDEX_DESCRIPTION)
+        .canonical_url(&page)
         .meta_tag(Meta::property("og:url", &page))
         .schema(
             Thing::new("CollectionPage")
@@ -468,7 +523,14 @@ fn index_head(origin: &str) -> Head {
                 .set("description", INDEX_DESCRIPTION)
                 .set("inLanguage", "id")
                 .set("isPartOf", json!({ "@id": format!("{origin}/#website") }))
-                .set("mainEntity", json!({ "@type": "ItemList", "itemListElement": items })),
+                .set(
+                    "mainEntity",
+                    json!({
+                        "@type": "ItemList",
+                        "numberOfItems": items.len(),
+                        "itemListElement": items,
+                    }),
+                ),
         )
         .schema(
             Breadcrumbs::new()

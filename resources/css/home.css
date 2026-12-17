@@ -3,6 +3,43 @@
     width: auto;
 }
 
+@media (max-width: 639px) {
+    .nav__logo img {
+        height: 30px;
+    }
+
+    .nav:not(.is-open) .nav__actions {
+        display: none;
+    }
+
+    .nav:not(.is-open) .nav__toggle {
+        margin-left: auto;
+    }
+
+    body.nav-locked > nav.actionbar {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+@media (scripting: none) and (max-width: 639px) {
+    .nav:not(.is-open) .nav__actions {
+        display: flex;
+        margin-left: auto;
+    }
+}
+
+/* Safe-area padding for notched screens in landscape */
+.nav__bar {
+    padding-inline: max(0px, env(safe-area-inset-left)) max(0px, env(safe-area-inset-right));
+}
+
+body > nav.actionbar {
+    padding-left: max(var(--gut), env(safe-area-inset-left));
+    padding-right: max(var(--gut), env(safe-area-inset-right));
+}
+
 /*
  * The pages under a word of the menu. On a wide screen they open in a band below the bar, drawn like the design
  * system's own .nav__menu (a hairline above and below, no shadow) and opened the same way, by hover or focus after
@@ -29,6 +66,7 @@
 
 .ens-menu__columns {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--s-8);
 }
 
@@ -58,7 +96,8 @@
 
 @media (min-width: 1024px) {
     .nav__item:hover > .ens-menu,
-    .nav__item:focus-within > .ens-menu {
+    .nav__item:focus-within > .ens-menu,
+    .nav__item.is-touch-open > .ens-menu {
         opacity: 1;
         visibility: visible;
         transform: none;
@@ -66,15 +105,36 @@
         transition-delay: 150ms;
     }
 
+    .nav__item.is-touch-open > .ens-menu {
+        transition-delay: 0ms;
+    }
+
     /* A link was followed or Escape pressed: the band goes at once, whatever still hovers its word. */
-    .nav.is-dismissed .nav__item > .ens-menu {
+    .nav.is-dismissed .nav__item:not(.is-touch-open) > .ens-menu {
         opacity: 0;
         visibility: hidden;
         transition: none;
     }
 
+    .nav__link[data-active-wide='true']::after {
+        content: '';
+        position: absolute;
+        left: var(--s-3);
+        right: var(--s-3);
+        bottom: -2px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+    }
+
     .ens-nav__sheet-only {
         display: none;
+    }
+}
+
+@media (min-width: 1024px) and (pointer: coarse) {
+    .ens-menu a {
+        min-height: 44px;
     }
 }
 
@@ -106,6 +166,57 @@
 
     .ens-menu__wide-only {
         display: none;
+    }
+}
+
+/* Prevent awkward mid-word splits in brand names and Indonesian words on narrow phones. */
+h1,
+h2,
+h3,
+h4 {
+    hyphens: manual;
+}
+
+/* Story display typography baked in upfront so SSR/first paint has zero FOUC before moment.css loads. */
+.mo-wh__text {
+    max-width: 960px;
+    font-family: var(--font-display);
+    font-size: var(--t-h2);
+    font-weight: var(--display-weight);
+    line-height: 1.16;
+    letter-spacing: var(--display-tracking);
+    text-wrap: pretty;
+}
+
+/* Text-style secondary buttons stay unboxed on hover and active even with motion.css loaded after system.css. */
+html[data-buttons='arrow']:not([data-motion='off']) .btn--secondary:hover,
+html[data-buttons='arrow']:not([data-motion='off']) .btn--secondary:active {
+    background: none;
+    border-color: transparent;
+}
+
+/* Drawn arrows wrapped inside .ens-more (tiles, wedding products, featured news) animate like direct-child arrows. */
+:is(a, button):focus-visible .ens-more > .m-arrow .m-arrow__stem {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--m-in);
+}
+
+:is(a, button):focus-visible .ens-more > .m-arrow .m-arrow__head {
+    transform: translateX(3px);
+    transition-duration: var(--m-in);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    :is(a, button):hover .ens-more > .m-arrow .m-arrow__stem {
+        opacity: 1;
+        transform: none;
+        transition-duration: var(--m-in);
+    }
+
+    :is(a, button):hover .ens-more > .m-arrow .m-arrow__head {
+        transform: translateX(3px);
+        transition-duration: var(--m-in);
     }
 }
 
@@ -865,7 +976,12 @@ main > section.ens-services:not(.hero) {
     max-width: 30ch;
 }
 
-/* An error page's footer has three columns, and on a wide screen they still spread edge to edge. */
+@media (min-width: 640px) and (max-width: 1023px) {
+    .ens-footer__cols:has(> :nth-child(3):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 @media (min-width: 1024px) {
     .ens-footer__cols:has(> :nth-child(3):last-child) {
         grid-template-columns: repeat(3, max-content);
@@ -938,7 +1054,7 @@ main > section.ens-services:not(.hero) {
     padding: var(--s-2) 0 var(--s-7);
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 18cqi;
+    font-size: 16.8cqi;
     font-weight: var(--display-weight);
     font-variation-settings:
         'opsz' 144,
@@ -983,10 +1099,35 @@ main > section.ens-services:not(.hero) {
 
 /* --- Responsive QA fixes --- */
 
-/* Small desktops (1024-1279): the place type's 120px gutter leaves the split nav and grids too little room */
-@media (min-width: 1024px) and (max-width: 1279px) {
+/* Graduated desktop gutter & split-nav spacing so 1024px nav never crowds the centered logo and 1280px doesn't snap narrow. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+    html[data-type='place'] {
+        --gut: 40px;
+    }
+
+    .nav--split .nav__bar {
+        gap: var(--s-5);
+    }
+
+    .nav__links {
+        gap: var(--s-2);
+    }
+
+    .nav__link[data-active-wide='true']::after {
+        left: var(--s-2);
+        right: var(--s-2);
+    }
+}
+
+@media (min-width: 1200px) and (max-width: 1399px) {
     html[data-type='place'] {
         --gut: 56px;
+    }
+}
+
+@media (min-width: 1400px) {
+    html[data-type='place'] {
+        --gut: clamp(64px, 7vw, 120px);
     }
 }
 
@@ -1023,13 +1164,20 @@ html[data-buttons='arrow'] .btn--secondary {
     }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 520px) {
     .ens-services__list {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
-/* Touch screens: footer links and text links get a comfortable hit area without changing the look */
+/* Keep .link underline directly under its text on all viewports while giving standalone links a 44px hit box via ::before. */
+@media (max-width: 639px) {
+    .link {
+        min-height: 0;
+    }
+}
+
+/* Touch screens: footer links and standalone links get a 44px hit area without detaching underlines. */
 @media (pointer: coarse), (max-width: 1023px) {
     .ens-footer__cols ul {
         gap: 0;
@@ -1037,14 +1185,30 @@ html[data-buttons='arrow'] .btn--secondary {
 
     .ens-footer__cols a,
     .ens-footer__social a,
-    .ens-footer__legal a {
+    .ens-footer__legal a,
+    .ens-footer__legal .ens-link-button {
         display: inline-flex;
         align-items: center;
-        min-height: 40px;
+        min-height: 44px;
     }
 
-    .ens-visit .link {
-        min-height: 40px;
+    .ens-visit .link,
+    .ens-story__text > .link,
+    .ens-reasons__intro > .link,
+    .ens-news-more > .link,
+    .ens-head .link {
+        position: relative;
+        min-height: 0;
+    }
+
+    .ens-visit .link::before,
+    .ens-story__text > .link::before,
+    .ens-reasons__intro > .link::before,
+    .ens-news-more > .link::before,
+    .ens-head .link::before {
+        content: '';
+        position: absolute;
+        inset: -11px -4px;
     }
 }
 

@@ -38,7 +38,7 @@ export function useReveal(): void {
             },
             // The root reaches far above the screen, so a block already scrolled past (a fast scroll, a
             // jump from the menu) counts as seen and shows, and scrolling back up never finds a gap.
-            { rootMargin: '100000px 0px -12% 0px', threshold: 0.12 },
+            { rootMargin: '100000px 0px -12% 0px', threshold: 0.01 },
         );
 
         waiting.forEach((_, target) => observer.observe(target));

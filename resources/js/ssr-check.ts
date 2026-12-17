@@ -153,6 +153,29 @@ const pages: CheckedPage[] = [
         expected: ['data-season="kilau"', 'fx-glint', 'season-preview-note', 'Hari Ibu'],
     },
     {
+        // A banner without a linked news post offers a WhatsApp chat whose SSR anchor reads cleanly without duplicate text.
+        page: {
+            component: 'Home',
+            props: {
+                errors: {},
+                stores: [karanggetas],
+                reasons: [],
+                faqs: [],
+                news: [],
+                season: {
+                    look: 'valentine',
+                    name: 'Valentine',
+                    banner: { text: 'Koleksi Valentine siap dipesan', path: null },
+                    preview: false,
+                },
+            },
+            url: '/',
+            version: null,
+        },
+        expected: ['class="season-bar"', 'Koleksi Valentine siap dipesan', 'Tanya lewat ', 'WhatsApp'],
+        absent: ['Tanya lewat WhatsAppWhatsApp'],
+    },
+    {
         page: {
             component: 'Store',
             props: { errors: {}, store: karanggetas, others: [], stores: [karanggetas] },
@@ -180,6 +203,15 @@ const pages: CheckedPage[] = [
             version: null,
         },
         expected: ['<h1', 'Tentang En&#x27;s Collections', 'sertifikat GIA', 'Design Your Own Style', guideCard.title],
+    },
+    {
+        page: {
+            component: 'Guides',
+            props: { errors: {}, guides: [guideCard], stores: [karanggetas] },
+            url: '/panduan',
+            version: null,
+        },
+        expected: ['<h1', 'Panduan membeli cincin dan perhiasan', guideCard.title, 'href="/ukuran-cincin"'],
     },
     {
         page: {
@@ -260,6 +292,44 @@ const pages: CheckedPage[] = [
             'Konsultasi cincin dan perhiasan',
             'Jl. Karanggetas No. 216',
         ],
+    },
+    {
+        page: {
+            component: 'News',
+            props: {
+                errors: {},
+                listing: {
+                    articles: [newsCard],
+                    currentPage: 2,
+                    lastPage: 2,
+                    previousPath: '/berita/kategori/promo',
+                    nextPath: null,
+                },
+                categories: [promo],
+                current: 'promo',
+                description: 'Promo perhiasan dari En’s Collections.',
+                stores: [karanggetas],
+            },
+            url: '/berita/kategori/promo?page=2',
+            version: null,
+        },
+        expected: ['<h1', 'Promo', 'Halaman <!-- -->2<!-- --> dari <!-- -->2', 'Lebih baru', newsCard.title],
+    },
+    {
+        page: {
+            component: 'News',
+            props: {
+                errors: {},
+                listing: { articles: [], currentPage: 1, lastPage: 1, previousPath: null, nextPath: null },
+                categories: [promo],
+                current: null,
+                description: 'Kabar terbaru dari En’s Collections.',
+                stores: [karanggetas],
+            },
+            url: '/berita',
+            version: null,
+        },
+        expected: ['<h1', 'Belum ada berita', 'Chat WhatsApp'],
     },
     {
         page: {

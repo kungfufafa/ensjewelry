@@ -42,11 +42,11 @@ async fn the_home_page_has_search_and_share_metadata(app: Application) {
         .meta("og:image", &format!("{origin}/ens/share-card.jpg"))
         .meta("og:image:width", "1200")
         .meta("og:image:height", "630")
-        .link("canonical", &origin)
+        .link("canonical", &format!("{origin}/"))
         .has("description")
         .has("icon")
         .has("apple-touch-icon")
-        .missing("robots");
+        .meta("robots", "max-image-preview:large");
 }
 
 #[laravel::test]
@@ -186,7 +186,7 @@ async fn a_themed_home_page_keeps_its_metadata_and_canonical_link(app: Applicati
             "Cincin lamaran, cincin nikah, dan perhiasan berlian di Cirebon (Karanggetas, CSB Mall) dan Bandung \
              (Paris Van Java). Chat lewat WhatsApp.",
         )
-        .link("canonical", &origin);
+        .link("canonical", &format!("{origin}/"));
     Ok(())
 }
 

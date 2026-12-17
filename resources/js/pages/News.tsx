@@ -66,7 +66,7 @@ export default function News({ listing, categories, current, description, stores
                     {featured && <FeaturedArticle article={featured} />}
 
                     {rest.length > 0 && (
-                        <div className="ens-news-list__grid" data-rv="up">
+                        <div className="ens-news-list__grid">
                             <NewsCards articles={rest} />
                         </div>
                     )}
@@ -103,14 +103,14 @@ export default function News({ listing, categories, current, description, stores
 /** The newest post, large: its photo beside the title and summary, the whole block one link. */
 function FeaturedArticle({ article }: { article: ArticleCard }) {
     return (
-        <article className="ens-news-feature">
+        <article className="ens-news-feature" data-rv="up">
             <div className="ens-news-feature__media">
                 {article.cover ? (
                     <img
                         className="ens-news-feature__cover"
                         src={article.cover.src}
                         srcSet={coverSrcSet(article.cover)}
-                        sizes="(max-width: 899px) 100vw, 680px"
+                        sizes="(max-width: 1023px) 100vw, 680px"
                         width={article.cover.width}
                         height={article.cover.height}
                         alt=""
@@ -122,7 +122,7 @@ function FeaturedArticle({ article }: { article: ArticleCard }) {
                     </span>
                 )}
             </div>
-            <div className="ens-news-feature__text" data-rv="up">
+            <div className="ens-news-feature__text">
                 <p className="ens-news__meta">
                     <span>{article.category.label}</span>
                     {article.publishedOn && <time dateTime={article.publishedOn}>{longDate(article.publishedOn)}</time>}

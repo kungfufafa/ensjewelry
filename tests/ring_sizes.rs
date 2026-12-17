@@ -11,7 +11,7 @@ async fn the_size_finder_is_a_page_of_its_own_for_search(app: Application) {
         .title("Cek ukuran cincin dari rumah · En's Collections")
         .meta("og:url", &page)
         .link("canonical", &page)
-        .missing("robots")
+        .meta("robots", "max-image-preview:large")
         .schema("WebPage")
         .schema("BreadcrumbList");
 }

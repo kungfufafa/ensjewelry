@@ -56,6 +56,7 @@ export interface StorePhoto {
 const fallbackStorePhoto: StorePhoto = {
     source: '1622704776938-bed6cd156e04',
     alt: 'Etalase perhiasan emas di store yang terang',
+    position: '50% 50%',
 };
 
 /** The stores' own photographs, also named in each store's JSON-LD (`photo` in src/http/handlers/stores.rs). */

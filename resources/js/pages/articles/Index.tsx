@@ -63,6 +63,10 @@ export default function Articles({ articles, filters, tabs, categories }: Articl
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState<ArticleRow | null>(null);
 
+    useEffect(() => {
+        setSearch(filters.search ?? '');
+    }, [filters.search]);
+
     const visit = (next: ArticleFilters) =>
         router.get('/articles', query(next), {
             preserveState: true,
@@ -229,6 +233,7 @@ export default function Articles({ articles, filters, tabs, categories }: Articl
                     <EmptyList
                         filtered={filtered}
                         beyondLastPage={articles.current_page > 1}
+                        firstPageHref={articles.first_page_url}
                         onClear={() => {
                             setSearch('');
                             visit({ ...NO_FILTERS, sort: filters.sort, dir: filters.dir });
@@ -443,14 +448,27 @@ function ArticleItem({ article, onDelete }: { article: ArticleRow; onDelete: () 
 function EmptyList({
     filtered,
     beyondLastPage,
+    firstPageHref,
     onClear,
 }: {
     filtered: boolean;
     beyondLastPage: boolean;
+    firstPageHref: string;
     onClear: () => void;
 }) {
     let content: { icon: ReactNode; title: string; text: string; action: ReactNode };
-    if (filtered) {
+    if (beyondLastPage) {
+        content = {
+            icon: <IconNews className="size-5" />,
+            title: 'Halaman ini kosong',
+            text: 'Berita di halaman ini sudah tidak ada.',
+            action: (
+                <Link href={firstPageHref} className={buttonClass}>
+                    Ke halaman pertama
+                </Link>
+            ),
+        };
+    } else if (filtered) {
         content = {
             icon: <IconSearch className="size-5" />,
             title: 'Tidak ada berita yang cocok',
@@ -459,17 +477,6 @@ function EmptyList({
                 <button type="button" className={buttonClass} onClick={onClear}>
                     Hapus filter
                 </button>
-            ),
-        };
-    } else if (beyondLastPage) {
-        content = {
-            icon: <IconNews className="size-5" />,
-            title: 'Halaman ini kosong',
-            text: 'Berita di halaman ini sudah tidak ada.',
-            action: (
-                <Link href="/articles" className={buttonClass}>
-                    Ke halaman pertama
-                </Link>
             ),
         };
     } else {
@@ -555,7 +562,10 @@ function DeleteArticle({ article, onDone }: { article: ArticleRow; onDone: () =>
             preserveState: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
-            onSuccess: onDone,
+            onSuccess: (page) => {
+                if ((page.props as { status?: string }).status === 'Sesi berakhir. Coba lagi.') return;
+                onDone();
+            },
             onError: () => setError('Berita ini tidak bisa dihapus. Muat ulang halaman lalu coba lagi.'),
         });
 

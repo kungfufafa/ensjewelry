@@ -3,16 +3,16 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        {{ inertia_head }}
 
         <link rel="preload" href="/ens/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="preload" href="/ens/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-        <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
         <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.classList.add('rv-on');setTimeout(function(){if(!d.classList.contains('rv-ready'))d.classList.remove('rv-on')},3000)}</script>
+        {% if page.component == "Home" %}
+        <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
         <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-        <link rel="modulepreload" href="/ens/assets/system.js">
         <link rel="modulepreload" href="/ens/assets/motion/motion.js">
-        <link rel="modulepreload" href="/ens/assets/layout/layout.js">
-        <link rel="modulepreload" href="/ens/assets/ui/ui.js">
+        {% endif %}
 
         {{ vite_react_refresh() }}
         {# An error on the public site is shown by pages/PublicError.tsx (publicPageFile in resources/js/lib/shells.ts). #}
@@ -35,7 +35,6 @@
                 --display-axes: 'SOFT' 30, 'WONK' 0;
             }
         </style>
-        {{ inertia_head }}
     </head>
     <body>
         {{ inertia }}

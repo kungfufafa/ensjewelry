@@ -109,6 +109,11 @@ function holds(item: MenuItem, path: string) {
     return (item.columns ?? []).some((column) => !column.wideOnly && column.links.some((link) => link.href === path));
 }
 
+/** Whether `path` sits inside a desktop-only column under this item (such as `/tentang-kami` under Store). */
+function wideHolds(item: MenuItem, path: string) {
+    return (item.columns ?? []).some((column) => column.wideOnly && column.links.some((link) => link.href === path));
+}
+
 const bars = (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
         <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -163,13 +168,8 @@ export function WhatsAppButton({ placement, message, chat }: { placement: string
 
 /**
  * The fixed menu bar, the same on every public page. A word with pages under it opens them in a band below the bar
- * on a wide screen, by hover or keyboard focus alone, and unfolds them in the phone's sheet with the button beside
- * it; the word itself always leads to its own page.
- *
- * On the home page the design system's script (public/ens/assets/system.js) opens the phone's sheet; other pages
- * don't load that script, so the sheet opens here with the same classes and looks the same. The second level is
- * this component's on every page: under the design system's own .nav__menu class that script would add buttons of
- * its own, labelled in English.
+ * on a wide screen, by hover, keyboard focus, or first tap on touch tablets, and unfolds them in the phone's sheet
+ * with the button beside it; the word itself always leads to its own page.
  */
 export function SiteHeader({ home = false, place, chat }: { home?: boolean; place?: string; chat?: string }) {
     const menu = useMenu();
@@ -179,14 +179,24 @@ export function SiteHeader({ home = false, place, chat }: { home?: boolean; plac
     const [unfolded, setUnfolded] = useState(() => menu.find((item) => item.columns && holds(item, path))?.label);
     // A band stays open under a pointer that hasn't moved, over the section its link just scrolled to.
     const [dismissed, setDismissed] = useState(false);
+    const [touchOpen, setTouchOpen] = useState<string | null>(null);
     const header = useRef<HTMLElement>(null);
     const toggle = useRef<HTMLButtonElement>(null);
-    const own = !home;
 
     useEffect(() => {
-        if (!own) return;
         document.body.classList.toggle('nav-locked', open);
-        if (!open) return;
+        const regions = [...document.querySelectorAll<HTMLElement>('main, footer')];
+        regions.forEach((region) => {
+            region.inert = open;
+        });
+        if (!open) {
+            return () => {
+                document.body.classList.remove('nav-locked');
+                regions.forEach((region) => {
+                    region.inert = false;
+                });
+            };
+        }
 
         const onKey = (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
@@ -208,15 +218,37 @@ export function SiteHeader({ home = false, place, chat }: { home?: boolean; plac
 
         return () => {
             document.body.classList.remove('nav-locked');
+            regions.forEach((region) => {
+                region.inert = false;
+            });
             document.removeEventListener('keydown', onKey);
             bar?.removeEventListener('click', onClick);
             wide.removeEventListener('change', onWide);
         };
-    }, [own, open]);
+    }, [open]);
 
-    /** Closes a band that hover or focus holds open, until the pointer next leaves its word. */
+    useEffect(() => {
+        if (!touchOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setTouchOpen(null);
+        };
+        const onPointerDown = (event: PointerEvent) => {
+            if (event.target instanceof Node && !header.current?.contains(event.target)) {
+                setTouchOpen(null);
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('pointerdown', onPointerDown);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.removeEventListener('pointerdown', onPointerDown);
+        };
+    }, [touchOpen]);
+
+    /** Closes a band that hover or focus holds open, until the pointer next moves or focus enters. */
     function dismiss() {
         setDismissed(true);
+        setTouchOpen(null);
         if (document.activeElement instanceof HTMLElement && header.current?.contains(document.activeElement)) {
             document.activeElement.blur();
         }
@@ -241,12 +273,15 @@ export function SiteHeader({ home = false, place, chat }: { home?: boolean; plac
                 <nav className="nav__links" aria-label="Utama">
                     {menu.map((item) => {
                         const isUnfolded = unfolded === item.label;
+                        const isTouchOpen = touchOpen === item.label;
+                        const isWideActive = wideHolds(item, path);
                         const list = `menu-${item.href.replace(/\W/g, '')}`;
 
                         return (
                             <div
-                                className={`nav__item${isUnfolded ? ' is-expanded' : ''}${item.sheetOnly ? ' ens-nav__sheet-only' : ''}`}
+                                className={`nav__item${isUnfolded ? ' is-expanded' : ''}${isTouchOpen ? ' is-touch-open' : ''}${item.sheetOnly ? ' ens-nav__sheet-only' : ''}`}
                                 key={item.label}
+                                onPointerEnter={() => setDismissed(false)}
                                 onPointerLeave={() => setDismissed(false)}
                                 onFocus={() => setDismissed(false)}
                             >
@@ -254,7 +289,21 @@ export function SiteHeader({ home = false, place, chat }: { home?: boolean; plac
                                     className="nav__link"
                                     href={linkTo(item.href, home)}
                                     aria-current={holds(item, path) ? 'page' : undefined}
-                                    onClick={dismiss}
+                                    data-active-wide={isWideActive ? 'true' : undefined}
+                                    onClick={(event) => {
+                                        if (
+                                            item.columns &&
+                                            typeof window !== 'undefined' &&
+                                            window.matchMedia('(min-width: 1024px) and (hover: none)').matches &&
+                                            !isTouchOpen
+                                        ) {
+                                            event.preventDefault();
+                                            setDismissed(false);
+                                            setTouchOpen(item.label);
+                                            return;
+                                        }
+                                        dismiss();
+                                    }}
                                 >
                                     {item.label}
                                     {item.columns && <Chevron className="chev" />}
@@ -313,7 +362,7 @@ export function SiteHeader({ home = false, place, chat }: { home?: boolean; plac
                     type="button"
                     aria-expanded={open}
                     aria-label="Menu"
-                    onClick={own ? () => setOpen(!open) : undefined}
+                    onClick={() => setOpen((was) => !was)}
                 >
                     {open ? cross : bars}
                 </button>
@@ -459,12 +508,12 @@ export function SiteFooter({
 }
 
 /**
- * The WhatsApp bar along the bottom of a phone screen. It must sit directly in <body> for the design system's CSS,
- * so it mounts after hydration. On the home page system.js decides when it shows; elsewhere it steps aside here
- * while another WhatsApp button is on screen, as system.js does.
+ * The WhatsApp bar along the bottom of a phone screen. It sits directly in `<body>` (via portal after hydration),
+ * waits until the page's hero (or its primary action) scrolls off the top, and steps aside whenever another WhatsApp
+ * CTA inside `<main>` or `<footer>` is on screen or while focus is inside the bar.
  */
 export function PhoneBar({
-    home = false,
+    home: _home = false,
     place,
     season,
     chat,
@@ -482,45 +531,101 @@ export function PhoneBar({
 
     useEffect(() => {
         const element = bar.current;
-        if (home || !mounted || !element) return;
+        if (!mounted || !element) return;
+
         const twins = () =>
-            [...document.querySelectorAll<HTMLElement>('[data-track="whatsapp_click"]')].filter(
-                (twin) => !element.contains(twin),
-            );
+            [
+                ...document.querySelectorAll<HTMLElement>(
+                    'main [data-track="whatsapp_click"], footer [data-track="whatsapp_click"]',
+                ),
+            ].filter((twin) => !element.contains(twin));
+
         if (!('IntersectionObserver' in window)) {
             setShown(true);
             return;
         }
-        if (twins().length === 0) setShown(true);
+
+        const hero = document.querySelector<HTMLElement>('main > .hero, main > .ens-page-hero');
+        const lead =
+            hero?.querySelector<HTMLElement>('.btn--primary') ??
+            hero?.querySelector<HTMLElement>('.btn') ??
+            hero ??
+            null;
+        let past = !lead;
         const visible = new Set<Element>();
-        // A button under the bar's own strip is hidden by it, so it counts once it is above the strip.
-        const observer = new IntersectionObserver(
+
+        const update = () => {
+            for (const entry of visible) {
+                if (!entry.isConnected) visible.delete(entry);
+            }
+            const show = past && visible.size === 0;
+            if (!show && element.contains(document.activeElement)) return;
+            setShown(show);
+        };
+
+        let leadObserver: IntersectionObserver | undefined;
+        if (lead) {
+            leadObserver = new IntersectionObserver((entries) => {
+                for (const entry of entries) {
+                    past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+                }
+                update();
+            });
+            leadObserver.observe(lead);
+        }
+
+        // A button under the bar's own strip is covered by it, so it counts once above the strip.
+        const twinObserver = new IntersectionObserver(
             (entries) => {
                 for (const entry of entries) {
                     if (entry.isIntersecting) visible.add(entry.target);
                     else visible.delete(entry.target);
                 }
-                setShown(visible.size === 0);
+                update();
             },
             { rootMargin: '0px 0px -64px 0px' },
         );
-        twins().forEach((twin) => observer.observe(twin));
-        // A page can add a WhatsApp button later, as a result does, and that one hides the bar like any other.
-        const added = new MutationObserver(() => twins().forEach((twin) => observer.observe(twin)));
+        const observed = new WeakSet<Element>();
+        const syncTwins = () => {
+            for (const twin of twins()) {
+                if (!observed.has(twin)) {
+                    observed.add(twin);
+                    twinObserver.observe(twin);
+                }
+            }
+            update();
+        };
+        syncTwins();
+
+        const added = new MutationObserver(syncTwins);
         added.observe(document.body, { childList: true, subtree: true });
 
-        return () => {
-            observer.disconnect();
-            added.disconnect();
+        let focusTimer: number | undefined;
+        const onFocusOut = () => {
+            focusTimer = window.setTimeout(update, 0);
         };
-    }, [home, mounted]);
+        element.addEventListener('focusout', onFocusOut);
+
+        return () => {
+            window.clearTimeout(focusTimer);
+            leadObserver?.disconnect();
+            twinObserver.disconnect();
+            added.disconnect();
+            element.removeEventListener('focusout', onFocusOut);
+        };
+    }, [mounted]);
 
     if (!mounted) return null;
 
-    const managed = home ? {} : { 'data-bar': shown ? 'shown' : 'hidden', inert: !shown };
-
     return createPortal(
-        <nav ref={bar} className="actionbar" aria-label="Aksi cepat" data-season={season} {...managed}>
+        <nav
+            ref={bar}
+            className="actionbar"
+            aria-label="Aksi cepat"
+            data-season={season}
+            data-bar={shown ? 'shown' : 'hidden'}
+            inert={!shown}
+        >
             <a
                 {...newTab}
                 className="btn btn--primary"
@@ -529,6 +634,7 @@ export function PhoneBar({
                 data-track-label={`Chat WhatsApp (bar aksi ponsel${place ? ` ${place}` : ''})`}
             >
                 Chat WhatsApp
+                <Arrow />
             </a>
         </nav>,
         document.body,
@@ -556,7 +662,9 @@ export function SitePage({
     return (
         <>
             <SiteHeader place={place} chat={chat} />
-            <main id="top">{children}</main>
+            <main id="top" tabIndex={-1}>
+                {children}
+            </main>
             <SiteFooter stores={stores} place={place} chat={chat} />
             <PhoneBar place={place} chat={chat} />
             <ConsentBanner />

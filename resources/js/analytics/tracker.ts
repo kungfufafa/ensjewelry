@@ -264,8 +264,24 @@ function clickLabel(el: Element): string {
     return text.replace(/\s+/g, ' ').trim().slice(0, 120);
 }
 
+export function trackEvent(name: string, label: string, section = ''): void {
+    try {
+        if (!started || typeof window === 'undefined') return;
+        reviveSession();
+        send({
+            t: 'click',
+            n: name,
+            l: label.replace(/\s+/g, ' ').trim().slice(0, 120),
+            h: '',
+            s: section,
+        });
+    } catch {
+        // Analytics must never break the page.
+    }
+}
+
 function send(fields: Hit, awaited = false, immediately = false): void {
-    if (PRIVATE_PATHS.test(location.pathname)) return;
+    if (PRIVATE_PATHS.test(location.pathname) || new URLSearchParams(location.search).has('tema')) return;
     const body = JSON.stringify({ c: consentState(), p: location.pathname.slice(0, 512), pv, ...fields });
     lastSent = Date.now();
     if (immediately) return beacon(body);

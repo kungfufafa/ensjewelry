@@ -77,19 +77,32 @@ export function ArticleForm({
     // A new article's address follows its title until the editor types one.
     const [slugEdited, setSlugEdited] = useState(Boolean(article));
     const slug = slugEdited ? data.slug : slugify(data.title, LIMITS.slug);
+    const savedWib = toWib(article?.publishedAt ?? null);
+    const [nowWib, setNowWib] = useState('');
+    useEffect(() => {
+        const syncNow = () => setNowWib(toWib(new Date().toISOString()));
+        syncNow();
+        const timer = window.setInterval(syncNow, 30_000);
+        return () => window.clearInterval(timer);
+    }, []);
 
     form.transform((fields) => {
         const { remove_cover, published_at, ...rest } = fields;
         return {
             ...rest,
             slug: slugEdited ? fields.slug : '',
-            published_at: published_at ? `${published_at}:00+07:00` : null,
+            published_at:
+                published_at === ''
+                    ? null
+                    : published_at === savedWib
+                      ? (article?.publishedAt ?? `${published_at}:00+07:00`)
+                      : `${published_at}:00+07:00`,
             ...(remove_cover ? { remove_cover: true } : {}),
         };
     });
 
     const scheduled =
-        data.status === 'published' && data.published_at !== '' && data.published_at > toWib(new Date().toISOString());
+        data.status === 'published' && data.published_at !== '' && nowWib !== '' && data.published_at > nowWib;
     const submitLabel =
         data.status === 'draft'
             ? 'Simpan draf'
@@ -114,10 +127,11 @@ export function ArticleForm({
             ...options,
             // The form stays on screen after a save, so the editor keeps its cursor and undo history. What the
             // server decided comes back into it: the slug, the time it published at, and a cover that is now
-            // stored and must not be sent again. A save that never happened (an expired session) changes nothing.
+            // stored and must not be sent again. An expired session (419 redirect) changes nothing.
             onSuccess: (page) => {
-                const saved = (page.props as Partial<ArticleEditProps>).article;
-                if (!saved || saved.updatedAt === article.updatedAt) return;
+                const props = page.props as Partial<ArticleEditProps> & { status?: string };
+                if (props.status === 'Sesi berakhir. Coba lagi.' || !props.article) return;
+                const saved = props.article;
                 form.setData((fields) => ({
                     ...fields,
                     slug: saved.slug,
@@ -290,7 +304,7 @@ export function ArticleForm({
                 </Panel>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-18">
+            <div className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-18 xl:max-h-[calc(100vh-5rem)] xl:overflow-y-auto">
                 <Panel title="Terbitkan">
                     <div className="flex flex-col gap-4">
                         <fieldset className="flex flex-col gap-2">

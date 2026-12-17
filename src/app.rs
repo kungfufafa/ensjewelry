@@ -1,9 +1,10 @@
 use laravel::foundation::ApplicationBuilder;
-use laravel::head::{Head, Icon, ImageType, OgImage, OgType, Robots, TwitterCard};
+use laravel::head::{Feed, Head, Icon, ImagePreview, ImageType, Link, OgImage, OgType, Robots, TwitterCard};
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
 use crate::config::analytics::Analytics;
+use crate::http::handlers::news::{FEED_PATH, FEED_TITLE};
 use crate::http::middleware::{
     HandleInertiaRequests, redirect_to_canonical_host, redirect_trailing_slash, security_headers,
 };
@@ -25,19 +26,28 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_head(|head, config| {
+            let origin = config.app.url.trim_end_matches('/');
+
             head.defaults(
                 Head::new()
                     .og_type(OgType::Website)
                     .og_site_name(&config.app.name)
                     .og_locale("id_ID")
                     .canonical()
+                    .robots([Robots::MaxImagePreview(ImagePreview::Large)])
                     .og_image(
-                        OgImage::new("/ens/share-card.jpg")
+                        OgImage::new(format!("{origin}/ens/share-card.jpg"))
                             .alt("En's Collections, toko emas dan berlian di Cirebon dan Bandung")
                             .size(1200, 630)
                             .mime(ImageType::Jpeg),
                     )
                     .twitter_card(TwitterCard::SummaryLargeImage)
+                    .feed(Feed::rss(format!("{origin}{FEED_PATH}")).title(FEED_TITLE))
+                    .link(
+                        Link::new("alternate", format!("{origin}/llms.txt"))
+                            .attr("type", "text/plain")
+                            .attr("title", format!("{} (llms.txt)", config.app.name)),
+                    )
                     .theme_color("#ffffff")
                     .icon(Icon::new("/ens/favicon.png").mime(ImageType::Png))
                     .apple_touch_icon(Icon::new("/ens/apple-touch-icon.png").sizes("180x180")),

@@ -3,6 +3,7 @@ import '../../css/news.css';
 import { longDate } from '../lib/guides';
 import { coverSrcSet } from '../lib/news';
 import type { ArticleCard } from '../lib/news';
+import { stagger } from '../lib/reveal';
 
 /** The grid of post cards on /berita, the home page and under a post. */
 export default function NewsCards({
@@ -16,8 +17,8 @@ export default function NewsCards({
 }) {
     return (
         <ul className="ens-news">
-            {articles.map((article) => (
-                <li key={article.path} className="ens-news__card">
+            {articles.map((article, index) => (
+                <li key={article.path} className="ens-news__card" data-rv="up" style={stagger(index % 3)}>
                     {article.cover ? (
                         <img
                             className="ens-news__cover"

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use laravel::auth::Auth;
-use laravel::db::Order;
+use laravel::db::{self, Order};
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -220,28 +220,16 @@ pub struct ArticleForm {
 
 /// What the handler works out from the form before writing it.
 struct Prepared {
-    slug: String,
     body: String,
     published_at: Option<Timestamp>,
 }
 
 impl ArticleForm {
-    async fn prepare(&self, current: Option<&Article>) -> laravel::Result<Prepared> {
+    fn prepare(&self) -> laravel::Result<Prepared> {
         let body = body::clean(&self.body);
         if body::is_blank(&body) {
             invalid!(body => "Tulis isi berita.");
         }
-
-        let current_id = current.map(|article| article.id);
-        let slug = match &self.slug {
-            Some(slug) => {
-                if slug_taken(slug, current_id).await? {
-                    invalid!(slug => "Slug ini sudah dipakai berita lain.");
-                }
-                slug.clone()
-            }
-            None => unique_slug(&self.title, current_id).await?,
-        };
 
         // A draft has no time: the form hides the field for it, so a time kept from an earlier schedule would come
         // back unseen and date the post in the past once it is published.
@@ -250,37 +238,57 @@ impl ArticleForm {
             ArticleStatus::Draft => None,
         };
 
-        Ok(Prepared {
-            slug,
-            body,
-            published_at,
-        })
+        Ok(Prepared { body, published_at })
     }
 }
 
 pub async fn store(auth: Auth<User>, Valid(input): Valid<ArticleForm>) -> laravel::Result<Redirect> {
     let me = editor(&auth).await?;
-    let prepared = input.prepare(None).await?;
-    let cover = match &input.cover {
+    let prepared = input.prepare()?;
+    let uploaded_cover = match &input.cover {
         Some(file) => Some(images::store_cover(file, "cover").await?),
         None => None,
     };
 
-    let article = create!(Article {
-        title: &input.title,
-        slug: &prepared.slug,
-        category_id: input.category_id,
-        excerpt: &input.excerpt,
-        body: &prepared.body,
-        cover_image: cover,
-        cover_alt: input.cover_alt.clone(),
-        meta_title: input.meta_title.clone(),
-        meta_description: input.meta_description.clone(),
-        status: input.status,
-        published_at: prepared.published_at,
-        author_id: me.id,
+    let result = db::transaction(async |_| {
+        let current_id = None;
+        let slug = match &input.slug {
+            Some(slug) => {
+                if slug_taken(slug, current_id).await? {
+                    invalid!(slug => "Slug ini sudah dipakai berita lain.");
+                }
+                slug.clone()
+            }
+            None => unique_slug(&input.title, current_id).await?,
+        };
+
+        create!(Article {
+            title: &input.title,
+            slug: &slug,
+            category_id: input.category_id,
+            excerpt: &input.excerpt,
+            body: &prepared.body,
+            cover_image: uploaded_cover.clone(),
+            cover_alt: input.cover_alt.clone(),
+            meta_title: input.meta_title.clone(),
+            meta_description: input.meta_description.clone(),
+            status: input.status,
+            published_at: prepared.published_at,
+            author_id: me.id,
+        })
+        .await
     })
-    .await?;
+    .await;
+
+    let article = match result {
+        Ok(article) => article,
+        Err(error) => {
+            if let Some(cover) = uploaded_cover {
+                let _ = images::delete_cover(&cover).await;
+            }
+            return Err(error);
+        }
+    };
 
     Ok(redirect!(edit, &article).with("status", saved_message(&article)?))
 }
@@ -301,28 +309,58 @@ pub async fn update(
     Valid(input): Valid<ArticleForm>,
 ) -> laravel::Result<Redirect> {
     editor(&auth).await?;
-    let prepared = input.prepare(Some(&article)).await?;
+    let prepared = input.prepare()?;
     let old_cover = article.cover_image.clone();
-    let cover = match (&input.cover, input.remove_cover) {
-        (Some(file), _) => Some(images::store_cover(file, "cover").await?),
+    let uploaded_cover = match &input.cover {
+        Some(file) => Some(images::store_cover(file, "cover").await?),
+        None => None,
+    };
+    let cover = match (&uploaded_cover, input.remove_cover) {
+        (Some(path), _) => Some(path.clone()),
         (None, true) => None,
         (None, false) => old_cover.clone(),
     };
 
-    update!(article {
-        title: &input.title,
-        slug: &prepared.slug,
-        category_id: input.category_id,
-        excerpt: &input.excerpt,
-        body: &prepared.body,
-        cover_image: cover.clone(),
-        cover_alt: input.cover_alt.clone(),
-        meta_title: input.meta_title.clone(),
-        meta_description: input.meta_description.clone(),
-        status: input.status,
-        published_at: prepared.published_at,
+    let result = db::transaction(async |_| {
+        let current_id = Some(article.id);
+        let slug = match &input.slug {
+            Some(slug) => {
+                if slug_taken(slug, current_id).await? {
+                    invalid!(slug => "Slug ini sudah dipakai berita lain.");
+                }
+                slug.clone()
+            }
+            None => unique_slug(&input.title, current_id).await?,
+        };
+
+        update!(article {
+            title: &input.title,
+            slug: &slug,
+            category_id: input.category_id,
+            excerpt: &input.excerpt,
+            body: &prepared.body,
+            cover_image: cover.clone(),
+            cover_alt: input.cover_alt.clone(),
+            meta_title: input.meta_title.clone(),
+            meta_description: input.meta_description.clone(),
+            status: input.status,
+            published_at: prepared.published_at,
+        })
+        .await?;
+
+        Ok(article)
     })
-    .await?;
+    .await;
+
+    let article = match result {
+        Ok(article) => article,
+        Err(error) => {
+            if let Some(uploaded) = uploaded_cover {
+                let _ = images::delete_cover(&uploaded).await;
+            }
+            return Err(error);
+        }
+    };
 
     if let Some(old) = old_cover.filter(|old| cover.as_ref() != Some(old)) {
         images::delete_cover(&old).await?;

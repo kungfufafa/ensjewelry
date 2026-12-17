@@ -160,10 +160,17 @@ function ThemeForm({
     });
     const { data, errors, processing } = form;
     const hasBanner = data.banner_text.trim() !== '';
-    // A post the banner links to stays in the list even after it has left the newest ones.
+    // A post the banner links to stays selectable even after aging past the newest 50 posts, with clear status.
     const linked =
         row?.bannerArticleId && !articles.some((article) => article.id === row.bannerArticleId)
-            ? [{ id: row.bannerArticleId, title: 'Berita yang tersimpan' }]
+            ? [
+                  {
+                      id: row.bannerArticleId,
+                      title: `${row.bannerArticleTitle ?? 'Berita yang tersimpan'}${
+                          row.bannerArticleStatus === 'draft' ? ' (Draf — tampil sebagai WhatsApp)' : ''
+                      }`,
+                  },
+              ]
             : [];
 
     form.transform((fields) => ({
@@ -174,7 +181,14 @@ function ThemeForm({
 
     const submit = (event: SyntheticEvent) => {
         event.preventDefault();
-        const options = { preserveScroll: true, preserveState: true, onSuccess: onDone };
+        const options = {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (page: { props: Record<string, unknown> }) => {
+                if (page.props.status === 'Sesi berakhir. Coba lagi.') return;
+                onDone();
+            },
+        };
         if (row) form.put(`/seasons/${row.id}`, options);
         else form.post('/seasons', options);
     };
@@ -307,13 +321,23 @@ function ScheduleForm({
             : suggestedWindow(today, others),
     );
     const { data, errors, processing } = form;
-    const complete = data.starts_on && data.ends_on && data.ends_on >= data.starts_on;
+    const hasDates = Boolean(data.starts_on && data.ends_on);
+    const reversedDates = hasDates && data.ends_on < data.starts_on;
+    const pastEnd = hasDates && !reversedDates && data.ends_on < today;
+    const complete = hasDates && !reversedDates && !pastEnd;
     const days = complete ? daysBetween(data.starts_on, data.ends_on) + 1 : 0;
     const startsNow = complete && data.starts_on <= today && data.ends_on >= today;
 
     const submit = (event: SyntheticEvent) => {
         event.preventDefault();
-        form.put(`/seasons/${row.id}/schedule`, { preserveScroll: true, preserveState: true, onSuccess: onDone });
+        form.put(`/seasons/${row.id}/schedule`, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (page) => {
+                if ((page.props as { status?: string }).status === 'Sesi berakhir. Coba lagi.') return;
+                onDone();
+            },
+        });
     };
 
     return (
@@ -373,6 +397,10 @@ function ScheduleForm({
                                     ? 'Langsung tampil di halaman utama setelah disimpan.'
                                     : 'Halaman utama berganti sendiri pada tanggal mulai, pukul 00.00 WIB.'}
                             </>
+                        ) : reversedDates ? (
+                            'Tanggal selesai harus sama dengan atau setelah tanggal mulai.'
+                        ) : pastEnd ? (
+                            'Tanggal selesai sudah lewat. Pilih hari ini atau sesudahnya.'
                         ) : (
                             'Pilih tanggal mulai dan selesai.'
                         )}
@@ -394,25 +422,42 @@ function ScheduleForm({
 /** The last step before a theme's schedule, or the theme itself, goes. */
 function Confirm({ url, label, onDone }: { url: string; label: string; onDone: () => void }) {
     const [processing, setProcessing] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const confirm = () =>
         router.delete(url, {
             preserveScroll: true,
             preserveState: true,
-            onStart: () => setProcessing(true),
+            onStart: () => {
+                setError(null);
+                setProcessing(true);
+            },
             onFinish: () => setProcessing(false),
-            onSuccess: onDone,
+            onSuccess: (page) => {
+                if ((page.props as { status?: string }).status === 'Sesi berakhir. Coba lagi.') return;
+                onDone();
+            },
+            onError: () => setError('Perubahan gagal disimpan. Muat ulang halaman lalu coba lagi.'),
         });
 
     return (
-        <ModalFooter>
-            <button type="button" className={buttonClass} onClick={onDone} data-autofocus>
-                Batal
-            </button>
-            <button type="button" className={dangerButtonClass} disabled={processing} onClick={confirm}>
-                {processing ? 'Menghapus…' : label}
-            </button>
-        </ModalFooter>
+        <>
+            {error && (
+                <ModalBody>
+                    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                        {error}
+                    </p>
+                </ModalBody>
+            )}
+            <ModalFooter>
+                <button type="button" className={buttonClass} onClick={onDone} data-autofocus>
+                    Batal
+                </button>
+                <button type="button" className={dangerButtonClass} disabled={processing} onClick={confirm}>
+                    {processing ? 'Menghapus…' : label}
+                </button>
+            </ModalFooter>
+        </>
     );
 }
 
@@ -507,8 +552,30 @@ function ThemeCard({
                     <dt className="text-ink-muted">Nuansa</dt>
                     <dd className="text-ink">{row.lookLabel}</dd>
                     <dt className="text-ink-muted">Banner</dt>
-                    <dd className="min-w-0 truncate text-ink">
-                        {row.bannerText ?? <span className="text-ink-muted">Tanpa banner</span>}
+                    <dd className="min-w-0 text-ink">
+                        {row.bannerText ? (
+                            <span className="block truncate">{row.bannerText}</span>
+                        ) : (
+                            <span className="text-ink-muted">Tanpa banner</span>
+                        )}
+                        {row.bannerText && (
+                            <span className="mt-0.5 block text-xs text-ink-muted">
+                                {row.bannerArticleTitle ? (
+                                    row.bannerArticleStatus === 'draft' ? (
+                                        <span className="text-amber-800">
+                                            Tautan ke berita Draf (“{row.bannerArticleTitle}”), pengunjung masih melihat
+                                            WhatsApp
+                                        </span>
+                                    ) : row.bannerArticleStatus === 'scheduled' ? (
+                                        `Tautan: ${row.bannerArticleTitle} (menunggu waktu terbit)`
+                                    ) : (
+                                        `Tautan: ${row.bannerArticleTitle}`
+                                    )
+                                ) : (
+                                    'Tautan: Chat WhatsApp'
+                                )}
+                            </span>
+                        )}
                     </dd>
                     <dt className="text-ink-muted">Jadwal</dt>
                     <dd className="flex flex-wrap items-center gap-2 text-ink tabular-nums">
@@ -635,7 +702,11 @@ export default function Seasons({ themes, looks, articles, today }: SeasonsProps
             <Modal
                 open={dialog?.kind === 'schedule'}
                 onClose={close}
-                title={row?.schedule ? `Ubah jadwal ${row.name}` : `Jadwalkan tema ${row?.name ?? ''}`}
+                title={
+                    row?.schedule && row.schedule.status !== 'ended'
+                        ? `Ubah jadwal ${row.name}`
+                        : `Jadwalkan tema ${row?.name ?? ''}`
+                }
                 description="Tema tayang di halaman utama dari awal tanggal mulai sampai akhir tanggal selesai, waktu Jakarta."
                 icon={<IconCalendar className="size-5" />}
             >

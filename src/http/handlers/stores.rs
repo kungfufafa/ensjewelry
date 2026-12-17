@@ -23,6 +23,8 @@ pub struct Store {
     longitude: f64,
     /// The store's Google Maps listing, by its customer id.
     maps_cid: &'static str,
+    /// Shopping centre name when inside a mall.
+    mall: Option<&'static str>,
     /// Also the store's WhatsApp number.
     telephone: &'static str,
     hours: &'static [Opening],
@@ -105,6 +107,7 @@ pub const STORES: [Store; 3] = [
         latitude: -6.7193724,
         longitude: 108.5654216,
         maps_cid: "3461222034995375058",
+        mall: None,
         telephone: "+6285724534336",
         hours: &[Opening {
             days: &[
@@ -135,6 +138,7 @@ pub const STORES: [Store; 3] = [
         latitude: -6.7182363,
         longitude: 108.5499051,
         maps_cid: "14347032590424828644",
+        mall: Some("Cirebon Super Block (CSB Mall)"),
         telephone: "+628112436363",
         hours: &[EVERY_DAY_IN_THE_MALL],
         title: "En's Collections CSB Mall Cirebon: toko emas dan berlian",
@@ -154,6 +158,7 @@ pub const STORES: [Store; 3] = [
         latitude: -6.8892689,
         longitude: 107.5957655,
         maps_cid: "17033463332381620021",
+        mall: Some("Paris Van Java (PVJ)"),
         telephone: "+6287809560536",
         hours: &[EVERY_DAY_IN_THE_MALL],
         title: "En's Collections Paris Van Java Bandung: emas dan berlian",
@@ -221,6 +226,10 @@ impl Store {
         self.city
     }
 
+    pub fn card_whatsapp(&self) -> String {
+        self.telephone.trim_start_matches('+').to_owned()
+    }
+
     /// One Markdown list item for llms.txt: the store page, then its address, hours and number in words.
     pub fn llms_entry(&self, origin: &str) -> String {
         let hours: Vec<_> = self
@@ -232,9 +241,10 @@ impl Store {
             })
             .collect();
         let tag = self.tag.map(|tag| format!("{tag}. ")).unwrap_or_default();
+        let whatsapp = self.telephone.trim_start_matches('+');
 
         format!(
-            "- [{} {}]({origin}{}): {tag}{}, {}, {} {}. Jam buka: {}. Telepon dan WhatsApp {}. Google Maps: {}",
+            "- [{} {}]({origin}{}): {tag}{}, {}, {} {}. Jam buka: {}. Telepon dan WhatsApp {}. Chat WhatsApp: https://wa.me/{whatsapp}. Google Maps: {}",
             self.name,
             self.city,
             self.path(),
@@ -246,6 +256,16 @@ impl Store {
             self.telephone,
             self.maps_url(),
         )
+    }
+
+    pub fn detailed_hours(&self) -> Vec<String> {
+        self.week()
+            .into_iter()
+            .map(|opening| match opening.time {
+                Some(time) => format!("{}: {time} WIB", opening.days),
+                None => format!("{}: Tutup", opening.days),
+            })
+            .collect()
     }
 
     pub fn card(&self) -> StoreCard {
@@ -327,8 +347,21 @@ impl Store {
         let mut store = Thing::new("JewelryStore")
             .set("@id", &page)
             .set("name", format!("{name} {}", self.name))
+            .set("description", self.description)
             .set("url", &page)
             .set("telephone", self.telephone)
+            .set("currenciesAccepted", "IDR")
+            .set("areaServed", json!({ "@type": "City", "name": self.city }))
+            .set(
+                "contactPoint",
+                json!({
+                    "@type": "ContactPoint",
+                    "contactType": "customer service",
+                    "telephone": self.telephone,
+                    "url": format!("https://wa.me/{}", self.telephone.trim_start_matches('+')),
+                    "availableLanguage": "id",
+                }),
+            )
             .set(
                 "address",
                 json!({
@@ -352,6 +385,9 @@ impl Store {
             .set("sameAs", [&maps])
             .set("openingHoursSpecification", hours)
             .set("parentOrganization", home::organization(origin));
+        if let Some(mall) = self.mall {
+            store = store.set("containedInPlace", json!({ "@type": "ShoppingCenter", "name": mall }));
+        }
         if let Some(photo) = self.photo {
             store = store.set("image", format!("{origin}{photo}"));
         }
@@ -359,12 +395,14 @@ impl Store {
         Head::new()
             .exact_title(self.title)
             .description(self.description)
+            .canonical_url(&page)
             .meta_tag(Meta::property("og:url", &page))
             .schema(store)
             .schema(
                 Breadcrumbs::new()
                     .item(&name, format!("{origin}/"))
-                    .item(format!("Store {}", self.name), &page),
+                    .item("Store", format!("{origin}/#showroom-{}", self.slug))
+                    .item(self.name, &page),
             )
     }
 }

@@ -43,7 +43,7 @@
     .ens-page-hero__head .t-label a::after {
         content: '';
         position: absolute;
-        inset: -10px -4px;
+        inset: -12px -6px;
     }
 }
 
@@ -108,6 +108,15 @@ html.rv-on .ens-page-hero__more {
     /* A page deeper than one step is named by its heading right below; on a phone the trail stops above it. */
     .ens-crumbs__crumb:last-child:not(:first-of-type) {
         display: none;
+    }
+
+    .ens-page-hero__more .btn {
+        max-width: 100%;
+        height: auto;
+        min-height: 48px;
+        padding-block: var(--s-3);
+        white-space: normal;
+        text-align: center;
     }
 
     .ens-page-hero__more .btn--primary {
@@ -234,6 +243,7 @@ html.rv-on .ens-page-hero__more {
 /* A guide, a post and the privacy policy: one reading column, centred under the heading. */
 .ens-page-body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-6);
     max-width: 768px;
     padding-block: var(--s-8) var(--s-9);
@@ -241,6 +251,7 @@ html.rv-on .ens-page-hero__more {
 
 .ens-prose {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
     font-size: var(--t-body);
     line-height: 1.75;
@@ -248,7 +259,12 @@ html.rv-on .ens-page-hero__more {
 
 .ens-prose section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-4);
+}
+
+.ens-prose :is(p, li, a, blockquote) {
+    overflow-wrap: anywhere;
 }
 
 /* The editor always keeps an empty paragraph after the last block; it adds no text, so it takes no gap. */
@@ -291,18 +307,24 @@ html.rv-on .ens-page-hero__more {
     color: var(--p-accent);
 }
 
-.ens-prose a {
+.ens-prose a,
+html:not([data-motion='off']) :is(.ens-prose a, .ens-ask p a, .ens-article__meta a) {
+    background-image: none;
+    padding-bottom: 0;
     text-decoration: underline;
     text-decoration-color: var(--line-strong);
     text-underline-offset: 4px;
 }
 
-.ens-prose a:hover {
+.ens-prose a:hover,
+html:not([data-motion='off']) :is(.ens-prose a, .ens-ask p a, .ens-article__meta a):hover {
     text-decoration-color: currentColor;
 }
 
 .ens-prose img {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    width: auto;
     height: auto;
     border-radius: var(--r-md);
 }
@@ -322,6 +344,14 @@ html.rv-on .ens-page-hero__more {
 }
 
 /* The question that closes a long text, with its WhatsApp button. */
+.ens-ask-band {
+    max-width: 768px;
+}
+
+.ens-ask-band .ens-ask {
+    margin-top: 0;
+}
+
 .ens-ask {
     display: flex;
     flex-wrap: wrap;

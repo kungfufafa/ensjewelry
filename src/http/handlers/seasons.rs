@@ -1,11 +1,16 @@
+use std::collections::HashMap;
+
 use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
+use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::models::{Article, ArticleStatus, Permission, ScheduleStatus, SeasonLook, SeasonTheme, User, jakarta_today};
+use crate::models::{
+    Article, ArticleStatus, Permission, Publication, ScheduleStatus, SeasonLook, SeasonTheme, User, jakarta_today,
+};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +21,8 @@ pub struct ThemeRow {
     name: String,
     banner_text: Option<String>,
     banner_article_id: Option<i64>,
+    banner_article_title: Option<String>,
+    banner_article_status: Option<&'static str>,
     schedule: Option<ScheduleRow>,
 }
 
@@ -28,7 +35,7 @@ pub struct ScheduleRow {
 }
 
 impl ThemeRow {
-    fn new(theme: SeasonTheme, today: Date) -> Self {
+    fn new(theme: SeasonTheme, today: Date, linked_articles: &HashMap<i64, (String, Publication)>) -> Self {
         let schedule = theme
             .window()
             .zip(theme.status(today))
@@ -37,6 +44,7 @@ impl ThemeRow {
                 ends_on,
                 status,
             });
+        let linked = theme.banner_article_id.and_then(|id| linked_articles.get(&id));
 
         Self {
             id: theme.id,
@@ -45,6 +53,12 @@ impl ThemeRow {
             name: theme.name,
             banner_text: theme.banner_text,
             banner_article_id: theme.banner_article_id,
+            banner_article_title: linked.map(|(title, _)| title.clone()),
+            banner_article_status: linked.map(|(_, publication)| match publication {
+                Publication::Published => "live",
+                Publication::Scheduled => "scheduled",
+                Publication::Draft => "draft",
+            }),
             schedule,
         }
     }
@@ -87,11 +101,18 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Page> {
     manager(&auth).await?;
 
     let today = jakarta_today();
-    let mut themes: Vec<ThemeRow> = SeasonTheme::query()
-        .get()
-        .await?
+    let stored = SeasonTheme::query().get().await?;
+    let linked_ids: Vec<i64> = stored.iter().filter_map(|theme| theme.banner_article_id).collect();
+    let mut linked_articles = HashMap::new();
+    if !linked_ids.is_empty() {
+        for article in Article::query().filter(Article::id.is_in(linked_ids)).get().await? {
+            let publication = article.publication();
+            linked_articles.insert(article.id, (article.title, publication));
+        }
+    }
+    let mut themes: Vec<ThemeRow> = stored
         .into_iter()
-        .map(|theme| ThemeRow::new(theme, today))
+        .map(|theme| ThemeRow::new(theme, today, &linked_articles))
         .collect();
     themes.sort_by_key(ThemeRow::listing_order);
     let looks: Vec<LookChoice> = SeasonLook::ALL
@@ -141,20 +162,31 @@ pub struct ThemeForm {
 }
 
 impl ThemeForm {
-    /// A link needs a line to carry it: without the banner's text its post is dropped.
-    fn banner_article_id(&self) -> Option<i64> {
-        self.banner_text.as_ref().and(self.banner_article_id)
+    /// A link needs a line to carry it: without the banner's text its post is dropped, and drafts are rejected.
+    async fn validated_banner_article_id(&self) -> laravel::Result<Option<i64>> {
+        let Some(id) = self.banner_text.as_ref().and(self.banner_article_id) else {
+            return Ok(None);
+        };
+        let Some(article) = Article::find(id).await? else {
+            invalid!(banner_article_id => "Berita ini sudah tidak ada.");
+        };
+        if article.status != ArticleStatus::Published {
+            invalid!(banner_article_id => "Pilih berita yang sudah terbit atau terjadwal.");
+        }
+
+        Ok(Some(id))
     }
 }
 
 pub async fn store(auth: Auth<User>, Valid(input): Valid<ThemeForm>) -> laravel::Result<Redirect> {
     manager(&auth).await?;
+    let banner_article_id = input.validated_banner_article_id().await?;
 
     let theme = create!(SeasonTheme {
         look: input.look,
         name: &input.name,
         banner_text: input.banner_text.clone(),
-        banner_article_id: input.banner_article_id(),
+        banner_article_id: banner_article_id,
     })
     .await?;
 
@@ -170,12 +202,13 @@ pub async fn update(
     Valid(input): Valid<ThemeForm>,
 ) -> laravel::Result<Redirect> {
     manager(&auth).await?;
+    let banner_article_id = input.validated_banner_article_id().await?;
 
     update!(season_theme {
         look: input.look,
         name: &input.name,
         banner_text: input.banner_text.clone(),
-        banner_article_id: input.banner_article_id(),
+        banner_article_id: banner_article_id,
     })
     .await?;
 

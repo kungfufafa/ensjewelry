@@ -660,3 +660,107 @@ async fn the_themes_page_renders_in_the_dashboard_shell(app: Application) -> lar
         .assert_dont_see_html("/ens/assets/system.js");
     Ok(())
 }
+
+#[laravel::test]
+async fn previewing_a_theme_with_a_scheduled_banner_post_links_to_article_preview_and_disables_caching(
+    app: Application,
+) -> laravel::Result<()> {
+    mid_december(&app);
+    let editor = User::factory().editor().create().await?;
+    let natal = theme(SeasonLook::Natal).await?;
+    let promo = create!(Article::factory() {
+        title: "Promo Natal Segera",
+        slug: "promo-natal-segera",
+        published_at: at("2026-12-20T02:00:00Z"),
+    })
+    .await?;
+    let promo_id = promo.id.to_string();
+
+    app.put(format!("/seasons/{}", natal.id))
+        .form([
+            ("name", "Natal"),
+            ("look", "natal"),
+            ("banner_text", "Promo Natal spesial"),
+            ("banner_article_id", promo_id.as_str()),
+        ])
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/seasons");
+
+    let response = app.get(format!("/?tema={}", natal.id)).acting_as(&editor).await;
+    response
+        .assert_ok()
+        .assert_header("cache-control", "private, no-store")
+        .assert_header("x-robots-tag", "noindex, nofollow")
+        .assert_inertia()
+        .equals("season.preview", true)
+        .equals("season.banner.path", format!("/berita/pratinjau/{}", promo.id));
+    Ok(())
+}
+
+#[laravel::test]
+async fn theme_form_rejects_draft_banner_articles_and_index_exposes_linked_article_meta(
+    app: Application,
+) -> laravel::Result<()> {
+    mid_december(&app);
+    let editor = User::factory().editor().create().await?;
+    let natal = theme(SeasonLook::Natal).await?;
+    let own = format!("/seasons/{}", natal.id);
+
+    let draft = create!(Article::factory().draft() { title: "Draf banner" }).await?;
+    let draft_id = draft.id.to_string();
+    app.put(&own)
+        .from("/seasons")
+        .form([
+            ("name", "Natal"),
+            ("look", "natal"),
+            ("banner_text", "Promo draf"),
+            ("banner_article_id", draft_id.as_str()),
+        ])
+        .acting_as(&editor)
+        .await
+        .assert_invalid(&["banner_article_id"]);
+
+    let scheduled = create!(Article::factory() {
+        title: "Promo Natal Segera",
+        published_at: at("2026-12-20T02:00:00Z"),
+    })
+    .await?;
+    let scheduled_id = scheduled.id.to_string();
+    app.put(&own)
+        .form([
+            ("name", "Natal"),
+            ("look", "natal"),
+            ("banner_text", "Promo Natal segera"),
+            ("banner_article_id", scheduled_id.as_str()),
+        ])
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/seasons");
+
+    app.get("/seasons")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("themes.0.id", natal.id)
+        .equals("themes.0.bannerArticleTitle", "Promo Natal Segera")
+        .equals("themes.0.bannerArticleStatus", "scheduled");
+    Ok(())
+}
+
+#[laravel::test]
+async fn llms_txt_includes_active_seasonal_banner(app: Application) -> laravel::Result<()> {
+    mid_december(&app);
+    let mut natal = schedule(SeasonLook::Natal, "2026-12-01", "2026-12-26").await?;
+    update!(natal {
+        banner_text: Some("Diskon Natal Desember".to_owned()),
+    })
+    .await?;
+
+    app.get("/llms.txt")
+        .await
+        .assert_ok()
+        .assert_see("## Pengumuman saat ini")
+        .assert_see("Diskon Natal Desember (Tema Natal");
+    Ok(())
+}

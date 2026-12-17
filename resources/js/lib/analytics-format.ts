@@ -233,6 +233,9 @@ const EVENT_LABELS: Record<string, string> = {
     outbound_click: 'Klik tautan keluar',
     nav_click: 'Klik navigasi',
     cta_click: 'Klik tombol',
+    size_start: 'Mulai ukur cincin',
+    size_scale: 'Kalibrasi kartu',
+    size_check: 'Cek ukuran cincin',
     click: 'Klik lainnya',
 };
 

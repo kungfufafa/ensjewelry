@@ -15,7 +15,7 @@ const choiceLabels: Record<ConsentState, string> = {
     pending: 'Anda belum memilih.',
 };
 
-export default function ConsentBanner() {
+export default function ConsentBanner({ season }: { season?: string }) {
     const [view, setView] = useState<View | null>(null);
     const panel = useRef<HTMLDivElement>(null);
     const opener = useRef<Element | null>(null);
@@ -60,6 +60,7 @@ export default function ConsentBanner() {
         <div
             ref={panel}
             className="ens-consent"
+            data-season={season}
             role="region"
             aria-labelledby="ens-consent-title"
             tabIndex={-1}

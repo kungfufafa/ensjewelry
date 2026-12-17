@@ -3,7 +3,7 @@ import '../../css/ring-sizes.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 
-import { useAnalytics } from '../analytics/useAnalytics';
+import { loadTracker, useAnalytics } from '../analytics/useAnalytics';
 import PageHero from '../components/PageHero';
 import {
     CardArt,
@@ -51,6 +51,7 @@ export default function RingSizesPage({ sizes, stores }: RingSizesProps) {
 
     const [have, setHave] = useState<Have>('ring');
     const [sizing, setSizing] = useState(false);
+    const [resetKey, setResetKey] = useState(0);
     // Each measurement is its own object, so the same number measured again still counts as new.
     const [measured, setMeasured] = useState<{ circumference: number }>();
     const result = useRef<HTMLElement>(null);
@@ -64,10 +65,11 @@ export default function RingSizesPage({ sizes, stores }: RingSizesProps) {
         result.current?.scrollIntoView({ block: 'nearest' });
     }, [measured]);
 
-    /** A result belongs to the way it was measured, so the other answer starts without one. */
+    /** A result belongs to the way it was measured, so the other answer resets stale input and errors. */
     function answer(key: Have) {
         setHave(key);
         setMeasured(undefined);
+        setResetKey((count) => count + 1);
     }
 
     return (
@@ -110,7 +112,7 @@ export default function RingSizesPage({ sizes, stores }: RingSizesProps) {
                                 <ol className="ens-sizes__steps">
                                     <li>
                                         <CardArt />
-                                        Cocokkan kartu ATM atau KTP
+                                        Cocokkan kartu atau penggaris
                                     </li>
                                     <li>
                                         <RingOnPhoneArt />
@@ -149,6 +151,7 @@ export default function RingSizesPage({ sizes, stores }: RingSizesProps) {
                                     </li>
                                 </ol>
                                 <PaperForm
+                                    key={resetKey}
                                     onMeasured={(length) =>
                                         setMeasured(length === undefined ? undefined : { circumference: length })
                                     }
@@ -178,7 +181,9 @@ export default function RingSizesPage({ sizes, stores }: RingSizesProps) {
                                             </p>
                                         )}
                                         <ResultChat
-                                            message={`Halo En's Collections, perkiraan ukuran cincin saya ${match.size.number} (keliling ${millimetres(circumference)} mm). Saya ingin konsultasi.`}
+                                            message={`Halo En's Collections, perkiraan ukuran cincin saya ${match.size.number}${
+                                                match.roomier ? ` (atau ${match.roomier.number} untuk model lebar)` : ''
+                                            } (keliling ${millimetres(circumference)} mm). Saya ingin konsultasi.`}
                                         />
                                         <p className="ens-sizes__note">
                                             Ini perkiraan. Ukuran pastinya dicek di store, dan resize gratis untuk semua
@@ -203,30 +208,48 @@ export default function RingSizesPage({ sizes, stores }: RingSizesProps) {
                     </div>
                 </div>
 
+                <section className="wrap ens-sizes__guide" aria-labelledby="tips-ukur-h">
+                    <h2 id="tips-ukur-h">Tentang ukuran cincin di En's Collections</h2>
+                    <p>
+                        Nomor ukuran cincin di Indonesia umumnya mengikuti keliling bagian dalam cincin dalam milimeter:
+                        ukuran {sizes[0]?.number ?? 4} hingga {sizes[sizes.length - 1]?.number ?? 30} mencakup keliling{' '}
+                        {millimetres(sizes[0]?.circumference ?? 44)}–
+                        {millimetres(sizes[sizes.length - 1]?.circumference ?? 70)} mm. Ukur jari saat suhu badan normal
+                        di sore hari, pastikan cincin bisa melewati buku jari, dan pilih satu nomor lebih besar untuk
+                        cincin model lebar.{' '}
+                        <a href="/panduan/cara-mengukur-ukuran-cincin">Baca panduan lengkap mengukur jari</a> atau{' '}
+                        <a href="/panduan">lihat semua panduan cincin</a>.
+                    </p>
+                </section>
+
                 <section id="tabel" className="wrap ens-sizes__chart-wrap" aria-labelledby="tabel-h">
+                    <h2 id="tabel-h">Tabel ukuran cincin</h2>
                     <details className="ens-sizes__chart">
                         <summary>
-                            <h2 id="tabel-h">Tabel ukuran cincin</h2>
+                            Lihat daftar ukuran {sizes[0]?.number ?? 4}–{sizes[sizes.length - 1]?.number ?? 30} dalam
+                            milimeter
                         </summary>
                         <p>Keliling dan diameter diukur di bagian dalam cincin, dalam milimeter.</p>
-                        <table className="ens-sizes__table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Ukuran</th>
-                                    <th scope="col">Keliling (mm)</th>
-                                    <th scope="col">Diameter (mm)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {sizes.map((size) => (
-                                    <tr key={size.number} aria-current={match?.size === size ? 'true' : undefined}>
-                                        <th scope="row">{size.number}</th>
-                                        <td>{millimetres(size.circumference)}</td>
-                                        <td>{millimetres(size.diameter)}</td>
+                        <div className="ens-sizes__table-wrap">
+                            <table className="ens-sizes__table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Ukuran</th>
+                                        <th scope="col">Keliling (mm)</th>
+                                        <th scope="col">Diameter (mm)</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {sizes.map((size) => (
+                                        <tr key={size.number} aria-current={match?.size === size ? 'true' : undefined}>
+                                            <th scope="row">{size.number}</th>
+                                            <td>{millimetres(size.circumference)}</td>
+                                            <td>{millimetres(size.diameter)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </details>
                 </section>
             </article>
@@ -258,16 +281,27 @@ function PaperForm({ onMeasured }: { onMeasured: (circumference: number | undefi
     function submit(event: SubmitEvent) {
         event.preventDefault();
         const value = parseMillimetres(text);
-        // No finger is under 10 mm around: the ruler was read in centimetres.
+        // No finger is under 10 mm or over 200 mm around: catch cm entries or mistyped zeroes.
         const problem =
             value === undefined
                 ? 'Isi angkanya dalam milimeter, misalnya 52.'
                 : value < 10
                   ? 'Isi dalam milimeter, bukan sentimeter: 5,2 cm ditulis 52.'
-                  : '';
+                  : value > 200
+                    ? 'Angka terlalu besar. Pastikan panjang kertas dalam milimeter, misalnya 52.'
+                    : '';
         setError(problem);
         // An earlier result goes with a number that no longer stands.
         onMeasured(problem ? undefined : value);
+        if (!problem) {
+            void loadTracker().then(
+                (tracker) => {
+                    tracker.startAnalytics();
+                    tracker.trackEvent('size_check', 'Cek ukuran (keliling jari)', 'ukur');
+                },
+                () => undefined,
+            );
+        }
     }
 
     return (
@@ -283,15 +317,13 @@ function PaperForm({ onMeasured }: { onMeasured: (circumference: number | undefi
                     value={text}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? `${id}-error` : undefined}
-                    onChange={(event) => setText(event.target.value)}
+                    onChange={(event) => {
+                        setText(event.target.value);
+                        if (error) setError('');
+                    }}
                 />
             </label>
-            <button
-                type="submit"
-                className="btn btn--primary"
-                data-track="size_check"
-                data-track-label="Cek ukuran (keliling jari)"
-            >
+            <button type="submit" className="btn btn--primary" data-track-ignore="">
                 Cek ukuran
                 <Arrow />
             </button>

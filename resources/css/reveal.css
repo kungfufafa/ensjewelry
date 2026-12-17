@@ -32,7 +32,7 @@ html.rv-on [data-rv='up'] {
 
 html.rv-on [data-rv='up'].is-in {
     opacity: 1;
-    translate: 0 0;
+    translate: none;
 }
 
 /* A button keeps its hover colour and press transitions (motion.css) next to the entrance. */
@@ -57,8 +57,8 @@ html.rv-on [data-rv='media'] {
 }
 
 html.rv-on [data-rv='media'].is-in {
-    clip-path: inset(0 0 0 0);
-    scale: 1;
+    clip-path: none;
+    scale: none;
 }
 
 /* ------------------------------------------------------------- tile */
@@ -81,12 +81,12 @@ html.rv-on [data-rv='tile'] > a > img {
 
 html.rv-on [data-rv='tile'].is-in {
     opacity: 1;
-    translate: 0 0;
+    translate: none;
 }
 
 html.rv-on [data-rv='tile'].is-in :is(.tile__media, .ens-product__media) > img,
 html.rv-on [data-rv='tile'].is-in > a > img {
-    scale: 1;
+    scale: none;
 }
 
 /* ------------------------------------------------------------- draw */
@@ -120,7 +120,7 @@ html.rv-on [data-rv='draw'].is-in svg :is(path, circle, rect) {
 
 html.rv-on [data-rv='draw'].is-in > :not(svg) {
     opacity: 1;
-    translate: 0 0;
+    translate: none;
 }
 
 /* The header slides in with the hero's own entrance (motion.css runs that under html.m-enter). */
@@ -138,7 +138,7 @@ html.rv-on .nav {
 }
 
 /* A phone gets the same entrances, shorter and closer, so scrolling never waits on them. */
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     :root {
         --rv-time: 700ms;
         --rv-step: 70ms;

@@ -66,6 +66,8 @@ impl SeasonTheme {
         Self::query()
             .filter(Self::starts_on.le(day))
             .filter(Self::ends_on.ge(day))
+            .order_by(Self::starts_on.desc())
+            .order_by(Self::id)
             .first()
             .await
     }

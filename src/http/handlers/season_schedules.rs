@@ -1,4 +1,5 @@
 use laravel::auth::Auth;
+use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -32,26 +33,34 @@ pub async fn update(
     if input.ends_on < today {
         invalid!(ends_on => "Tanggal selesai sudah lewat. Pilih hari ini atau sesudahnya.");
     }
-    // Windows that have ended no longer show anywhere, so only the ones still ahead can clash.
-    let clash = SeasonTheme::query()
-        .filter(SeasonTheme::id.ne(season_theme.id))
-        .filter(SeasonTheme::ends_on.ge(today))
-        .filter(SeasonTheme::starts_on.le(input.ends_on))
-        .filter(SeasonTheme::ends_on.ge(input.starts_on))
-        .first()
-        .await?;
-    if let Some((other, (starts_on, ends_on))) = clash.and_then(|other| other.window().map(|window| (other, window))) {
-        invalid!(starts_on => format!(
-            "Bentrok dengan jadwal {} ({} – {}). Satu waktu hanya bisa satu tema.",
-            other.name,
-            short_date(starts_on),
-            short_date(ends_on),
-        ));
-    }
 
-    update!(season_theme {
-        starts_on: Some(input.starts_on),
-        ends_on: Some(input.ends_on),
+    let season_theme = db::transaction(async |_| {
+        // Windows that have ended no longer show anywhere, so only the ones still ahead can clash.
+        let clash = SeasonTheme::query()
+            .filter(SeasonTheme::id.ne(season_theme.id))
+            .filter(SeasonTheme::ends_on.ge(today))
+            .filter(SeasonTheme::starts_on.le(input.ends_on))
+            .filter(SeasonTheme::ends_on.ge(input.starts_on))
+            .first()
+            .await?;
+        if let Some((other, (starts_on, ends_on))) =
+            clash.and_then(|other| other.window().map(|window| (other, window)))
+        {
+            invalid!(starts_on => format!(
+                "Bentrok dengan jadwal {} ({} – {}). Satu waktu hanya bisa satu tema.",
+                other.name,
+                short_date(starts_on),
+                short_date(ends_on),
+            ));
+        }
+
+        update!(season_theme {
+            starts_on: Some(input.starts_on),
+            ends_on: Some(input.ends_on),
+        })
+        .await?;
+
+        Ok(season_theme)
     })
     .await?;
 

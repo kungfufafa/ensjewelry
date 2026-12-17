@@ -84,12 +84,7 @@ pub async fn store_body_image(file: &UploadedFile, field: &str) -> laravel::Resu
     let path = format!("{DIRECTORY}/body/{}.jpg", laravel::str::random(32).to_lowercase());
     let disk = storage::disk(DISK)?;
     disk.put(&path, bytes).await?;
-    // Kept in the body as a path on this site, so a post outlives a move to another domain. A local disk's URL
-    // starts with the origin this request came in on, which is not always `APP_URL`'s.
-    let url = disk.url(&path).await?;
-    let url = url
-        .strip_prefix(&laravel::url::to("/"))
-        .map_or_else(|| url.clone(), str::to_owned);
+    let url = site_path(disk.url(&path).await?);
 
     Ok(BodyImage { url, width, height })
 }
@@ -149,11 +144,21 @@ fn body_paths(html: &str) -> Vec<String> {
         .collect()
 }
 
+/// Keeps uploaded image URLs root-relative on local storage so neither request `Host` nor proxy scheme leaks into
+/// SSR head tags or triggers CSP `img-src 'self'` blocks.
+fn site_path(url: String) -> String {
+    url.strip_prefix(&laravel::url::to("/"))
+        .map_or(url.clone(), str::to_owned)
+}
+
 /// The public URLs of a cover's large and small copies.
 pub async fn cover_urls(path: &str) -> laravel::Result<(String, String)> {
     let disk = storage::disk(DISK)?;
 
-    Ok((disk.url(path).await?, disk.url(&small_cover_path(path)).await?))
+    Ok((
+        site_path(disk.url(path).await?),
+        site_path(disk.url(&small_cover_path(path)).await?),
+    ))
 }
 
 pub fn small_cover_path(path: &str) -> String {

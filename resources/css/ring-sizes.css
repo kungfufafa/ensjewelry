@@ -40,7 +40,7 @@
     font-size: var(--t-h3);
 }
 
-@media (min-width: 720px) {
+@media (min-width: 960px) {
     .ens-sizes__lead {
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: var(--gutter);
@@ -52,18 +52,20 @@
         grid-row: 1;
     }
 
-    /* height: 0 + min-height: 100% lets the photo match the tool instead of setting the row's height */
+    /* height: 0 + min-height: 100% lets the photo match the tool while staying bounded when #hasil opens */
     .ens-sizes__photo {
         grid-column: 7 / -1;
         grid-row: 1;
+        align-self: start;
         height: 0;
         min-height: 100%;
+        max-height: 540px;
         aspect-ratio: auto;
         object-position: 78% 50%;
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1080px) {
     .ens-sizes__tool {
         grid-column: 1 / span 5;
     }
@@ -137,7 +139,7 @@
 }
 
 .ens-sizes__answers label:has(:focus-visible) {
-    outline: 2px solid var(--p-action);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
 }
 
@@ -202,6 +204,14 @@ a.ens-sizes__note {
     text-underline-offset: 4px;
 }
 
+@media (pointer: coarse), (max-width: 1023px) {
+    a.ens-sizes__note {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
 .ens-sizes__form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -238,8 +248,31 @@ a.ens-sizes__note {
     margin-left: -21px;
 }
 
-/* The chart is for looking a size up, so it stays folded until someone wants it, in the pages' reading column. */
+/* Explanations & chart sit below the tool inside the pages' reading column. */
+.ens-sizes__guide {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 768px;
+    padding-bottom: var(--s-7);
+}
+
+.ens-sizes__guide p {
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.ens-sizes__guide a {
+    color: var(--ink);
+    background-image: none;
+    padding-bottom: 0;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+}
+
 .ens-sizes__chart-wrap {
+    display: grid;
+    gap: var(--s-4);
     max-width: 768px;
     padding-bottom: var(--s-9);
 }
@@ -257,7 +290,8 @@ a.ens-sizes__note {
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4);
-    min-height: 72px;
+    min-height: 60px;
+    font-weight: 500;
     list-style: none;
     cursor: pointer;
 }
@@ -279,6 +313,13 @@ a.ens-sizes__note {
 
 .ens-sizes__chart > p {
     margin: var(--s-3) 0 var(--s-4);
+    color: var(--muted);
+    font-size: var(--t-small);
+}
+
+.ens-sizes__table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .ens-sizes__table {
@@ -294,6 +335,10 @@ a.ens-sizes__note {
     font-weight: 400;
 }
 
+.ens-sizes__table :is(th, td):first-child {
+    padding-left: 0;
+}
+
 .ens-sizes__table thead th {
     color: var(--muted);
     font-size: var(--t-small);
@@ -303,6 +348,13 @@ a.ens-sizes__note {
 .ens-sizes__table tr[aria-current] :is(th, td) {
     background: var(--p-surface);
     font-weight: 600;
+}
+
+@media (max-width: 639px) {
+    .ens-sizes__result .btn--primary {
+        width: 100%;
+        justify-content: center;
+    }
 }
 
 @media (max-width: 479px) {
@@ -321,7 +373,8 @@ a.ens-sizes__note {
     width: 100%;
     max-width: none;
     height: 100%;
-    max-height: none;
+    height: 100dvh;
+    max-height: 100dvh;
     margin: 0;
     padding: 0;
     border: 0;
@@ -333,7 +386,11 @@ a.ens-sizes__note {
 
 .ens-sizer[open] {
     display: grid;
-    grid-template-rows: auto minmax(160px, 1fr) auto;
+    grid-template-rows: auto minmax(180px, 1fr) auto;
+}
+
+.ens-sizer__top {
+    border-bottom: 1px solid var(--line);
 }
 
 .ens-sizer__head {
@@ -341,8 +398,8 @@ a.ens-sizes__note {
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4);
-    padding: var(--s-2) var(--s-4);
-    border-bottom: 1px solid var(--line);
+    padding: calc(var(--s-2) + env(safe-area-inset-top)) max(var(--s-4), env(safe-area-inset-right)) var(--s-2)
+        max(var(--s-4), env(safe-area-inset-left));
 }
 
 .ens-sizer__head h2 {
@@ -355,49 +412,318 @@ a.ens-sizes__note {
     text-underline-offset: 4px;
 }
 
-/* A ring or a card resting on the glass is a touch: here it scrolls and zooms nothing. */
+.ens-sizer__modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: min(calc(100% - var(--s-4) * 2), 24rem);
+    margin: 0 auto var(--s-3);
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--p-surface);
+}
+
+.ens-sizer__mode {
+    min-height: 40px;
+    padding: 6px var(--s-3);
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--t-small);
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+        background-color var(--dur) var(--ease),
+        color var(--dur) var(--ease);
+}
+
+.ens-sizer__mode[aria-pressed='true'] {
+    background: var(--p-ink);
+    color: var(--p-inv-ink);
+}
+
+/* A ring or calibration object rests on the glass: scrolling and pinch zoom are disabled here. */
 .ens-sizer__stage {
     position: relative;
     overflow: hidden;
-    border: 0 solid var(--p-ink);
     background: var(--p-surface);
     touch-action: none;
 }
 
-/* A card stands taller than the stage on a phone, so its top fades out rather than ending in a cut edge. */
-.ens-sizer__stage--card::after {
-    content: '';
+.ens-sizer__stage--calibrate {
+    display: grid;
+    justify-items: center;
+}
+
+.ens-sizer__workspace {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: var(--s-2);
+    height: 100%;
+    padding-top: var(--s-3);
+}
+
+.ens-sizer__hint {
+    margin: 0;
+    padding-inline: var(--s-3);
+    color: var(--muted);
+    font-size: var(--t-small);
+    line-height: 1.4;
+    text-align: center;
+}
+
+.ens-sizer__track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-height: 430px;
+    align-self: center;
+}
+
+.ens-sizer__track:has(.ens-sizer__card--edge) {
+    max-height: 252px;
+}
+
+.ens-sizer__track:has(.ens-sizer__ruler) {
+    max-height: 164px;
+}
+
+.ens-sizer__baseline {
     position: absolute;
-    inset: 0 0 auto;
-    height: var(--s-7);
-    background: linear-gradient(var(--p-surface), transparent);
+    inset: auto 0 46px;
+    height: 2px;
+    background: linear-gradient(#947251, #fdf5e6);
     pointer-events: none;
 }
 
-.ens-sizer__card {
-    display: grid;
+/* The card face and ruler share the exact interval between the two caliper lines. */
+.ens-sizer__reference {
     position: absolute;
-    bottom: var(--s-2);
-    left: 0;
-    align-content: end;
-    gap: var(--s-1);
-    padding: var(--s-4);
-    background: var(--p-accent);
-    color: var(--p-accent-ink);
-    font-size: var(--t-small);
+    bottom: 48px;
+    max-height: calc(100% - 48px);
+    container-type: inline-size;
+    pointer-events: none;
+    user-select: none;
 }
 
-.ens-sizer__card strong {
-    font-size: var(--t-body);
+.ens-sizer__anchor,
+.ens-sizer__edge {
+    position: absolute;
+    z-index: 1;
+    inset-block: -12px -8px;
+    width: 2px;
+    background: currentColor;
+}
+
+.ens-sizer__anchor {
+    right: 100%;
+    color: var(--p-ink);
+}
+
+.ens-sizer__edge {
+    left: 100%;
+    color: var(--p-action);
+}
+
+.ens-sizer__anchor::before,
+.ens-sizer__edge::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 7px;
+    height: 2px;
+    background: currentColor;
+}
+
+.ens-sizer__edge::before {
+    right: 0;
+}
+
+.ens-sizer__card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1.5cqw;
+    height: 100%;
+    padding: 7%;
+    background:
+        url('../../public/ens/sizer/engraving.svg') right -16cqw center / 78% auto no-repeat,
+        linear-gradient(120deg, #c68954, #f8dcaa 29%, #efc28c 49%, #c4774c 80%, #a65a37);
+    color: #492714;
+    box-shadow:
+        inset 0 1px 1px #fff6d7,
+        inset 0 -2px 2px #67341050,
+        0 8px 14px -7px #602c104d;
+    font-size: clamp(10px, 3.2cqw, 16px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0.04em;
+}
+
+.ens-sizer__card::before {
+    content: '';
+    width: 23cqw;
+    height: 12cqw;
+    margin-block: auto;
+    background: url('../../public/ens/sizer/chip.svg') left bottom / contain no-repeat;
+}
+
+.ens-sizer__card span {
+    font: 450 clamp(13px, 5.8cqw, 32px)/1 var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+.ens-sizer__card--edge {
+    padding-block: 0 min(4cqw, 14px);
+    gap: 4px;
+    mask-image: linear-gradient(transparent, #000 34%);
+}
+
+.ens-sizer__card--edge::before {
+    height: 30%;
+    margin-block: auto 4px;
+}
+
+.ens-sizer__ruler {
+    position: relative;
+    height: 68px;
+    background:
+        repeating-linear-gradient(#fff9e512 0 1px, transparent 1px 3px),
+        linear-gradient(100deg, #bb9257, #f9e6b6 36%, #d8b479 63%, #f8e4b8 85%, #c6a06b);
+    color: var(--p-ink);
+    box-shadow:
+        inset 0 2px var(--p-ink),
+        inset 0 3px #fff9da,
+        inset 0 -2px #916b3e,
+        inset 0 -3px #fff1ba,
+        0 6px 10px -5px #683a183d;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px #fff4cf;
+}
+
+.ens-sizer__tick {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 11px;
+    background: #68431e;
+    box-shadow: 1px 0 #fff5c87a;
+    transform: translateX(-50%);
+}
+
+.ens-sizer__tick--half {
+    height: 17px;
+    background: #442a10;
+}
+
+.ens-sizer__tick--major {
+    height: 23px;
+    background: var(--p-ink);
+}
+
+.ens-sizer__cm {
+    position: absolute;
+    top: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(11px, 10cqw, 14px);
     font-weight: 600;
+    line-height: 1;
+}
+
+.ens-sizer__cm--start {
+    transform: translateX(2px);
+}
+
+.ens-sizer__cm--end {
+    transform: translateX(calc(-100% - 2px));
+}
+
+.ens-sizer__unit {
+    position: absolute;
+    inset: auto 8% 7px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font: 500 12px/1 var(--font-display);
+    color: #593815;
+}
+
+.ens-sizer__unit::before,
+.ens-sizer__unit::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #86531f80;
+    box-shadow: 0 1px #fff5c8;
+}
+
+.ens-sizer__handle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: 4px;
+    width: 44px;
+    height: 36px;
+    border-radius: 11px;
+    background: linear-gradient(#df5712, var(--p-action) 50%, #a93803);
+    color: var(--p-action-ink);
+    box-shadow:
+        inset 0 0 0 1px #78290866,
+        inset 0 2px 1px #ffbc7499,
+        inset 0 -3px 1px #78290855,
+        0 3px 6px #67341036;
+    transform: translateX(-50%);
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+}
+
+.ens-sizer__handle svg {
+    pointer-events: none;
+}
+
+.ens-sizer__handle:active {
+    box-shadow: inset 0 2px 5px #70250099;
+}
+
+.ens-sizer__stage--measure {
+    background:
+        url('../../public/ens/sizer/pad.svg') center / min(100%, 440px) min(100%, 440px) no-repeat,
+        radial-gradient(circle, #fffcf5, var(--p-surface) 72%);
 }
 
 .ens-sizer__disc {
     position: absolute;
     top: 50%;
     left: 50%;
+    box-sizing: border-box;
+    border: 0;
     border-radius: 50%;
-    background: var(--p-accent);
+    outline: none;
+    background:
+        radial-gradient(circle at 28% 18%, #ffe4ab8c, transparent 54%),
+        conic-gradient(from 30deg, #d54b03, #ff903e, var(--p-accent), #d84c00, #ff9b46, #d54b03);
+    /* Keep all paint inside the measured diameter. */
+    box-shadow:
+        inset 0 0 0 1.5px #662603,
+        inset 0 0 0 2.5px #ffe0a1;
+    transform: translate(-50%, -50%);
+}
+
+.ens-sizer__disc::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--p-ink);
+    box-shadow: 0 0 0 1px #ffe0a1;
     transform: translate(-50%, -50%);
 }
 
@@ -405,7 +731,8 @@ a.ens-sizes__note {
     display: grid;
     gap: var(--s-3);
     justify-items: center;
-    padding: var(--s-4) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom));
+    padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) calc(var(--s-4) + env(safe-area-inset-bottom))
+        max(var(--s-4), env(safe-area-inset-left));
     border-top: 1px solid var(--line);
     text-align: center;
 }
@@ -435,9 +762,13 @@ a.ens-sizes__note {
 }
 
 .ens-sizer__controls .ens-sizer__reading {
-    font-size: var(--t-h3);
-    font-weight: 600;
+    font: 450 var(--t-h3)/1.3 var(--font-display);
     font-variant-numeric: tabular-nums;
+}
+
+.ens-sizer__controls .ens-sizer__reading span {
+    color: var(--muted);
+    font: 400 var(--t-small)/1.4 var(--font-text);
 }
 
 .ens-sizer__controls .ens-sizer__note {
@@ -461,17 +792,60 @@ a.ens-sizes__note {
 .ens-sizer__slider button {
     height: 44px;
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-btn);
+    border-radius: 50%;
     background: transparent;
     color: inherit;
     font-size: var(--t-lead);
     cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
 }
 
-.ens-sizer__slider input {
+.ens-sizer__slider button:active {
+    background: var(--p-surface);
+}
+
+.ens-sizer__slider input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
     height: 44px;
-    accent-color: var(--p-action);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-x;
+}
+
+.ens-sizer__slider input[type='range']::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 999px;
+    background: #dfd2c4;
+}
+
+.ens-sizer__slider input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -11.5px;
+    border: 3px solid var(--p-bg);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 22%, #f37a34, var(--p-action) 62%);
+    box-shadow: 0 2px 6px #67341040;
+}
+
+.ens-sizer__slider input[type='range']::-moz-range-track {
+    height: 5px;
+    border-radius: 999px;
+    background: #dfd2c4;
+}
+
+.ens-sizer__slider input[type='range']::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--p-bg);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 22%, #f37a34, var(--p-action) 62%);
+    box-shadow: 0 2px 6px #67341040;
 }
 
 /* On its side a phone is too short for the stage and the controls together, and scrolling would move the circle. */
@@ -483,13 +857,21 @@ a.ens-sizes__note {
 }
 
 /* A short phone screen, as under a browser's bars, gives the stage what the spacing round it can spare. */
-@media (max-height: 600px) {
+@media (max-height: 620px) {
     .ens-sizer[open] {
-        grid-template-rows: auto minmax(140px, 1fr) auto;
+        grid-template-rows: auto minmax(150px, 1fr) auto;
     }
 
     .ens-sizer__head {
-        padding-block: 0;
+        padding-block: env(safe-area-inset-top) 0;
+    }
+
+    .ens-sizer__modes {
+        margin-bottom: var(--s-2);
+    }
+
+    .ens-sizer__workspace {
+        padding-top: var(--s-2);
     }
 
     .ens-sizer__controls {
@@ -500,10 +882,6 @@ a.ens-sizes__note {
     .ens-sizer__controls .ens-sizer__note {
         display: none;
     }
-
-    .ens-sizer__controls .ens-link-button {
-        min-height: 36px;
-    }
 }
 
 @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
@@ -511,7 +889,7 @@ a.ens-sizes__note {
         display: block;
     }
 
-    .ens-sizer :is(.ens-sizer__stage, .ens-sizer__controls) {
+    .ens-sizer :is(.ens-sizer__top, .ens-sizer__stage, .ens-sizer__controls) {
         display: none;
     }
 }

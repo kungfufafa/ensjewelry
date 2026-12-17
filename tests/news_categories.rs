@@ -303,3 +303,53 @@ async fn the_news_filters_follow_the_category_order(app: Application) -> laravel
         .equals("categories.1.label", "Kabar toko");
     Ok(())
 }
+
+#[laravel::test]
+async fn category_slug_redirect_preserves_query_string(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let promo = category("promo").await?;
+
+    app.put(format!("/articles/categories/{}", promo.id))
+        .form([("name", "Promo spesial"), ("slug", "promo-spesial")])
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/articles/categories");
+
+    app.get("/berita/kategori/promo?page=2")
+        .await
+        .assert_status(301)
+        .assert_redirect_to("/berita/kategori/promo-spesial?page=2");
+    Ok(())
+}
+
+#[laravel::test]
+async fn duplicate_category_name_is_rejected_case_insensitively(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+
+    app.post("/articles/categories")
+        .from("/articles/categories")
+        .form([("name", "promo")])
+        .acting_as(&editor)
+        .await
+        .assert_invalid_messages(&[("name", "sudah dipakai")]);
+    Ok(())
+}
+
+#[laravel::test]
+async fn reordering_categories_preserves_updated_at(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let koleksi = category("koleksi").await?;
+    let before = koleksi.updated_at;
+
+    app.travel(2.days());
+    app.put(format!("/articles/categories/{}/position", koleksi.id))
+        .form([("position", "2")])
+        .acting_as(&editor)
+        .await
+        .assert_redirect_to("/articles/categories");
+
+    let reloaded = category("koleksi").await?;
+    assert_eq!(reloaded.position, 2);
+    assert_eq!(reloaded.updated_at, before);
+    Ok(())
+}

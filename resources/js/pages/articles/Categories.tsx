@@ -71,7 +71,8 @@ function CategoryForm({ category, site, onDone }: { category?: CategoryRow; site
     });
     const { data, errors, processing } = form;
     const slug = slugEdited ? data.slug : slugify(data.name, LIMITS.slug);
-    const moved = category && slug && slug !== category.slug;
+    const effectiveSlug = slug || slugify(data.name, LIMITS.slug);
+    const moved = Boolean(category && effectiveSlug && effectiveSlug !== category.slug);
     form.transform((values) => ({ ...values, slug: slugEdited ? values.slug : '' }));
 
     const submit = (event: SyntheticEvent, another = false) => {
@@ -79,7 +80,8 @@ function CategoryForm({ category, site, onDone }: { category?: CategoryRow; site
         const options = {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
+            onSuccess: (page: { props: Record<string, unknown> }) => {
+                if (page.props.status === 'Sesi berakhir. Coba lagi.') return;
                 if (!another) return onDone();
                 form.reset();
                 setSlugEdited(false);
@@ -150,7 +152,7 @@ function CategoryForm({ category, site, onDone }: { category?: CategoryRow; site
                             id={`${id}-slug-help`}
                             className={`text-xs ${moved ? 'text-amber-800' : 'text-neutral-500'}`}
                         >
-                            {moved
+                            {moved && category
                                 ? `Alamat lama ${CATEGORY_PATH}${category.slug} otomatis dialihkan ke alamat baru, jadi link yang sudah tersebar tetap jalan.`
                                 : slugEdited
                                   ? 'Huruf kecil, angka, dan tanda hubung.'
@@ -247,7 +249,10 @@ function DeleteCategory({ category, only, onDone }: { category: CategoryRow; onl
             preserveState: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
-            onSuccess: onDone,
+            onSuccess: (page) => {
+                if ((page.props as { status?: string }).status === 'Sesi berakhir. Coba lagi.') return;
+                onDone();
+            },
             onError: (errors) => setError(errors.category ?? 'Kategori ini tidak bisa dihapus.'),
         });
 
@@ -347,8 +352,8 @@ export default function Categories({ categories, site }: CategoriesProps) {
 
     const save = (id: number, ids: number[]) => {
         const index = ids.indexOf(id);
+        const name = byId.get(id)?.name ?? 'Kategori';
         setOrder(ids);
-        setAnnouncement(`${byId.get(id)?.name} dipindah ke urutan ${index + 1} dari ${ids.length}.`);
         const request = ++saving.current;
         router.put(
             `/articles/categories/${id}/position`,
@@ -356,6 +361,17 @@ export default function Categories({ categories, site }: CategoriesProps) {
             {
                 preserveScroll: true,
                 preserveState: true,
+                onSuccess: () => {
+                    if (request === saving.current) {
+                        setAnnouncement(`${name} dipindah ke urutan ${index + 1} dari ${ids.length}.`);
+                    }
+                },
+                onError: () => {
+                    if (request === saving.current) {
+                        setOrder(null);
+                        setAnnouncement(`Gagal memindahkan urutan ${name}.`);
+                    }
+                },
                 // A quicker second move replaces this one; only the last puts the server's order back on screen.
                 onFinish: () => {
                     if (request === saving.current) setOrder(null);

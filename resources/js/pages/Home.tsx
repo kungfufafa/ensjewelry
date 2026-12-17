@@ -100,7 +100,7 @@ export default function Home({ stores, reasons, faqs, news, season: theme }: Hom
     useReveal();
 
     useEffect(() => {
-        if (mounted) void loadDesignSystem();
+        if (mounted) void loadHomeEnhancements();
     }, [mounted]);
 
     const page = (
@@ -110,7 +110,7 @@ export default function Home({ stores, reasons, faqs, news, season: theme }: Hom
                 above the header on screen. */}
             {season && theme?.banner && <SeasonBar banner={theme.banner} />}
 
-            <main id="top">
+            <main id="top" tabIndex={-1}>
                 <Hero season={season?.season} />
                 <Categories />
                 <WeddingRings />
@@ -125,7 +125,7 @@ export default function Home({ stores, reasons, faqs, news, season: theme }: Hom
             </main>
 
             <SiteFooter stores={stores} home />
-            <ConsentBanner />
+            <ConsentBanner season={season?.key} />
         </>
     );
 
@@ -183,8 +183,7 @@ function SeasonBar({ banner }: { banner: Banner }) {
                             data-track="whatsapp_click"
                             data-track-label="Chat WhatsApp (banner)"
                         >
-                            <span className="season-bar__link-full">Tanya lewat WhatsApp</span>
-                            <span className="season-bar__link-short">WhatsApp</span>
+                            <span className="season-bar__link-prefix">Tanya lewat </span>WhatsApp
                         </a>
                     </>
                 )}
@@ -439,9 +438,7 @@ function LatestNews({ articles }: { articles: ArticleCard[] }) {
                     <h2 id="berita-h">Berita terbaru</h2>
                     <p>Promo, acara di store, dan koleksi yang baru datang.</p>
                 </div>
-                <div data-rv="up">
-                    <NewsCards articles={articles} heading="h3" />
-                </div>
+                <NewsCards articles={articles} heading="h3" />
                 <p className="ens-news-more" data-rv="up">
                     <a className="link" href={NEWS_PATH}>
                         Lihat semua berita
@@ -513,11 +510,22 @@ function useMounted() {
 }
 
 /**
- * The design system's scripts query the rendered markup and resolve their own modules from their URL,
- * so they load from public/ens after the page is in the DOM rather than through Vite.
+ * Home-only motion and moments enhancements loaded from `public/ens/assets` after the DOM renders.
  */
-async function loadDesignSystem() {
-    for (const script of ['system.js', 'motion/motion.js', 'layout/layout.js']) {
-        await import(/* @vite-ignore */ new URL(`/ens/assets/${script}`, window.location.origin).href);
+async function loadHomeEnhancements() {
+    const motion = (await import(
+        /* @vite-ignore */ new URL('/ens/assets/motion/motion.js', window.location.origin).href
+    )) as {
+        refresh?: () => void;
+    };
+    motion.refresh?.();
+
+    if (document.querySelector('[data-moment]')) {
+        const moments = (await import(
+            /* @vite-ignore */ new URL('/ens/assets/moments/moments.js', window.location.origin).href
+        )) as {
+            mountAll?: (root?: ParentNode) => Promise<unknown>;
+        };
+        await moments.mountAll?.(document);
     }
 }
