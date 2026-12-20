@@ -42,17 +42,16 @@ pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> 
         (format!("login-account:{}", credentials.email), account_limit()),
     ];
 
+    // Taking the attempt up front, rather than only on failure, stops parallel guesses from all
+    // passing the check before any of them is counted.
     for (key, limit) in &limits {
-        if let Err(throttled) = rate_limit::check(key, *limit).await? {
+        if let Err(throttled) = rate_limit::attempt(key, *limit).await? {
             let seconds = throttled.retry_after().as_secs().max(1);
             invalid!(email => format!("Terlalu banyak percobaan masuk. Coba lagi dalam {seconds} detik."));
         }
     }
 
     let Some(user) = auth.validate(&credentials.email, &credentials.password).await? else {
-        for (key, limit) in &limits {
-            rate_limit::hit(key, *limit).await?;
-        }
         invalid!(email => "Email atau kata sandi tidak cocok.");
     };
 
