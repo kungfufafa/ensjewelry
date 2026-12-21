@@ -7,7 +7,8 @@
 
         <link rel="preload" href="/ens/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="preload" href="/ens/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-        <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.classList.add('rv-on');setTimeout(function(){if(!d.classList.contains('rv-ready'))d.classList.remove('rv-on')},3000)}</script>
+        {% set nonce = csp_nonce() %}
+        <script{% if nonce %} nonce="{{ nonce }}"{% endif %}>if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.classList.add('rv-on');setTimeout(function(){if(!d.classList.contains('rv-ready'))d.classList.remove('rv-on')},3000)}</script>
         {% if page.component == "Home" %}
         <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
         <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>

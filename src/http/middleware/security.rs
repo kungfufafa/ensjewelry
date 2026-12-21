@@ -10,9 +10,8 @@ const PERMISSIONS_POLICY: &str = "accelerometer=(), camera=(), geolocation=(), g
 /// Hardens every response, including error pages and files from `public/`. Laravel's own
 /// `SecurityHeaders` keeps any value set here, so `DENY` wins over its `SAMEORIGIN`.
 ///
-/// Only the sign-in page and the dashboard get a Content-Security-Policy: they load nothing from
-/// other sites, while the public site still uses photos and design-system files that a strict
-/// policy would have to list one by one.
+/// Only the sign-in page, dashboard and article previews get a Content-Security-Policy. The public
+/// site still uses photos and design-system files that a strict policy would have to list one by one.
 #[middleware]
 pub async fn security_headers(request: Request, next: Next) -> Response {
     let config = laravel::config();
@@ -40,10 +39,11 @@ pub async fn security_headers(request: Request, next: Next) -> Response {
 }
 
 fn is_private(path: &str) -> bool {
-    PRIVATE_PREFIXES.iter().any(|prefix| {
-        path.strip_prefix(prefix)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-    })
+    path.starts_with("/berita/pratinjau/")
+        || PRIVATE_PREFIXES.iter().any(|prefix| {
+            path.strip_prefix(prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
 }
 
 /// Scripts run only with this request's nonce, which `vite(...)`, `vite_react_refresh()` and the

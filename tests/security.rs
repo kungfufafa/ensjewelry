@@ -13,6 +13,18 @@ async fn every_response_carries_the_security_headers(app: Application) {
 }
 
 #[laravel::test]
+async fn the_health_check_carries_the_security_headers(app: Application) {
+    app.get("/up")
+        .await
+        .assert_ok()
+        .assert_header("referrer-policy", "strict-origin-when-cross-origin")
+        .assert_header("x-content-type-options", "nosniff")
+        .assert_header("x-frame-options", "DENY")
+        .assert_header_contains("permissions-policy", "camera=()")
+        .assert_header_missing("content-security-policy");
+}
+
+#[laravel::test]
 async fn plain_http_responses_do_not_pin_https(app: Application) {
     app.get("/").await.assert_header_missing("strict-transport-security");
 }
@@ -21,6 +33,9 @@ async fn plain_http_responses_do_not_pin_https(app: Application) {
 async fn the_public_site_has_no_content_security_policy(app: Application) {
     app.get("/").await.assert_header_missing("content-security-policy");
     app.get("/privasi")
+        .await
+        .assert_header_missing("content-security-policy");
+    app.get("/berita/pratinjau")
         .await
         .assert_header_missing("content-security-policy");
 }

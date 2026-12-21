@@ -26,7 +26,10 @@ pub fn configure() -> ApplicationBuilder {
                 .web(routes::web::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
-                .health("/up");
+                // The built-in health route skips global middleware; keep /up outside the web group.
+                .routes(|route| {
+                    route.get("/up", async || "OK");
+                });
         })
         .with_head(|head, config| {
             let origin = config.app.url.trim_end_matches('/');
