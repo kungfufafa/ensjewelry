@@ -198,6 +198,74 @@ async fn login_is_throttled_per_account_across_addresses(app: Application) -> la
 }
 
 #[laravel::test]
+async fn the_account_limit_cannot_lock_out_a_browser_that_signed_in_before(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_cookie("ens_login_device", user.email.as_str());
+
+    for last in 1..=20u8 {
+        app.post("/login")
+            .with_ip([203, 0, 113, last])
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_guest();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 7])
+        .from("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_invalid_messages(&[("email", "Terlalu banyak percobaan masuk")])
+        .assert_guest();
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 8])
+        .cookie("ens_login_device", user.email.as_str())
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_authenticated_as(&user);
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_known_browser_cookie_only_vouches_for_its_own_account(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+
+    for last in 1..=20u8 {
+        app.post("/login")
+            .with_ip([203, 0, 113, last])
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_guest();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 7])
+        .from("/login")
+        .cookie("ens_login_device", "someone-else@enscollections.test")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_invalid_messages(&[("email", "Terlalu banyak percobaan masuk")])
+        .assert_guest();
+    Ok(())
+}
+
+#[laravel::test]
+async fn signing_in_remembers_the_browser(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { email: "dian@enscollections.test", role: Role::Viewer }).await?;
+
+    app.post("/login")
+        .form([("email", "DIAN@enscollections.test"), ("password", "password")])
+        .await
+        .assert_cookie("ens_login_device", "dian@enscollections.test")
+        .assert_authenticated_as(&user);
+    Ok(())
+}
+
+#[laravel::test]
 async fn users_can_log_out(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().viewer().create().await?;
     let login = app

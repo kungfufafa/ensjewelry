@@ -1,4 +1,5 @@
 use laravel::auth::Auth;
+use laravel::cookie::Cookie;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
@@ -15,6 +16,9 @@ const LOGIN_LIMIT: Limit = Limit::per_minute(5);
 fn account_limit() -> Limit {
     Limit::per(20, 15.minutes())
 }
+
+// Encrypted by the `web` group, so only a browser that has signed in to this account can hold it.
+const KNOWN_DEVICE_COOKIE: &str = "ens_login_device";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -34,13 +38,15 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> laravel::Result<Redirect> {
-    let limits = [
-        (
-            format!("login:{}|{}", credentials.email, credentials.request().ip()),
-            LOGIN_LIMIT,
-        ),
-        (format!("login-account:{}", credentials.email), account_limit()),
-    ];
+    let mut limits = vec![(
+        format!("login:{}|{}", credentials.email, credentials.request().ip()),
+        LOGIN_LIMIT,
+    )];
+    // Guesses from elsewhere must not lock the owner out of a browser they already signed in from.
+    let known_device = credentials.request().cookie(KNOWN_DEVICE_COOKIE).as_deref() == Some(credentials.email.as_str());
+    if !known_device {
+        limits.push((format!("login-account:{}", credentials.email), account_limit()));
+    }
 
     // Taking the attempt up front, rather than only on failure, stops parallel guesses from all
     // passing the check before any of them is counted.
@@ -60,12 +66,14 @@ pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> 
     }
     auth.login(&user).remember(credentials.remember).await?;
 
+    let known_device = Cookie::new(KNOWN_DEVICE_COOKIE, credentials.email.clone()).forever();
+
     // An editor's work is the news, not the reports they may not open.
     if !user.can_access(Permission::AnalyticsView) && user.can_access(Permission::NewsManage) {
-        return Ok(Redirect::intended(articles::index, ()));
+        return Ok(Redirect::intended(articles::index, ()).with_cookie(known_device));
     }
 
-    Ok(Redirect::intended(overview::index, ()))
+    Ok(Redirect::intended(overview::index, ()).with_cookie(known_device))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
