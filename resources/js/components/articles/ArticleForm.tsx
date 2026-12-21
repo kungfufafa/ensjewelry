@@ -127,7 +127,7 @@ export function ArticleForm({
             ...options,
             // The form stays on screen after a save, so the editor keeps its cursor and undo history. What the
             // server decided comes back into it: the slug, the time it published at, and a cover that is now
-            // stored and must not be sent again. An expired session (419 redirect) changes nothing.
+            // stored and must not be sent again. An expired-session redirect changes nothing.
             onSuccess: (page) => {
                 const props = page.props as Partial<ArticleEditProps> & { status?: string };
                 if (props.status === 'Sesi berakhir. Coba lagi.' || !props.article) return;

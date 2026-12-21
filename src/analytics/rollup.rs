@@ -1,7 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use laravel::db::sqlx::AssertSqlSafe;
-use laravel::db::{self, Values, col};
+use laravel::db::{self, AssertSqlSafe, Values, col};
 use laravel::time::civil;
 
 use crate::analytics::local_time::{dates_between, local_today};

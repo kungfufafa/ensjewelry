@@ -17,13 +17,13 @@ const MAX_HOURLY_DAYS: i64 = 31;
 #[laravel::query]
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct FilterQuery {
-    #[validate(one_of("today", "yesterday", "7d", "28d", "30d", "90d", "12m", "mtd", "ytd", "custom"))]
+    #[validate(one_of(["today", "yesterday", "7d", "28d", "30d", "90d", "12m", "mtd", "ytd", "custom"]))]
     pub period: Option<String>,
     pub from: Option<civil::Date>,
     pub to: Option<civil::Date>,
-    #[validate(one_of("previous", "year", "none"))]
+    #[validate(one_of(["previous", "year", "none"]))]
     pub compare: Option<String>,
-    #[validate(one_of("auto", "hour", "day", "week", "month"))]
+    #[validate(one_of(["auto", "hour", "day", "week", "month"]))]
     pub granularity: Option<String>,
     #[validate(max_length(100))]
     pub channel: Option<String>,
@@ -33,7 +33,7 @@ pub struct FilterQuery {
     pub medium: Option<String>,
     #[validate(max_length(200))]
     pub campaign: Option<String>,
-    #[validate(one_of("desktop", "mobile", "tablet"))]
+    #[validate(one_of(["desktop", "mobile", "tablet"]))]
     pub device: Option<String>,
     #[validate(max_length(100))]
     pub browser: Option<String>,
@@ -43,7 +43,7 @@ pub struct FilterQuery {
     pub country: Option<String>,
     #[validate(max_length(512))]
     pub landing: Option<String>,
-    #[validate(one_of("new", "returning"))]
+    #[validate(one_of(["new", "returning"]))]
     pub visitor_type: Option<String>,
     #[validate(max_length(50))]
     pub goal: Option<String>,
@@ -51,12 +51,12 @@ pub struct FilterQuery {
     pub q: Option<String>,
     #[validate(max_length(30))]
     pub sort: Option<String>,
-    #[validate(one_of("asc", "desc"))]
+    #[validate(one_of(["asc", "desc"]))]
     pub dir: Option<String>,
     #[validate(min_value(1))]
     pub page: Option<u64>,
     pub per_page: Option<u64>,
-    #[validate(one_of("yes", "no"))]
+    #[validate(one_of(["yes", "no"]))]
     pub converted: Option<String>,
 }
 

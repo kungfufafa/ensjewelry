@@ -1,5 +1,6 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::head::{Feed, Head, Icon, ImagePreview, ImageType, Link, OgImage, OgType, Robots, TwitterCard};
+use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
@@ -11,9 +12,11 @@ use crate::http::middleware::{
 use crate::models::User;
 use crate::routes;
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
@@ -57,7 +60,6 @@ pub fn configure() -> ApplicationBuilder {
             for (status, title) in [
                 (403, "Akses ditolak"),
                 (404, "Halaman tidak ditemukan"),
-                (419, "Sesi berakhir"),
                 (429, "Terlalu banyak permintaan"),
                 (500, "Terjadi kesalahan"),
                 (503, "Sedang dalam perbaikan"),
@@ -67,9 +69,9 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_errors(|errors, _| {
             // A form left open past the session lifetime fails CSRF; send the visitor back to it instead
-            // of a dead end. Only Inertia visits, so JSON clients and cross-site posts still get a 419...
-            errors.respond(|response, _error, request| {
-                if response.status() == 419 && request.header("X-Inertia").is_some() {
+            // of a dead end. Non-Inertia clients still receive the original CSRF response.
+            errors.respond(|response, error, request| {
+                if error.is::<TokenMismatch>() && request.header("X-Inertia").is_some() {
                     return Redirect::back()
                         .status(303)
                         .with("status", "Sesi berakhir. Coba lagi.")

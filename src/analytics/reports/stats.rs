@@ -7,8 +7,7 @@
 use std::collections::BTreeMap;
 
 use laravel::cache;
-use laravel::db::AnyRow;
-use laravel::db::FromRow;
+use laravel::db::{FromRow, Row};
 use laravel::time::ToSpan;
 use serde::{Deserialize, Serialize};
 
@@ -136,7 +135,7 @@ fn push_unrolled(sql: &mut Sql, column: &str, today: Option<&str>) {
     }
 }
 
-fn row_keys(row: &AnyRow, count: usize) -> laravel::Result<Vec<String>> {
+fn row_keys(row: &Row, count: usize) -> laravel::Result<Vec<String>> {
     (0..count).map(|index| row.try_get::<String>(index)).collect()
 }
 

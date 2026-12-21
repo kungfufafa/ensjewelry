@@ -39,10 +39,11 @@ async fn an_expired_form_goes_back_with_a_notice(app: Application) {
 }
 
 #[laravel::test]
-async fn an_expired_plain_form_still_answers_page_expired(app: Application) {
+async fn an_expired_plain_form_answers_with_a_csrf_error(app: Application) {
     app.post("/login")
         .header("sec-fetch-site", "cross-site")
         .form([("email", "owner@example.com"), ("password", "secret")])
         .await
-        .assert_status(419);
+        .assert_forbidden()
+        .assert_header("x-csrf-error", "token-mismatch");
 }

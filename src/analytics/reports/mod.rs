@@ -11,8 +11,7 @@ pub mod visitors;
 use std::future::Future;
 
 use laravel::cache;
-use laravel::db::sqlx::AssertSqlSafe;
-use laravel::db::{self, AnyRow, FromRow, Value};
+use laravel::db::{self, AssertSqlSafe, FromRow, Row, Value};
 use laravel::time::ToSpan;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -64,7 +63,7 @@ impl Sql {
         self
     }
 
-    fn query(&self) -> laravel::Result<db::AnyQuery<'static>> {
+    fn query(&self) -> laravel::Result<db::Query<'static>> {
         let mut query = db::default_connection()?.query(AssertSqlSafe(self.text.clone()));
         for value in &self.binds {
             query = query.bind(value.clone());
@@ -80,7 +79,7 @@ impl Sql {
         self.query()?.select_one_as::<T>().await
     }
 
-    pub(crate) async fn rows(&self) -> laravel::Result<Vec<AnyRow>> {
+    pub(crate) async fn rows(&self) -> laravel::Result<Vec<Row>> {
         self.query()?.select().await
     }
 }

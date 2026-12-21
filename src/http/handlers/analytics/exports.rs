@@ -10,7 +10,7 @@ use crate::models::{Permission, User};
 #[laravel::query]
 pub struct ExportQuery {
     #[default = "overview".to_owned()]
-    #[validate(one_of(
+    #[validate(one_of([
         "overview",
         "channels",
         "sources",
@@ -19,10 +19,10 @@ pub struct ExportQuery {
         "events",
         "visitors",
         "sessions"
-    ))]
+    ]))]
     pub report: String,
     #[default = "csv".to_owned()]
-    #[validate(one_of("csv", "xlsx"))]
+    #[validate(one_of(["csv", "xlsx"]))]
     pub format: String,
 }
 
