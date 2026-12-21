@@ -738,6 +738,14 @@ async fn editors_preview_drafts_out_of_search(app: Application) -> laravel::Resu
 
     let response = app.get(&path).acting_as(&editor).await;
     response.assert_ok().assert_header("x-robots-tag", "noindex, nofollow");
+    let nonce = response
+        .header("content-security-policy")
+        .and_then(|policy| policy.split_once("script-src 'nonce-"))
+        .and_then(|(_, rest)| rest.split_once('\''))
+        .map(|(nonce, _)| nonce)
+        .filter(|nonce| !nonce.is_empty())
+        .expect("the preview policy names a script nonce");
+    response.assert_see_html(&format!(r#"<script nonce="{nonce}">if(!matchMedia"#));
     response
         .assert_inertia()
         .component("NewsArticle")
