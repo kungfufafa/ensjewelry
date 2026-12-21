@@ -19,10 +19,10 @@ const ENGAGED_THRESHOLD_MS: i64 = 10_000;
 #[derive(Clone, Debug, Default, Deserialize, Validate)]
 pub struct Hit {
     #[serde(rename = "t")]
-    #[validate(required, one_of("pageview", "engagement", "click", "section", "consent"))]
+    #[validate(required, one_of(["pageview", "engagement", "click", "section", "consent"]))]
     pub kind: String,
     #[serde(rename = "c", default)]
-    #[validate(one_of("granted", "denied", "pending"))]
+    #[validate(one_of(["granted", "denied", "pending"]))]
     pub consent: Option<String>,
     #[serde(rename = "p", default)]
     pub path: Option<String>,

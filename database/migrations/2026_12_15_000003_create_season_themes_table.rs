@@ -1,4 +1,4 @@
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 /// The themes the site opened with, each in the look drawn for it; the dashboard renames, adds and removes them
 /// from here on.
@@ -10,7 +10,7 @@ const STARTING: [(&str, &str); 5] = [
     ("lebaran", "Lebaran"),
 ];
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("season_themes", |table| {
             table.id();

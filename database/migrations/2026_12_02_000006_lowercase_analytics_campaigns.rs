@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Campaign, term and content were stored with their original case while filters compare
 /// lowercase values, so mixed-case campaigns could never be filtered or drilled into.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.query("UPDATE analytics_sessions SET campaign = lower(campaign), term = lower(term), content = lower(content)")
         .statement()
         .await?;

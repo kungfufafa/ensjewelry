@@ -1,4 +1,4 @@
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 /// The categories the site opened with; editors add, rename and remove them in the dashboard from here on.
 const STARTING: [(&str, &str, &str); 4] = [
@@ -24,7 +24,7 @@ const STARTING: [(&str, &str, &str); 4] = [
     ),
 ];
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("news_categories", |table| {
             table.id();
