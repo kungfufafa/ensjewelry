@@ -1,4 +1,5 @@
 use laravel::auth::Auth;
+use laravel::cookie::Cookie;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
@@ -14,6 +15,15 @@ const LOGIN_LIMIT: Limit = Limit::per_minute(5);
 // Caps guesses at one account however many addresses they come from.
 fn account_limit() -> Limit {
     Limit::per(20, 15.minutes())
+}
+
+// Encrypted by the `web` group, so only a browser that has signed in to an account can list it.
+const KNOWN_DEVICE_COOKIE: &str = "ens_login_device";
+const KNOWN_DEVICE_ACCOUNTS: usize = 5;
+
+fn known_accounts(request: &Request) -> Vec<String> {
+    let cookie = request.cookie(KNOWN_DEVICE_COOKIE).unwrap_or_default();
+    cookie.lines().map(str::to_owned).collect()
 }
 
 #[laravel::input]
@@ -34,13 +44,15 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> laravel::Result<Redirect> {
-    let limits = [
-        (
-            format!("login:{}|{}", credentials.email, credentials.request().ip()),
-            LOGIN_LIMIT,
-        ),
-        (format!("login-account:{}", credentials.email), account_limit()),
-    ];
+    let mut limits = vec![(
+        format!("login:{}|{}", credentials.email, credentials.request().ip()),
+        LOGIN_LIMIT,
+    )];
+    // Guesses from elsewhere must not lock the owner out of a browser they already signed in from.
+    let mut known = known_accounts(credentials.request());
+    if !known.contains(&credentials.email) {
+        limits.push((format!("login-account:{}", credentials.email), account_limit()));
+    }
 
     // Taking the attempt up front, rather than only on failure, stops parallel guesses from all
     // passing the check before any of them is counted.
@@ -60,12 +72,17 @@ pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> 
     }
     auth.login(&user).remember(credentials.remember).await?;
 
+    known.retain(|email| *email != credentials.email);
+    known.push(credentials.email.clone());
+    let skip = known.len().saturating_sub(KNOWN_DEVICE_ACCOUNTS);
+    let known_device = Cookie::new(KNOWN_DEVICE_COOKIE, known[skip..].join("\n")).forever();
+
     // An editor's work is the news, not the reports they may not open.
     if !user.can_access(Permission::AnalyticsView) && user.can_access(Permission::NewsManage) {
-        return Ok(Redirect::intended(articles::index, ()));
+        return Ok(Redirect::intended(articles::index, ()).with_cookie(known_device));
     }
 
-    Ok(Redirect::intended(overview::index, ()))
+    Ok(Redirect::intended(overview::index, ()).with_cookie(known_device))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
