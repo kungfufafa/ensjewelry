@@ -11,6 +11,11 @@ use crate::models::{Permission, User};
 
 const LOGIN_LIMIT: Limit = Limit::per_minute(5);
 
+// Caps guesses at one account however many addresses they come from.
+fn account_limit() -> Limit {
+    Limit::per(20, 15.minutes())
+}
+
 #[laravel::input]
 #[validate(anyone)]
 pub struct Credentials {
@@ -29,19 +34,30 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(auth: Auth<User>, credentials: ValidRequest<Credentials>) -> laravel::Result<Redirect> {
-    let key = format!("login:{}|{}", credentials.email, credentials.request().ip());
+    let limits = [
+        (
+            format!("login:{}|{}", credentials.email, credentials.request().ip()),
+            LOGIN_LIMIT,
+        ),
+        (format!("login-account:{}", credentials.email), account_limit()),
+    ];
 
-    if let Err(throttled) = rate_limit::check(&key, LOGIN_LIMIT).await? {
-        let seconds = throttled.retry_after().as_secs().max(1);
-        invalid!(email => format!("Terlalu banyak percobaan masuk. Coba lagi dalam {seconds} detik."));
+    // Taking the attempt up front, rather than only on failure, stops parallel guesses from all
+    // passing the check before any of them is counted.
+    for (key, limit) in &limits {
+        if let Err(throttled) = rate_limit::attempt(key, *limit).await? {
+            let seconds = throttled.retry_after().as_secs().max(1);
+            invalid!(email => format!("Terlalu banyak percobaan masuk. Coba lagi dalam {seconds} detik."));
+        }
     }
 
     let Some(user) = auth.validate(&credentials.email, &credentials.password).await? else {
-        rate_limit::hit(&key, LOGIN_LIMIT).await?;
         invalid!(email => "Email atau kata sandi tidak cocok.");
     };
 
-    rate_limit::clear(&key).await?;
+    for (key, _) in &limits {
+        rate_limit::clear(key).await?;
+    }
     auth.login(&user).remember(credentials.remember).await?;
 
     // An editor's work is the news, not the reports they may not open.

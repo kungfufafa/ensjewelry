@@ -168,6 +168,36 @@ async fn login_is_throttled_after_five_failures(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
+async fn login_is_throttled_per_account_across_addresses(app: Application) -> laravel::Result<()> {
+    let user = User::factory().viewer().create().await?;
+
+    for last in 1..=20u8 {
+        app.post("/login")
+            .with_ip([203, 0, 113, last])
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_guest();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 7])
+        .from("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Terlalu banyak percobaan masuk")])
+        .assert_guest();
+
+    app.travel(16.minutes());
+    app.post("/login")
+        .with_ip([198, 51, 100, 7])
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_authenticated();
+    Ok(())
+}
+
+#[laravel::test]
 async fn users_can_log_out(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().viewer().create().await?;
     let login = app
