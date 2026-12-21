@@ -254,6 +254,35 @@ async fn a_known_browser_cookie_only_vouches_for_its_own_account(app: Applicatio
 }
 
 #[laravel::test]
+async fn a_browser_stays_known_to_every_account_signed_in_on_it(app: Application) -> laravel::Result<()> {
+    let first = User::factory().viewer().create().await?;
+    let second = User::factory().viewer().create().await?;
+    let known = format!("{}\n{}", first.email, second.email);
+
+    app.post("/login")
+        .cookie("ens_login_device", first.email.as_str())
+        .form([("email", second.email.as_str()), ("password", "password")])
+        .await
+        .assert_cookie("ens_login_device", known.as_str());
+
+    for last in 1..=20u8 {
+        app.post("/login")
+            .with_ip([203, 0, 113, last])
+            .form([("email", first.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_guest();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 8])
+        .cookie("ens_login_device", known.as_str())
+        .form([("email", first.email.as_str()), ("password", "password")])
+        .await
+        .assert_authenticated_as(&first);
+    Ok(())
+}
+
+#[laravel::test]
 async fn signing_in_remembers_the_browser(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "dian@enscollections.test", role: Role::Viewer }).await?;
 
